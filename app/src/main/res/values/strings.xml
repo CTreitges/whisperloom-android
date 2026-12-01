@@ -218,7 +218,7 @@
     <string name="tutorial_p1_title">Diktieren mit dem Knopf</string>
     <string name="tutorial_p1_body">Tippe den schwebenden Knopf an: Er wird rot und nimmt auf. Nochmal antippen — der Text landet im aktiven Feld. Auf ✕ ziehen verwirft. Rot mit ↻: antippen versucht es erneut.</string>
     <string name="tutorial_p2_title">Diktat-Tastatur</string>
-    <string name="tutorial_p2_body">Zeigt eine App den Knopf nicht, hilft die WhisperLoom-Tastatur: über das Tastatur-Symbol wechseln, Mikrofon gedrückt halten, sprechen. Loslassen fügt den Text ein.</string>
+    <string name="tutorial_p2_body">Fehlt der Knopf: per Tastatur-Symbol zur WhisperLoom-Tastatur, Mikrofon halten, sprechen, loslassen fügt ein. Nach rechts ziehen stellt fest (senden mit ➤), nach links verwirft.</string>
     <string name="tutorial_p3_title">Sprachnachrichten abtippen</string>
     <string name="tutorial_p3_body">Halte in WhatsApp, Telegram oder Signal die Sprachnachricht lange gedrückt, tippe auf „Teilen“ und wähle WhisperLoom. Kurz darauf steht der Text da — auch für mehrere.</string>
     <string name="tutorial_p4_title">Der Text ist da</string>
