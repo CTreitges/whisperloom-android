@@ -396,10 +396,12 @@ class WhisperLoomInputMethodService : InputMethodService() {
             // Abgefangener Touch (Dialog, Fenster-Wechsel): ohne Feststellen wie bisher
             // senden, damit kein Diktat verloren geht. Mit Feststellen ist nichts zu retten —
             // die Aufnahme laeuft (oder pausiert) weiter und beide Tasten sind bedienbar.
+            // Auch im Tipp-Modus wird hier gesendet statt festgestellt: folgt auf den Abbruch das
+            // Ende der Eingabe, verwirft onFinishInputView eine festgestellte Aufnahme.
             MotionEvent.ACTION_CANCEL -> {
                 activePointerId = MotionEvent.INVALID_POINTER_ID
                 resumedByTouch = false
-                if (!session.withoutFinger) releaseGesture(view, ev.x, ev.y)
+                if (!session.withoutFinger) releaseGesture(view, ev.x, ev.y, DictationGesture.LockMode.SWIPE)
             }
 
             else -> return false
@@ -407,8 +409,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
         return true
     }
 
-    /** [x]/[y] sind die Koordinaten des Loslassens, relativ zur Mikro-Taste. */
-    private fun releaseGesture(view: View, x: Float, y: Float) {
+    /** [x]/[y] sind die Koordinaten des Loslassens, relativ zur Mikro-Taste; [mode] = Einstellung. */
+    private fun releaseGesture(view: View, x: Float, y: Float, mode: DictationGesture.LockMode = prefs.micLockMode) {
         if (session.withoutFinger) {
             // Das Aufsetzen hat schon fortgesetzt; dieses Loslassen gehoert noch dazu.
             if (resumedByTouch) {
@@ -426,7 +428,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
             gestureTargets?.hide()
             return
         }
-        when (DictationGesture.release(gesturePhase, prefs.micLockMode)) {
+        when (DictationGesture.release(gesturePhase, mode)) {
             DictationGesture.Release.SEND -> stopDictation()
             DictationGesture.Release.LOCK -> lockDictation()
             DictationGesture.Release.DISCARD -> discardDictation()
@@ -437,7 +439,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
      * Der Bedienungshilfen-Pfad (siehe [onCreateInputView]): ein Klick schaltet um, statt zu
      * halten. Ein so gestartetes Diktat geht gleich in den festgestellten Zustand — ohne
      * liegenden Finger gaebe es sonst nichts, was die Aufnahme beendet. Danach: Tipp = Pause,
-     * Tipp = Weiter; gesendet und verworfen wird ueber die Aktionen der Taste ([SessionKeys]).
+     * Tipp = Weiter (im Tipp-Modus sendet der zweite Tipp, [tapWithoutFinger]); gesendet und
+     * verworfen wird ausserdem ueber die Aktionen der Taste ([SessionKeys]).
      */
     private fun onMicClick() {
         when {

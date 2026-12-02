@@ -101,8 +101,9 @@ object DictationGesture {
     /**
      * Loslassen aus [phase]. Ohne eingerastetes Ziel bleibt es beim bisherigen Verhalten
      * (senden) — auch bei ACTION_CANCEL, damit ein abgefangener Touch kein Diktat frisst.
-     * Im Modus [LockMode.TAP] stellt das Loslassen ohne Ziel fest: die Aufnahme laeuft weiter,
-     * verloren geht auch so nichts. Die Wisch-Ziele gelten in beiden Modi.
+     * Im Modus [LockMode.TAP] stellt das Loslassen ohne Ziel fest: die Aufnahme laeuft weiter.
+     * Ein abgefangener Touch (ACTION_CANCEL) ruft das mit [LockMode.SWIPE] auf, damit er auch
+     * dort sendet. Die Wisch-Ziele gelten in beiden Modi.
      */
     fun release(phase: Phase, mode: LockMode = LockMode.SWIPE): Release = when (phase) {
         Phase.RECORDING -> if (mode == LockMode.TAP) Release.LOCK else Release.SEND

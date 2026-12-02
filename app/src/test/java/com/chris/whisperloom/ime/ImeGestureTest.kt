@@ -509,7 +509,16 @@ class ImeGestureTest {
         up()
         assertEquals("Erster Tipp muss festgestellt aufnehmen", app.getString(R.string.kb_locked_tap, "0:00"), statusText)
         assertTrue("Verwerfen muss bedienbar sein", discard.isClickable)
-        assertTrue(mic.contentDescription.contains("antippen zum Senden"))
+        assertEquals(app.getString(R.string.cd_mic_locked_tap, "0:00"), mic.contentDescription)
+    }
+
+    @Test fun tippModusAbgebrochenerTouchSendetStattFestzustellen() {
+        // Wie im Wisch-Modus: ein abgefangener Touch darf kein Diktat in einen Zustand bringen,
+        // den das Ende der Eingabe dann verwirft.
+        tippModus()
+        down()
+        mitte().let { event(MotionEvent.ACTION_CANCEL, it.first, it.second) }
+        assertEquals(app.getString(R.string.kb_transcribing), statusText)
     }
 
     @Test fun tippModusZweiterTippSendet() {
