@@ -21,7 +21,7 @@ Wichtig (Christofs Vorgabe): **Auch bei vielen eigenen Modi bleibt es übersicht
 | Ort | Heute | Neu |
 |---|---|---|
 | Tastatur, Stufen-Leiste (`RefineBar`) | Aus · Glätten · Schön · Kurz · (Prompt) | dazu **ein** Feld, das den Namen des aktiven eigenen Modus zeigt (z. B. „E-Mail“) |
-| Schwebender Knopf, Modus-Kreuz (PR #51) | vier Arme | ein Arm „Eigene“ statt eines zusätzlichen Arms je Modus |
+| Schwebender Knopf, Modus-Kreuz (PR #51) | Aus · Glätten · Verschönern · Zusammenfassen · (Prompt) | ein Ziel „Eigene“ statt eines zusätzlichen Ziels je Modus |
 | Einstellungen › Text › Stufe | Radio-Liste | ein Eintrag „Eigener Modus“ mit Auswahlzeile darunter |
 | Desktop: Stufen-Wähler am Cursor, Tray, Stufen-Hotkey | eingebaute Stufen | ein Eintrag „Eigene: <Name>“ |
 
@@ -35,14 +35,17 @@ Verhalten des Platzes:
 4. **Keine eigenen Modi angelegt** → der Platz ist ausgeblendet (Tastatur wird nicht breiter).
 
 Desktop: Der Stufen-Hotkey schaltet wie bisher durch die Stufen; steht er auf „Eigene“, schaltet ein
-erneuter Druck durch die eigenen Modi, danach geht es mit „Aus“ weiter.
+erneuter Druck durch die eigenen Modi, danach geht es mit „Aus“ weiter. **App-Profile** (`desktop.profiles[]`)
+speichern heute nur einen Stufen-Schlüssel und der Hotkey ändert die Stufe des passenden Profils; ein Profil bekommt
+deshalb ein eigenes optionales Feld `customActive` (`""` = keiner), das der Hotkey im Profil-Fall durchschaltet.
+Unbekannte Felder in `desktop` bleiben in älteren Versionen erhalten (Grundregeln des Formats).
 
 ### 2.2 Anlegen und Bearbeiten (Einstellungen › Text › Eigene Modi)
 
 - Liste mit Name und erster Zeile der Anweisung; Reihenfolge = Reihenfolge beim Durchschalten
   (verschieben per Pfeil-Knöpfe, barrierearm statt Ziehen).
 - Felder: **Name** (Pflicht, höchstens 24 Zeichen, eindeutig), **Anweisung** (Pflicht, höchstens 2000
-  Zeichen), optional **Textmodell** (leer = Modell der Stufe „Glätten“).
+  Zeichen), optional **Textmodell** (leer = Modell der Stufe „Glätten“, `llm.stageModels.polish`).
 - Höchstens 20 eigene Modi (Formular sagt das, statt still abzuschneiden).
 - Löschen mit Rückfrage; war der gelöschte Modus aktiv, gilt danach „Glätten“.
 - Vorlagen-Knopf mit drei Beispielen (E-Mail, Stichpunkte, Englisch), damit der Einstieg leicht ist.
@@ -52,9 +55,11 @@ erneuter Druck durch die eigenen Modi, danach geht es mit „Aus“ weiter.
 - System-Prompt = fester Rahmen + Anweisung des Nutzers. Der Rahmen bleibt wie bei den eingebauten
   Stufen: Sprache des Diktats, „gib nur den fertigen Text zurück, ohne Einleitung“, Füllwörter-Regel,
   Absätze-Regel. Die Anweisung steht als eigener, klar markierter Block darunter.
-- Nachbearbeitung wie bei „Prompt“ (`TextRefiner.cleanPrompt`): Vorspann und Anführungszeichen weg,
-  **keine** Längenprüfung (eine eigene Anweisung darf kürzen oder verlängern).
-- Modell: `llm.stageModels.custom` als gemeinsamer Standard für alle eigenen Modi, je Modus überschreibbar.
+- Nachbearbeitung: eine **neue Variante** von `TextRefiner.cleanPrompt` (Vorspann und Anführungszeichen weg)
+  **ohne** dessen Längenprüfung `requirePlausibleLength` — eine eigene Anweisung darf stark kürzen oder verlängern.
+- Modell: `model` des Modus, leer = Modell der Stufe „Glätten“. **Kein** neuer Schlüssel unter
+  `llm.stageModels`: ältere Versionen (Desktop `SyncValidator`, Android `SyncSettings`) lehnen dort jede unbekannte
+  Stufe als Fehler ab, der ganze Import schlüge fehl.
 - Fällt die Anfrage aus, gilt wie heute der Rohtext mit Hinweis.
 
 ## 4. Einstellungsformat (Vorschlag für v1, additiv)
@@ -76,16 +81,26 @@ erneuter Druck durch die eigenen Modi, danach geht es mit „Aus“ weiter.
 - `refine.customModes` (Liste, Standard `[]`): `id` (a–z, 0–9, `-`, höchstens 32, eindeutig), `name`,
   `instruction`, `model` (`""` = Standard). Listen werden beim Import ganz ersetzt (wie heute).
 - Prüfung beim Import: Längen wie in 2.2, `customActive` muss eine vorhandene `id` oder `""` sein.
-- Die Import-Vorschau nennt neue und geänderte eigene Modi mit **Namen** (nicht die ganze Anweisung), damit
-  eine fremde Datei nicht still eine Anweisung austauscht.
+- Die Import-Vorschau nennt neue und geänderte eigene Modi mit **Namen und erster Zeile der Anweisung**, damit eine
+  fremde Datei nicht still eine Anweisung austauscht. Ein Import setzt `customActive` **nie** auf einen Modus, den
+  dieselbe Datei neu anlegt oder ändert (Warnung, bisherige Wahl bleibt).
 - `refine.promptEnabled` bleibt unabhängig; „Prompt“ ist weiter eine eingebaute Stufe.
+- **Richtlinie (Provisioning):** `refine.customModes` und `refine.customActive` sind sperrbare Pfade wie andere.
+  Eine von der IT gesperrte (Fest) `refine.stage` schaltet `customActive` ab — sonst ginge Diktattext trotz Sperre
+  „Aus“ an das Textmodell. Ist `refine` als Abschnitt gesperrt, gilt das für beide neuen Felder.
+- Abwärts: Eine alte Version verwirft beide Felder still und nutzt `refine.stage`; ein Export aus einer alten
+  Version enthält sie nicht, beim Import bleiben die vorhandenen eigenen Modi daher erhalten.
 
 ## 5. Sicherheit
 
 - Die Anweisung ist Nutzertext und geht nur an das eingerichtete Textmodell, wie das Diktat selbst. Keine
   neuen Ziele, keine Keys im Format.
-- Eine importierte Anweisung könnte das Modell anweisen, etwas anderes als den Diktattext einzufügen. Gegen:
-  Vorschau mit Namen der geänderten Modi (4.), Längen-Grenzen, Ausgabe landet nur im aktiven Feld wie heute.
+- Eine importierte Anweisung könnte das Modell anweisen, etwas anderes als den Diktattext auszugeben. Auf Android
+  landet das nur im aktiven Feld. **Auf dem Desktop ist das ernster:** mit `insertMode: type` kann das aktive Feld
+  ein Terminal sein, und `output.pressEnter` sendet danach Enter — eine fremde Anweisung könnte so einen Befehl
+  ausführen lassen. Gegen: Vorschau mit erster Zeile der Anweisung (4.), kein automatisches Aktivieren importierter
+  Modi (4.), Längen-Grenzen; auf dem Desktop zusätzlich bei eigenen Modi **kein automatisches Enter in Konsolen und
+  Terminals** (gleiche Erkennung wie heute beim Tippen von Zeilenumbrüchen).
 
 ## 6. Etappen
 
