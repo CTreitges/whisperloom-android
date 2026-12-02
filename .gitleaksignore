@@ -1,0 +1,3 @@
+# Historische gitleaks-Falschfunde (Fingerabdruck Commit:Datei:Regel:Zeile). Nur echte Nicht-Keys eintragen.
+# whisper-large-v3 ist ein Modellname, kein Key (Commit 0e7c9ea, vor Einführung des Secret-Scans gemergt).
+0e7c9ea399b9fbb99ce5a2a260c001a8990cfb32:app/src/test/java/com/chris/whisperloom/sync/SettingsSyncTest.kt:generic-api-key:728
