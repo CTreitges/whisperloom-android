@@ -17,6 +17,13 @@ val appId = providers.gradleProperty("whisperloom.applicationId").orNull ?: "com
 // Flavor "simple" (WhisperLoom Simple, Konzept §11.1/§11.6): eigener Keystore, NIE der Release-Schluessel der
 // Haupt-App. Fehlt er, bleibt das Simple-Release unsigniert — auch in der CI, solange das Secret fehlt.
 val simpleKeystore: File = file(System.getenv("SIMPLE_KEYSTORE") ?: "keystore/whisperloom-simple.p12")
+// Prototyp-Builds neben der installierten App (z. B. -Pwhisperloom.applicationId=com.chris.whisperloom.proto):
+// eigener Launcher-Name (-Pwhisperloom.appLabel="WhisperLoom Proto") und Versions-Zusatz
+// (-Pwhisperloom.versionSuffix=-proto). Ohne die Properties bleibt alles wie bisher.
+// Nur fuer assembleDebug/assembleRelease gedacht: die Patchnotes-Tests vergleichen BuildConfig.VERSION_NAME
+// exakt mit CHANGELOG-Kopf und Highlights, mit Suffix waeren sie rot (Review 3.9.5).
+val appLabel = providers.gradleProperty("whisperloom.appLabel").orNull ?: "@string/app_name"
+val versionSuffix = providers.gradleProperty("whisperloom.versionSuffix").orNull ?: ""
 
 android {
     namespace = "com.chris.whisperloom"
@@ -36,8 +43,9 @@ android {
         // nicht mehr akzeptiert. compileSdk 37 deckt das ab. Laufzeit-Verhalten von Android 16
         // (erzwungenes edge-to-edge — App nutzt enableEdgeToEdge — u.a.) am Geraet gegenpruefen.
         targetSdk = 36
-        versionCode = 20
-        versionName = "3.9.1"
+        versionCode = 21
+        versionName = "3.9.5$versionSuffix"
+        manifestPlaceholders["appLabel"] = appLabel
 
         if (!skipNative) {
             externalNativeBuild {
