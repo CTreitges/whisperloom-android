@@ -38,7 +38,8 @@ Desktop: Der Stufen-Hotkey schaltet wie bisher durch die Stufen; steht er auf �
 erneuter Druck durch die eigenen Modi, danach geht es mit „Aus“ weiter. **App-Profile** (`desktop.profiles[]`)
 speichern heute nur einen Stufen-Schlüssel und der Hotkey ändert die Stufe des passenden Profils; ein Profil bekommt
 deshalb ein eigenes optionales Feld `customActive` (`""` = keiner), das der Hotkey im Profil-Fall durchschaltet.
-Unbekannte Felder in `desktop` bleiben in älteren Versionen erhalten (Grundregeln des Formats).
+Ältere Desktop-Versionen bauen jedes Profil neu auf (`AppProfiles.Clean`) und verwerfen `profiles[].customActive`
+still: der Import scheitert nicht, nur die Profil-Wahl des eigenen Modus geht dort verloren.
 
 ### 2.2 Anlegen und Bearbeiten (Einstellungen › Text › Eigene Modi)
 
@@ -47,7 +48,8 @@ Unbekannte Felder in `desktop` bleiben in älteren Versionen erhalten (Grundrege
 - Felder: **Name** (Pflicht, höchstens 24 Zeichen, eindeutig), **Anweisung** (Pflicht, höchstens 2000
   Zeichen), optional **Textmodell** (leer = Modell der Stufe „Glätten“, `llm.stageModels.polish`).
 - Höchstens 20 eigene Modi (Formular sagt das, statt still abzuschneiden).
-- Löschen mit Rückfrage; war der gelöschte Modus aktiv, gilt danach „Glätten“.
+- Löschen mit Rückfrage; war der gelöschte Modus aktiv, wird `customActive` leer und es gilt wieder die
+  gespeicherte Stufe `refine.stage` (kann auch „Aus“ sein).
 - Vorlagen-Knopf mit drei Beispielen (E-Mail, Stichpunkte, Englisch), damit der Einstieg leicht ist.
 
 ## 3. Textverbesserung mit eigener Anweisung
@@ -82,8 +84,10 @@ Unbekannte Felder in `desktop` bleiben in älteren Versionen erhalten (Grundrege
   `instruction`, `model` (`""` = Standard). Listen werden beim Import ganz ersetzt (wie heute).
 - Prüfung beim Import: Längen wie in 2.2, `customActive` muss eine vorhandene `id` oder `""` sein.
 - Die Import-Vorschau nennt neue und geänderte eigene Modi mit **Namen und erster Zeile der Anweisung**, damit eine
-  fremde Datei nicht still eine Anweisung austauscht. Ein Import setzt `customActive` **nie** auf einen Modus, den
-  dieselbe Datei neu anlegt oder ändert (Warnung, bisherige Wahl bleibt).
+  fremde Datei nicht still eine Anweisung austauscht. Ein Import setzt `customActive` (auch `profiles[].customActive`)
+  **nie** auf einen Modus, den dieselbe Datei neu anlegt oder ändert (Warnung, bisherige Wahl bleibt). **Ausnahme
+  Provisioning** (Datei bzw. Server der IT, gleicher Zusammenführungs-Code `SyncImport.Merge`): dort darf die IT einen
+  Modus vorgeben; die Ausnahme hängt am Provisioning-Weg, nicht an der Datei.
 - `refine.promptEnabled` bleibt unabhängig; „Prompt“ ist weiter eine eingebaute Stufe.
 - **Richtlinie (Provisioning):** `refine.customModes` und `refine.customActive` sind sperrbare Pfade wie andere.
   Eine von der IT gesperrte (Fest) `refine.stage` schaltet `customActive` ab — sonst ginge Diktattext trotz Sperre
@@ -97,10 +101,11 @@ Unbekannte Felder in `desktop` bleiben in älteren Versionen erhalten (Grundrege
   neuen Ziele, keine Keys im Format.
 - Eine importierte Anweisung könnte das Modell anweisen, etwas anderes als den Diktattext auszugeben. Auf Android
   landet das nur im aktiven Feld. **Auf dem Desktop ist das ernster:** mit `insertMode: type` kann das aktive Feld
-  ein Terminal sein, und `output.pressEnter` sendet danach Enter — eine fremde Anweisung könnte so einen Befehl
-  ausführen lassen. Gegen: Vorschau mit erster Zeile der Anweisung (4.), kein automatisches Aktivieren importierter
-  Modi (4.), Längen-Grenzen; auf dem Desktop zusätzlich bei eigenen Modi **kein automatisches Enter in Konsolen und
-  Terminals** (gleiche Erkennung wie heute beim Tippen von Zeilenumbrüchen).
+  ein Terminal sein, und `output.pressEnter` sendet danach Enter; auch `paste` mit mehrzeiligem Text kann in
+  Konsolen Zeilen ausführen — eine fremde Anweisung könnte so einen Befehl ausführen lassen. Gegen: Vorschau mit erster Zeile der Anweisung (4.), kein automatisches Aktivieren importierter
+  Modi (4.), Längen-Grenzen; auf dem Desktop zusätzlich bei eigenen Modi in Konsolen und Terminals **kein
+  automatisches Enter und Zeilenumbrüche als Leerzeichen** — für `type` und `paste` (gleiche Erkennung wie heute
+  beim Tippen von Zeilenumbrüchen).
 
 ## 6. Etappen
 
