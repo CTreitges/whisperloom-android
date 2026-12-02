@@ -36,6 +36,7 @@ import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.RefineSkip
+import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.TranscriptionEngine
 import com.chris.whisperloom.a11y.FieldFocus
 import com.chris.whisperloom.a11y.InsertResult
@@ -88,6 +89,13 @@ class FloatingMicService : Service() {
 
     /** Audio des letzten fehlgeschlagenen Versuchs — Grundlage fuer den Wiederholen-Tipp. */
     private var pendingSamples: FloatArray? = null
+
+    /**
+     * Einmal-Modus (Schnellstart, [dictateOnce]): Stufe nur fuer das laufende Diktat, die gespeicherte
+     * Stufe bleibt. null = gespeicherte Stufe. Gilt auch fuer Wiederholen und endet mit der Ruhe
+     * ([applyState] IDLE). Gelesen auf dem io-Thread.
+     */
+    @Volatile private var oneShot: RefineMode? = null
 
     /** Ausweg der laufenden Uebertragung; null = keine. */
     @Volatile private var refineSkip: RefineSkip? = null
@@ -207,8 +215,27 @@ class FloatingMicService : Service() {
      * Der Knopf startet wieder ueber App, Assistent oder Widget.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) stopSelf()
+        when (intent?.action) {
+            ACTION_STOP -> stopSelf()
+            ACTION_DICTATE_ONCE -> dictateOnce(intent.getStringExtra(EXTRA_MODE))
+        }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Schnellstart (FV-ASCHNELL Stufe A, Schritt 1): in Ruhe startet ein Diktat, das mit der Stufe [modeKey]
+     * verbessert wird, ohne die gespeicherte Stufe zu aendern; waehrend der Aufnahme sendet derselbe Aufruf.
+     * Unbekannter Schluessel = gespeicherte Stufe. Einstiege (Bedienungshilfen-Taste, Benachrichtigung) folgen.
+     */
+    private fun dictateOnce(modeKey: String?) {
+        when (state) {
+            BubbleState.IDLE -> {
+                startRec()
+                if (state == BubbleState.RECORDING) oneShot = RefineMode.entries.firstOrNull { it.key == modeKey }
+            }
+            BubbleState.RECORDING -> stopRec()
+            else -> Unit
+        }
     }
 
     // --- Foreground-Notification ---------------------------------------------
@@ -616,6 +643,7 @@ class FloatingMicService : Service() {
     private fun applyState(next: BubbleState, copied: Boolean = false) {
         val previous = state
         state = next
+        if (next == BubbleState.IDLE) oneShot = null
         if (next != BubbleState.SENDING) refining = false
         copiedHint = copied
         main.removeCallbacks(tick)
@@ -743,6 +771,7 @@ class FloatingMicService : Service() {
                 samples,
                 skip = skip,
                 onRefineStart = { main.post { showRefining(skip) } },
+                fixedRefinement = oneShot?.let { prefs.refinementFor(RefineWay.DICTATION, it) },
             )
             val text = dictation.text
             val out = if (prefs.trailingSpace && text.isNotEmpty()) "$text " else text
@@ -838,6 +867,10 @@ class FloatingMicService : Service() {
         private const val STATUS_BAR_FALLBACK_DP = 24
         const val ACTION_STOP = "com.chris.whisperloom.STOP_FLOAT"
 
+        /** Schnellstart: Diktat mit Einmal-Stufe starten bzw. senden ([EXTRA_MODE] = [RefineMode.key]). */
+        const val ACTION_DICTATE_ONCE = "com.chris.whisperloom.DICTATE_ONCE"
+        const val EXTRA_MODE = "mode"
+
         /**
          * Naht fuer Tests: ist das Zielfeld ein Passwortfeld? Robolectric hat kein aktives Fenster
          * fuer die Bedienungshilfe. Ohne Bedienungshilfe ist das Ziel unbekannt (false).
@@ -872,6 +905,12 @@ class FloatingMicService : Service() {
             val i = Intent(context, FloatingMicService::class.java)
             context.startForegroundService(i)
         }
+
+        /** Intent fuer den Schnellstart mit Einmal-Stufe [mode] (fuer Benachrichtigungs-Aktion und Bedienungshilfe). */
+        fun dictateOnceIntent(context: Context, mode: RefineMode): Intent =
+            Intent(context, FloatingMicService::class.java)
+                .setAction(ACTION_DICTATE_ONCE)
+                .putExtra(EXTRA_MODE, mode.key)
 
         fun stop(context: Context) {
             context.startService(

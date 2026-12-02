@@ -272,6 +272,24 @@ class PrefsTest {
         assertEquals(Refinement(RefineMode.SUMMARIZE), Prefs(ctx).refinementFor(RefineWay.SHARE))
     }
 
+    @Test fun festeStufeNimmtDieOptionenDesWegsUndLaesstDieGespeicherteStufe() {
+        val p = Prefs(ctx)
+        p.refineMode = RefineMode.OFF
+        p.setPolishCleanupFor(RefineWay.DICTATION, PolishCleanup.READABLE)
+        p.setParagraphsFor(RefineMode.POLISH, false)
+        assertEquals(Refinement(RefineMode.READABLE, paragraphs = false), p.refinementFor(RefineWay.DICTATION, RefineMode.POLISH))
+        assertEquals(Refinement(RefineMode.SUMMARIZE), p.refinementFor(RefineWay.DICTATION, RefineMode.SUMMARIZE))
+        assertEquals("gespeicherte Stufe bleibt", RefineMode.OFF, Prefs(ctx).refineMode)
+    }
+
+    @Test fun festeStufePromptNurWennEingeschaltet() {
+        val p = Prefs(ctx)
+        p.promptLevelEnabled = false
+        assertEquals(RefineMode.POLISH, p.refinementFor(RefineWay.DICTATION, RefineMode.PROMPT).mode)
+        p.promptLevelEnabled = true
+        assertEquals(RefineMode.PROMPT, p.refinementFor(RefineWay.DICTATION, RefineMode.PROMPT).mode)
+    }
+
     @Test fun eineSprachnachrichtenOptionLaesstDasDiktatInRuhe() {
         val p = Prefs(ctx)
         p.refineMode = RefineMode.POLISH
