@@ -419,14 +419,14 @@ class WhisperLoomInputMethodService : InputMethodService() {
             // den Touch-Strom, bekommt das Loslassen also auch weit ausserhalb ihrer Grenzen —
             // wer den Finger zur Verwerfen-Taste zieht, meint nicht die Pause.
             // View.onTouchEvent pruefte das selbst; dieser Listener ersetzt es.
-            if (x >= 0f && y >= 0f && x < view.width && y < view.height) pauseDictation()
+            if (x >= 0f && y >= 0f && x < view.width && y < view.height) tapWithoutFinger()
             return
         }
         if (state != BubbleState.RECORDING) {
             gestureTargets?.hide()
             return
         }
-        when (DictationGesture.release(gesturePhase)) {
+        when (DictationGesture.release(gesturePhase, prefs.micLockMode)) {
             DictationGesture.Release.SEND -> stopDictation()
             DictationGesture.Release.LOCK -> lockDictation()
             DictationGesture.Release.DISCARD -> discardDictation()
@@ -441,7 +441,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
      */
     private fun onMicClick() {
         when {
-            session.isLocked -> pauseDictation()
+            session.isLocked -> tapWithoutFinger()
             session.isPaused -> resumeDictation()
             state == BubbleState.RECORDING -> stopDictation()
             state == BubbleState.SENDING -> skipRefine()
@@ -477,6 +477,17 @@ class WhisperLoomInputMethodService : InputMethodService() {
         haptic(BubbleMotion.Haptic.CONFIRM)
         applyState(state) // Pause-Symbol, Aktionen, Globus
         enterLockedUi()
+    }
+
+    /**
+     * Tipp auf die Mikro-Taste ohne liegenden Finger. Festgestellt entscheidet die Einstellung
+     * ([DictationGesture.lockedTap]): Wisch-Modus pausiert, Tipp-Modus sendet. In der Pause
+     * bleibt es bei pauseDictation (tut dort nichts) — gesendet wird aus der Pause ueber ➤.
+     */
+    private fun tapWithoutFinger() {
+        val send = session.isLocked &&
+            DictationGesture.lockedTap(prefs.micLockMode) == DictationGesture.LockedTap.SEND
+        if (send) stopDictation() else pauseDictation()
     }
 
     /** Festgestellt → Pause: Mikrofon frei, das Aufgenommene bleibt (Plan §1.3). */
@@ -829,7 +840,10 @@ class WhisperLoomInputMethodService : InputMethodService() {
             MicIcon.apply(it, visual, animate = animate && !reduceMotion())
             // Festgestellt pausiert ein Tipp. Das Symbol kennt nur die Tastatur — der Knopf teilt
             // BubbleVisual und hat keine Pause.
-            if (next == BubbleState.RECORDING && session.isLocked) it.setImageResource(R.drawable.ic_pause)
+            // Im Tipp-Modus sendet der Tipp, also zeigt die Taste Senden statt Pause.
+            if (next == BubbleState.RECORDING && session.isLocked) {
+                it.setImageResource(if (tapMode()) R.drawable.ic_send else R.drawable.ic_pause)
+            }
         }
         rings?.show(visual.ring)
         retryKey?.visibility = if (next == BubbleState.ERROR) View.VISIBLE else View.GONE
@@ -856,7 +870,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
         mic.contentDescription = when {
             session.capped -> getString(R.string.cd_mic_capped)
             session.isPaused -> getString(R.string.cd_mic_paused, time)
-            session.isLocked -> getString(R.string.cd_mic_locked, time)
+            session.isLocked -> getString(if (tapMode()) R.string.cd_mic_locked_tap else R.string.cd_mic_locked, time)
             state == BubbleState.RECORDING -> getString(R.string.cd_mic_recording, time)
             state == BubbleState.SENDING && refining -> getString(R.string.cd_mic_refining)
             state == BubbleState.SENDING -> getString(R.string.cd_mic_sending)
@@ -876,9 +890,12 @@ class WhisperLoomInputMethodService : InputMethodService() {
                 Status.WARNING,
                 getString(R.string.kb_long, time, Formats.duration(DictationSession.MAX_MS)),
             )
-            else -> showStatus(Status.LOCKED, getString(R.string.kb_locked, time))
+            else -> showStatus(Status.LOCKED, getString(if (tapMode()) R.string.kb_locked_tap else R.string.kb_locked, time))
         }
     }
+
+    /** Einstellung frisch lesen: sie kann sich aendern, waehrend die Tastatur offen bleibt. */
+    private fun tapMode() = prefs.micLockMode == DictationGesture.LockMode.TAP
 
     /**
      * Statuszeile zum aktuellen Zustand des Dienstes. Gebraucht nach dem Neuaufbau der
@@ -907,7 +924,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
         val v = statusView ?: return
         v.text = text ?: getString(
             when (kind) {
-                Status.HINT -> R.string.kb_hint_hold
+                Status.HINT -> if (tapMode()) R.string.kb_hint_tap else R.string.kb_hint_hold
                 Status.LISTENING -> R.string.kb_listening
                 Status.LOCK_ARMED -> R.string.kb_lock_armed
                 Status.CANCEL_ARMED -> R.string.kb_cancel_armed

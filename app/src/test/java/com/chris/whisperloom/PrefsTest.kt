@@ -66,6 +66,14 @@ class PrefsTest {
         assertFalse(TranscriptionEngine.isConfigured(ctx))
     }
 
+    @Test fun lockModusStandardWischenUndBleibtGespeichert() {
+        val p = Prefs(ctx)
+        assertEquals(com.chris.whisperloom.ime.DictationGesture.LockMode.SWIPE, p.micLockMode)
+        p.micLockMode = com.chris.whisperloom.ime.DictationGesture.LockMode.TAP
+        assertEquals("tap", sp.getString("mic_lock_mode", null))
+        assertEquals(com.chris.whisperloom.ime.DictationGesture.LockMode.TAP, Prefs(ctx).micLockMode)
+    }
+
     @Test fun bestandsnutzerWirdMigriert() {
         sp.edit()
             .putString("api_key", "sk-alt")
