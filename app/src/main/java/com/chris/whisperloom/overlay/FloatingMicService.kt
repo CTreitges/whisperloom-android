@@ -228,12 +228,20 @@ class FloatingMicService : Service() {
      * Unbekannter Schluessel = gespeicherte Stufe. Einstiege (Bedienungshilfen-Taste, Benachrichtigung) folgen.
      */
     private fun dictateOnce(modeKey: String?) {
+        // onCreate kann abbrechen (kein Overlay-Recht, Foreground-Start gescheitert); der Intent kommt trotzdem an.
+        // Dann kein Mikrofon ohne Knopf und ohne Foreground-Dienst.
+        if (instance !== this) return
         when (state) {
             BubbleState.IDLE -> {
+                // Vor startRec: das Vorwaermen laedt das Textmodell schon fuer die Einmal-Stufe.
+                oneShot = ONCE_MODES.firstOrNull { it.key == modeKey }
                 startRec()
-                if (state == BubbleState.RECORDING) oneShot = RefineMode.entries.firstOrNull { it.key == modeKey }
+                if (state != BubbleState.RECORDING) oneShot = null
             }
             BubbleState.RECORDING -> stopRec()
+            // Gescheitert und wiederholbar: derselbe Einstieg wiederholt (mit der Einmal-Stufe des Versuchs).
+            // Sonst bliebe der Knopf ohne Textfeld unsichtbar auf ERROR, und der Aufruf taete still nichts.
+            BubbleState.ERROR -> retry()
             else -> Unit
         }
     }
@@ -681,7 +689,7 @@ class FloatingMicService : Service() {
             lengthLimited = prefs.engine == Engine.ONLINE
             longWarned = false
             applyState(BubbleState.RECORDING)
-            TranscriptionEngine.warmUp(this) // lokales Textmodell parallel zur Aufnahme laden
+            TranscriptionEngine.warmUp(this, oneShot) // lokales Textmodell parallel zur Aufnahme laden
         } else {
             toast(getString(R.string.kb_error))
         }
@@ -870,6 +878,9 @@ class FloatingMicService : Service() {
         /** Schnellstart: Diktat mit Einmal-Stufe starten bzw. senden ([EXTRA_MODE] = [RefineMode.key]). */
         const val ACTION_DICTATE_ONCE = "com.chris.whisperloom.DICTATE_ONCE"
         const val EXTRA_MODE = "mode"
+
+        /** Waehlbare Einmal-Stufen: die der Einstellungen plus "Prompt" (Sperre in Prefs.refinementFor), nie "Lesbar". */
+        private val ONCE_MODES = RefineMode.settings(promptEnabled = true)
 
         /**
          * Naht fuer Tests: ist das Zielfeld ein Passwortfeld? Robolectric hat kein aktives Fenster

@@ -9,7 +9,8 @@ import com.chris.whisperloom.llm.OfflineRefineFixture
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,8 +74,8 @@ class FloatingMicOnceTest {
     @Test fun einmalAusUebergehtDieGespeicherteKiStufe() {
         // Fixture: gespeichert ist "Glaetten" (lokal verbessert).
         val text = diktatMit(RefineMode.OFF)
-        assertNotNull(text)
         assertNotEquals("Einmal-Stufe Aus darf nicht verbessern", "Lokal verbessert.", text)
+        assertTrue("Erkannter Text fehlt: $text", text.contains("hallo", ignoreCase = true))
         assertEquals(RefineMode.POLISH, Prefs(app).refineMode)
     }
 
@@ -90,6 +91,29 @@ class FloatingMicOnceTest {
         Prefs(app).refineMode = RefineMode.POLISH
         assertEquals("Lokal verbessert.", diktatMit(null))
     }
+
+    @Test fun lesbarIstKeineEinmalStufe() {
+        // "Lesbar" ist intern (nie gespeichert) und gilt wie ein unbekannter Schluessel.
+        Prefs(app).refineMode = RefineMode.POLISH
+        val intent = FloatingMicService.dictateOnceIntent(app, RefineMode.READABLE)
+        service().onStartCommand(intent, 0, 1)
+        assertNull(einmalStufe())
+        // Aufraeumen: senden und auf die Ruhe warten, sonst laeuft die Uebertragung in den naechsten Test.
+        fixture.awaitRecorded()
+        service().onStartCommand(intent, 0, 2)
+        fixture.waitFor("Knopf nicht zurueck in Ruhe") { feld("state") == BubbleState.IDLE }
+    }
+
+    @Test fun ohneOverlayRechtStartetKeinDiktat() {
+        // onCreate bricht ab (stopSelf), der Start-Intent kommt trotzdem an: kein Mikrofon ohne Knopf.
+        ShadowSettings.setCanDrawOverlays(false)
+        service().onStartCommand(FloatingMicService.dictateOnceIntent(app, RefineMode.POLISH), 0, 1)
+        assertNull(einmalStufe())
+        assertEquals(BubbleState.IDLE, feld("state"))
+    }
+
+    private fun feld(name: String): Any? = FloatingMicService::class.java.getDeclaredField(name)
+        .apply { isAccessible = true }.get(service())
 
     private fun einmalStufe(): Any? = FloatingMicService::class.java.getDeclaredField("oneShot")
         .apply { isAccessible = true }.get(service())
