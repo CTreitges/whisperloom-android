@@ -1,0 +1,103 @@
+# Eigene Modi — Konzept (Vorschlag)
+
+> Stand 2026-12-02, **Vorschlag zur Freigabe**, noch nicht umgesetzt. Kompass `01a1a982-c4d6`
+> („Eigene Modi mit eigenem Prompt anlegen (Desktop + Android), mit übersichtlichem Durchwechseln“).
+> Betrifft Android und WhisperLoom Desktop; das gemeinsame Einstellungsformat liegt in
+> `CTreitges/whisperloom-desktop` → `docs/settings-format.md`.
+
+## 1. Ziel
+
+Nutzer legen eigene Modi an: ein **Name** und eine **Anweisung** an das Textmodell („Schreib das als
+freundliche Kunden-E-Mail“, „Übersetze ins Englische“, „Mach daraus eine Stichpunkt-Liste“). Ein Diktat
+läuft dann wie bei den eingebauten Stufen durch die Textverbesserung, nur mit dieser Anweisung.
+
+Wichtig (Christofs Vorgabe): **Auch bei vielen eigenen Modi bleibt es übersichtlich.** Dafür gibt es
+überall genau **einen Platz** für alle eigenen Modi, der sie der Reihe nach durchschaltet.
+
+## 2. Bedienung
+
+### 2.1 Der eine Platz („Eigene“)
+
+| Ort | Heute | Neu |
+|---|---|---|
+| Tastatur, Stufen-Leiste (`RefineBar`) | Aus · Glätten · Schön · Kurz · (Prompt) | dazu **ein** Feld, das den Namen des aktiven eigenen Modus zeigt (z. B. „E-Mail“) |
+| Schwebender Knopf, Modus-Kreuz (PR #51) | vier Arme | ein Arm „Eigene“ statt eines zusätzlichen Arms je Modus |
+| Einstellungen › Text › Stufe | Radio-Liste | ein Eintrag „Eigener Modus“ mit Auswahlzeile darunter |
+| Desktop: Stufen-Wähler am Cursor, Tray, Stufen-Hotkey | eingebaute Stufen | ein Eintrag „Eigene: <Name>“ |
+
+Verhalten des Platzes:
+
+1. **Tippen, wenn „Eigene“ noch nicht gewählt ist** → wählt den zuletzt benutzten eigenen Modus.
+2. **Tippen, wenn „Eigene“ schon gewählt ist** → nächster eigener Modus (am Ende wieder der erste).
+   Kurze Quittung in der Statuszeile wie heute bei den Stufen („Stufe: E-Mail“), TalkBack liest den Namen.
+3. **Lange drücken** → Liste aller eigenen Modi zum direkten Wählen (bei mehr als ~4 Modi schneller als
+   Durchschalten) und „Bearbeiten …“ (öffnet die Einstellungen).
+4. **Keine eigenen Modi angelegt** → der Platz ist ausgeblendet (Tastatur wird nicht breiter).
+
+Desktop: Der Stufen-Hotkey schaltet wie bisher durch die Stufen; steht er auf „Eigene“, schaltet ein
+erneuter Druck durch die eigenen Modi, danach geht es mit „Aus“ weiter.
+
+### 2.2 Anlegen und Bearbeiten (Einstellungen › Text › Eigene Modi)
+
+- Liste mit Name und erster Zeile der Anweisung; Reihenfolge = Reihenfolge beim Durchschalten
+  (verschieben per Pfeil-Knöpfe, barrierearm statt Ziehen).
+- Felder: **Name** (Pflicht, höchstens 24 Zeichen, eindeutig), **Anweisung** (Pflicht, höchstens 2000
+  Zeichen), optional **Textmodell** (leer = Modell der Stufe „Glätten“).
+- Höchstens 20 eigene Modi (Formular sagt das, statt still abzuschneiden).
+- Löschen mit Rückfrage; war der gelöschte Modus aktiv, gilt danach „Glätten“.
+- Vorlagen-Knopf mit drei Beispielen (E-Mail, Stichpunkte, Englisch), damit der Einstieg leicht ist.
+
+## 3. Textverbesserung mit eigener Anweisung
+
+- System-Prompt = fester Rahmen + Anweisung des Nutzers. Der Rahmen bleibt wie bei den eingebauten
+  Stufen: Sprache des Diktats, „gib nur den fertigen Text zurück, ohne Einleitung“, Füllwörter-Regel,
+  Absätze-Regel. Die Anweisung steht als eigener, klar markierter Block darunter.
+- Nachbearbeitung wie bei „Prompt“ (`TextRefiner.cleanPrompt`): Vorspann und Anführungszeichen weg,
+  **keine** Längenprüfung (eine eigene Anweisung darf kürzen oder verlängern).
+- Modell: `llm.stageModels.custom` als gemeinsamer Standard für alle eigenen Modi, je Modus überschreibbar.
+- Fällt die Anfrage aus, gilt wie heute der Rohtext mit Hinweis.
+
+## 4. Einstellungsformat (Vorschlag für v1, additiv)
+
+```json
+"refine": {
+  "stage": "polish",
+  "customActive": "email",
+  "customModes": [
+    {"id": "email", "name": "E-Mail", "instruction": "Schreib das als freundliche Kunden-E-Mail.", "model": ""}
+  ]
+}
+```
+
+- `refine.customActive` (Text, Standard `""`): ID des aktiven eigenen Modus; `""` = keiner, dann gilt
+  `refine.stage`. **Bewusst kein neuer Wert für `refine.stage`:** Desktop prüft `refine.stage` streng, eine
+  ältere Version würde eine Datei mit `"custom"` ganz ablehnen. Ein unbekanntes Feld innerhalb von `refine`
+  geht in älteren Versionen nur verloren (Grundregeln des Formats), der Import scheitert nicht.
+- `refine.customModes` (Liste, Standard `[]`): `id` (a–z, 0–9, `-`, höchstens 32, eindeutig), `name`,
+  `instruction`, `model` (`""` = Standard). Listen werden beim Import ganz ersetzt (wie heute).
+- Prüfung beim Import: Längen wie in 2.2, `customActive` muss eine vorhandene `id` oder `""` sein.
+- Die Import-Vorschau nennt neue und geänderte eigene Modi mit **Namen** (nicht die ganze Anweisung), damit
+  eine fremde Datei nicht still eine Anweisung austauscht.
+- `refine.promptEnabled` bleibt unabhängig; „Prompt“ ist weiter eine eingebaute Stufe.
+
+## 5. Sicherheit
+
+- Die Anweisung ist Nutzertext und geht nur an das eingerichtete Textmodell, wie das Diktat selbst. Keine
+  neuen Ziele, keine Keys im Format.
+- Eine importierte Anweisung könnte das Modell anweisen, etwas anderes als den Diktattext einzufügen. Gegen:
+  Vorschau mit Namen der geänderten Modi (4.), Längen-Grenzen, Ausgabe landet nur im aktiven Feld wie heute.
+
+## 6. Etappen
+
+1. **Format:** `docs/settings-format.md` im Desktop-Repo um 4. ergänzen (Vertrag zuerst), Fixture
+   `settings-v1.json` erweitern; Android-Tests lesen dieselbe Fixture.
+2. **Android A1:** Prefs + Sync (`SyncSettings`, `SyncTree`), Einstellungs-Liste 2.2, Textverbesserung 3.
+3. **Android A2:** Platz „Eigene“ in der Tastatur (2.1, Punkte 1–4) mit Robolectric-Tests über die echte Touch-Naht.
+4. **Android A3:** Arm „Eigene“ im Modus-Kreuz des Knopfs (nach Merge von PR #51).
+5. **Desktop D1:** Modell, Einstellungsseite, Stufen-Wähler, Tray und Hotkey.
+
+## 7. Offene Fragen an Christof
+
+1. Pro-Funktion (wie „Prompt“) oder für alle frei?
+2. Modell je Modus wählbar (wie vorgeschlagen) oder ein gemeinsames Modell für alle eigenen Modi?
+3. Reicht die Obergrenze von 20 Modi?
