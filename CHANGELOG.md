@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 ### Hinzugefügt
 
 - **Sprache „Deutsch + Englisch“.** Unter Einstellungen › **Spracherkennung** › Sprache gibt es die neue Wahl **Deutsch + Englisch**, gedacht für deutsche Diktate mit englischen Wörtern. GPT Transcribe (OpenAI) bekommt beide Sprachen als Hinweis, alle anderen Dienste erkennen die Sprache selbst. Für Füllwörter und Textverbesserung gilt die erkannte Sprache, sonst Deutsch. Das Offline-Modell erkennt nur eine Sprache je Diktat; das steht auch unter der Auswahl.
+- **Tastatur: Tippen statt Halten.** Unter **Knopf & Tastatur** › Diktat-Tastatur gibt es den Schalter **Tippen statt Halten**: Ein Tipp aufs Mikrofon startet die Aufnahme, ein zweiter Tipp sendet. Nach links wischen verwirft wie gewohnt. Ab Werk bleibt es beim Halten mit Wischen nach rechts zum Feststellen.
 - **Sprache je Widget.** Im Editor eines Pro Widgets wählst du unter **Sprache**, in welcher Sprache dieses Widget erkennt, z. B. ein Widget für englische Aufträge. Ab Werk steht dort **Wie in der App**, es bleibt also alles wie bisher.
 
 ### Geändert

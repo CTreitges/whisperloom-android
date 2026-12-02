@@ -92,6 +92,28 @@ class DictationGestureTest {
         assertEquals(Release.SEND, DictationGesture.release(Phase.RECORDING))
     }
 
+    @Test fun tippModusStelltBeimLoslassenFest() {
+        assertEquals(Release.LOCK, DictationGesture.release(Phase.RECORDING, DictationGesture.LockMode.TAP))
+        // Die Wisch-Ziele gelten auch im Tipp-Modus.
+        assertEquals(Release.DISCARD, DictationGesture.release(Phase.CANCEL_ARMED, DictationGesture.LockMode.TAP))
+        assertEquals(Release.LOCK, DictationGesture.release(Phase.LOCK_ARMED, DictationGesture.LockMode.TAP))
+    }
+
+    @Test fun wischModusIstDerStandardUndSendet() {
+        assertEquals(Release.SEND, DictationGesture.release(Phase.RECORDING, DictationGesture.LockMode.SWIPE))
+    }
+
+    @Test fun tippAufDieFestgestellteTasteJeModus() {
+        assertEquals(DictationGesture.LockedTap.PAUSE, DictationGesture.lockedTap(DictationGesture.LockMode.SWIPE))
+        assertEquals(DictationGesture.LockedTap.SEND, DictationGesture.lockedTap(DictationGesture.LockMode.TAP))
+    }
+
+    @Test fun unbekannterModusWirdZumStandard() {
+        assertEquals(DictationGesture.LockMode.SWIPE, DictationGesture.LockMode.fromKey(null))
+        assertEquals(DictationGesture.LockMode.SWIPE, DictationGesture.LockMode.fromKey("quatsch"))
+        assertEquals(DictationGesture.LockMode.TAP, DictationGesture.LockMode.fromKey("tap"))
+    }
+
     @Test fun loslassenMitEingerastetemZiel() {
         assertEquals(Release.LOCK, DictationGesture.release(Phase.LOCK_ARMED))
         assertEquals(Release.DISCARD, DictationGesture.release(Phase.CANCEL_ARMED))
