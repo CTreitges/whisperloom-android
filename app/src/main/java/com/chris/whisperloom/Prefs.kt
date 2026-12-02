@@ -268,9 +268,15 @@ class Prefs(context: Context) {
     }
 
     /** Was ein Auftrag des Wegs wirklich an das Sprachmodell gibt: Stufe mit ihren Einstellungen. */
-    fun refinementFor(way: RefineWay): Refinement {
-        val stage = refineModeFor(way)
-        return Refinement.of(way, stage, polishCleanupFor(way), paragraphsFor(stage), summarizeFormFor(way))
+    fun refinementFor(way: RefineWay): Refinement = refinementFor(way, refineModeFor(way))
+
+    /**
+     * Wie [refinementFor], aber mit fester Stufe [stage] (Einmal-Modus des Schnellstarts) und den
+     * Einstellungen des Wegs dazu. "Prompt" gilt nur, wenn eingeschaltet — sonst "Glaetten" wie bei [refineMode].
+     */
+    fun refinementFor(way: RefineWay, stage: RefineMode): Refinement {
+        val s = if (stage == RefineMode.PROMPT && !promptLevelEnabled) RefineMode.POLISH else stage
+        return Refinement.of(way, s, polishCleanupFor(way), paragraphsFor(s), summarizeFormFor(way))
     }
 
     private fun cleanupKey(way: RefineWay) = if (way == RefineWay.DICTATION) KEY_POLISH_CLEANUP else KEY_SHARE_POLISH_CLEANUP
