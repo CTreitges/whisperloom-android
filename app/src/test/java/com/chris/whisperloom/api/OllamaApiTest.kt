@@ -71,6 +71,22 @@ class OllamaApiTest {
         assertEquals("hallo welt", messages.getJSONObject(1).getString("content"))
     }
 
+    /**
+     * Ohne num_ctx nimmt Ollama seinen Default (4096 Token bei < 24 GiB VRAM) und schneidet zu lange
+     * Eingaben vorne still ab — dann fehlt ausgerechnet die Anweisung (Kompass 01a18c4e).
+     */
+    @Test fun payloadSetztFesteKontextgroesse() {
+        for (model in listOf("gemma3:4b", "gpt-oss:20b", "qwen3:8b")) {
+            val options = JSONObject(OllamaApi.chatPayload(model, "S", "U")).getJSONObject("options")
+            assertEquals(model, 8192, options.optInt("num_ctx"))
+            assertEquals(model, 0, options.getInt("temperature"))
+        }
+        // 500-Wort-Prompt + 1.000-Wort-Diktat + gleich lange Antwort (~7 Zeichen je Wort, 3,5 je Token)
+        // = 5.000 Token: passt nicht in Ollamas 4096, aber in 8192.
+        val tokens = (500 * 7 + 2 * 1_000 * 7) / 3.5
+        assertTrue(tokens > 4096 && tokens <= 8192)
+    }
+
     @Test fun gptOssBekommtThinkLow() {
         assertEquals("low", JSONObject(OllamaApi.chatPayload("gpt-oss:20b", "S", "U")).getString("think"))
         assertEquals("low", JSONObject(OllamaApi.chatPayload("GPT-OSS:120b", "S", "U")).getString("think"))
