@@ -7,6 +7,7 @@ import com.chris.whisperloom.api.AccessResolver
 import com.chris.whisperloom.api.ApiAccess
 import com.chris.whisperloom.api.Provider
 import com.chris.whisperloom.api.ProviderCatalog
+import com.chris.whisperloom.ime.DictationGesture
 
 /**
  * Womit erkannt wird: ueber einen Anbieter (API) oder auf dem Geraet (whisper.cpp).
@@ -298,6 +299,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_TRAILING_SPACE, true)
         set(v) = sp.edit { putBoolean(KEY_TRAILING_SPACE, v) }
 
+    /** Diktat-Tastatur: Feststellen per Wischen (Standard) oder Tippen-Start / Tippen-Senden. */
+    var micLockMode: DictationGesture.LockMode
+        get() = DictationGesture.LockMode.fromKey(sp.getString(KEY_MIC_LOCK_MODE, null))
+        set(v) = sp.edit { putString(KEY_MIC_LOCK_MODE, v.key) }
+
     /** Eigene Fuellwoerter zusaetzlich zur Sprachliste — klein geschrieben, ohne Duplikate. */
     var customFillers: Set<String>
         get() = sp.getStringSet(KEY_CUSTOM_FILLERS, null)?.toSet().orEmpty()
@@ -553,6 +559,7 @@ class Prefs(context: Context) {
         private const val KEY_REMOVE_FILLERS = "remove_fillers"
         private const val KEY_AUTO_CAP = "auto_capitalize"
         private const val KEY_TRAILING_SPACE = "trailing_space"
+        private const val KEY_MIC_LOCK_MODE = "mic_lock_mode"
         private const val KEY_CUSTOM_FILLERS = "custom_fillers"
         private const val KEY_DISABLED_FILLERS = "disabled_fillers"
         private const val KEY_WELCOME_SEEN = "welcome_seen"

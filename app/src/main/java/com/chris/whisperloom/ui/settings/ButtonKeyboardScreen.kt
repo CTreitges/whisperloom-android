@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
+import com.chris.whisperloom.ime.DictationGesture
 import com.chris.whisperloom.ui.components.DetailScaffold
 import com.chris.whisperloom.ui.components.DisclosureKind
 import com.chris.whisperloom.ui.components.GuideHeader
@@ -129,6 +130,15 @@ fun ButtonKeyboardScreen(nav: NavState) {
             SectionCard(title = stringResource(R.string.button_card_keyboard), gap = 8.dp) {
                 Text(stringResource(R.string.button_keyboard_intro), style = MaterialTheme.typography.bodyMedium)
                 KeyboardRows(tryFieldMinLines = 3, snack = snack)
+                val tap = prefs.micLockMode == DictationGesture.LockMode.TAP
+                SwitchRow(
+                    headline = stringResource(R.string.pref_mic_lock_tap),
+                    supporting = stringResource(if (tap) R.string.pref_mic_lock_tap_on else R.string.pref_mic_lock_tap_off),
+                    checked = tap,
+                    onCheckedChange = {
+                        prefs.micLockMode = if (it) DictationGesture.LockMode.TAP else DictationGesture.LockMode.SWIPE
+                    },
+                )
             }
 
             // Einfuege-Verhalten von Tastatur und Knopf (bis 3.8.6 unter Text › Regeln ohne KI).
