@@ -37,9 +37,10 @@ data class Placement(val pos: BubblePos, val reason: Reason) {
  * 1. Ohne vom Nutzer gesetzte Position steht er ueber dem Feld, mit der Unterkante an dessen Oberkante.
  * 2. Hat der Nutzer ihn verschoben, bleibt er dort.
  * 3. Haengt er im Feld, rutscht er nach oben, bis er knapp darueber steht.
- * 4. Liegt dann ein Feld (oder weiter das Fokusfeld) im Weg, weicht er nach unten aus.
+ * 4. Liegt dann ein Feld (oder weiter das Fokusfeld) im Weg, weicht er nach unten aus — bis er frei steht,
+ *    im dichten Formular ohne freien Platz bis zur Tastatur direkt unter das Fokusfeld.
  * Immer gilt: ganz im Bildschirm und nie unter der offenen Tastatur. Passt nach unten nichts mehr,
- * bleibt er ueber dem Fokusfeld stehen — das Feld, in das diktiert wird, verdeckt er nicht.
+ * bleibt er ueber dem Fokusfeld stehen — das Feld, in das diktiert wird, verdeckt er nie.
  *
  * Die gemerkte Position (`Prefs.floatX/floatY`) aendert diese Rechnung nie; gespeichert wird nur,
  * wohin der Nutzer zieht.
@@ -86,7 +87,13 @@ object BubblePlacement {
         if (blockers.none { box(pos).overlaps(it) }) return Placement(pos, reason)
 
         val down = dodgeDown(pos, width, height, blockers, usableBottom)
-        return if (down != null) Placement(down, Placement.Reason.DODGED_DOWN) else Placement(pos, reason)
+        if (down != null) return Placement(down, Placement.Reason.DODGED_DOWN)
+        // Dichtes Formular: bis zur Tastatur ist nichts ganz frei. Dann direkt unter das Fokusfeld
+        // (nach unten ausweichen hat Vorrang vor dem Feld darueber), sofern das ueber die Tastatur passt.
+        if (field.bottom >= 0 && field.bottom + height <= usableBottom) {
+            return Placement(BubblePos(pos.x, field.bottom), Placement.Reason.DODGED_DOWN)
+        }
+        return Placement(pos, reason)
     }
 
     /** Schiebt den Knopf unter jedes ueberlappende Feld, bis er frei steht; null = unten kein Platz. */

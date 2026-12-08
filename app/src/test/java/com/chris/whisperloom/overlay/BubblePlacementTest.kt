@@ -66,6 +66,19 @@ class BubblePlacementTest {
         listOf(vorname, nachname, firma).forEach { assertFalse(knopf(p).overlaps(it)) }
     }
 
+    @Test fun fall3c_dichtesFormularOhneFreienPlatzDirektUnterDasFokusfeld() {
+        // Wie Kontakte > Neuer Kontakt mit offener Tastatur: vier Felder dicht untereinander.
+        val vorname = Box(100, 850, 900, 950)
+        val nachname = Box(100, 1000, 900, 1100)
+        val firma = Box(100, 1150, 900, 1250)
+        val telefon = Box(100, 1300, 900, 1400)
+        val p = platz(nachname, andere = listOf(vorname, firma, telefon), tastaturOben = 1500)
+        assertEquals(Placement.Reason.DODGED_DOWN, p.reason)
+        assertEquals(BubblePos(700, 1100), p.pos)
+        assertFalse("das Fokusfeld bleibt frei", knopf(p).overlaps(nachname))
+        assertFalse("das Feld darueber bleibt frei", knopf(p).overlaps(vorname))
+    }
+
     @Test fun fall4_vomNutzerVerschobenOhneKonfliktBleibt() {
         val feld = Box(100, 1000, 900, 1100)
         val anderes = Box(100, 1300, 900, 1400)
