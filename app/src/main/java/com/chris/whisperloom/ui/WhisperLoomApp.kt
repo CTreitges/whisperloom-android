@@ -148,7 +148,7 @@ fun WhisperLoomApp(
                     kind = screen.kind,
                     onFinish = {
                         // W9 "Knopf starten & los": der Knopf startet erst jetzt, nicht ueber dem Tutorial.
-                        if (screen.startBubbleAfter) FloatingMicService.start(ctx)
+                        if (screen.startBubbleAfter) env.prefs.bubbleEnabled = true
                         finishTutorial(nav, screen.kind)
                     },
                 )

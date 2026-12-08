@@ -1150,4 +1150,15 @@
     </plurals>
     <string name="sync_keys_stay">Die API-Keys dieses Geräts bleiben, wie sie sind.</string>
     <string name="sync_imported">Einstellungen übernommen</string>
+    <!-- Schwebender Knopf als Einstellung (WA-BTN-SETTING) -->
+    <string name="btn_set_switch">Knopf am Textfeld zeigen</string>
+    <string name="btn_set_switch_on">An — erscheint am Textfeld, sobald die Tastatur offen ist</string>
+    <string name="btn_set_switch_off">Aus — kein Knopf über anderen Apps</string>
+    <string name="btn_set_needs_mic">Fehlt noch: Mikrofon (unten bei Berechtigungen)</string>
+    <string name="btn_set_needs_overlay">Fehlt noch: Über anderen Apps anzeigen (unten bei Berechtigungen)</string>
+    <string name="btn_set_needs_a11y">Fehlt noch: Bedienungshilfe (unten bei Berechtigungen)</string>
+    <string name="btn_set_hero_sub_off">Aus — einschalten unter Knopf &amp; Tastatur</string>
+    <string name="btn_set_hero_btn">Knopf-Einstellungen</string>
+    <string name="btn_set_state_on">An</string>
+    <string name="btn_set_hub_on">Knopf an</string>
 </resources>

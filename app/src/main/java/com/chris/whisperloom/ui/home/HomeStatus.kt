@@ -43,9 +43,6 @@ object HomeStatus {
     fun startsAfterSetup(overlaySkipped: Boolean, micGranted: Boolean, canDrawOverlays: Boolean, a11yRunning: Boolean) =
         !overlaySkipped && blocked(micGranted, canDrawOverlays, a11yRunning) == Blocked.NONE
 
-    /** Starten nur ohne Sperre; ein laufender Knopf laesst sich immer beenden. */
-    fun toggleEnabled(running: Boolean, blocked: Blocked): Boolean = running || blocked == Blocked.NONE
-
     /** @param textModelMissing offline mit KI-Stufe, aber das lokale Textmodell fehlt (Spec §4). */
     fun banner(
         a11yRunning: Boolean,

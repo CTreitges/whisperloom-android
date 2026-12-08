@@ -1,8 +1,6 @@
 package com.chris.whisperloom.overlay
 
 import android.app.Application
-import android.app.Notification
-import android.app.NotificationManager
 import android.content.Context
 import android.os.Looper
 import android.os.SystemClock
@@ -112,9 +110,6 @@ class FloatingMicHideTest {
         .mapNotNull { it.findViewById<TextView>(R.id.cancel_label) }
         .singleOrNull()?.text?.toString()
 
-    private fun notification(): Notification =
-        shadowOf(app.getSystemService(NotificationManager::class.java)).getNotification(BubbleNotification.ID)
-
     /** Ein Punkt im oberen Viertel, weit weg vom Ziel unten. */
     private fun abseits(): Pair<Int, Int> {
         val dm = app.resources.displayMetrics
@@ -164,10 +159,7 @@ class FloatingMicHideTest {
         aufsZielAblegen()
         warten(60 * 60_000L)
         assertEquals("ohne neues Feld bleibt er weg, auch nach einer Stunde", View.GONE, root.visibility)
-        assertEquals(
-            listOf(app.getString(R.string.float_stop)),
-            notification().actions.orEmpty().map { it.title.toString() },
-        )
+        assertTrue("der Dienst laeuft weiter, nur der View ist weg", FloatingMicService.isRunning)
     }
 
     @Test fun ablegenNebenDemZielVerschiebtNur() {

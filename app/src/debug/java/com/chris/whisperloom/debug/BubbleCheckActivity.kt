@@ -8,8 +8,8 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
-import com.chris.whisperloom.overlay.FloatingMicService
 
 /**
  * Nur im Debug-Build: feste Felder fuer `tools/bubble_emulator_check.py` (UX-Spec §6.22) — Feld A,
@@ -49,7 +49,7 @@ class BubbleCheckActivity : Activity() {
             },
         )
         plain.requestFocus() // kein Feld fokussiert, bis die Pruefung eins antippt
-        if (intent.getBooleanExtra(EXTRA_START_BUBBLE, false)) FloatingMicService.start(this)
+        if (intent.getBooleanExtra(EXTRA_START_BUBBLE, false)) Prefs(this).bubbleEnabled = true
     }
 
     private fun field(id: Int, hint: String, type: Int) = EditText(this).apply {

@@ -103,10 +103,11 @@
                 android:resource="@xml/method" />
         </service>
 
+        <!-- Schwebender Knopf: kein Vordergrunddienst (keine Dauer-Benachrichtigung), gebunden von der
+             Bedienungshilfe TextInserterAccessibilityService, solange die Einstellung an ist (WA-BTN-SETTING). -->
         <service
             android:name=".overlay.FloatingMicService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
+            android:exported="false" />
 
         <service
             android:name=".whisper.ModelDownloadService"

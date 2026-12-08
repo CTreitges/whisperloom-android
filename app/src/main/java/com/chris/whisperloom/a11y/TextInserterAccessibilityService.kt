@@ -1,10 +1,17 @@
 package com.chris.whisperloom.a11y
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ComponentName
+import android.content.Intent
+import android.content.ServiceConnection
+import android.content.SharedPreferences
 import android.os.Bundle
+import android.os.IBinder
+import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.history.HistoryPolicy
 import com.chris.whisperloom.overlay.FloatingMicService
 
@@ -18,9 +25,42 @@ import com.chris.whisperloom.overlay.FloatingMicService
  */
 class TextInserterAccessibilityService : AccessibilityService() {
 
+    private var prefs: Prefs? = null
+
     override fun onServiceConnected() {
         instance = this
+        prefs = Prefs(this).also { it.observe(onPrefsChange) }
+        syncBubble()
         report()
+    }
+
+    // --- Schwebender Knopf (WA-BTN-SETTING) ------------------------------------
+
+    /** Der Knopf ist an diese Bedienungshilfe gebunden: kein Vordergrunddienst, keine Dauer-Benachrichtigung. */
+    private var bubbleBound = false
+
+    private val bubbleConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) = Unit
+        override fun onServiceDisconnected(name: ComponentName?) = Unit
+    }
+
+    /** Harte Referenz: SharedPreferences haelt Horcher nur schwach. */
+    private val onPrefsChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Prefs.KEY_BUBBLE_ENABLED) syncBubble()
+    }
+
+    /**
+     * Knopf binden, wenn die Einstellung an ist und das Overlay-Recht da ist, sonst loesen.
+     * Ohne Einstellung laeuft nie ein Overlay ([bubbleWanted]).
+     */
+    private fun syncBubble() {
+        val want = bubbleWanted(prefs?.bubbleEnabled == true, Settings.canDrawOverlays(this))
+        if (want && !bubbleBound) {
+            bubbleBound = bindService(Intent(this, FloatingMicService::class.java), bubbleConnection, BIND_AUTO_CREATE)
+        } else if (!want && bubbleBound) {
+            unbindService(bubbleConnection)
+            bubbleBound = false
+        }
     }
 
     /**
@@ -33,7 +73,10 @@ class TextInserterAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_FOCUSED,
             AccessibilityEvent.TYPE_WINDOWS_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            -> report()
+            -> {
+                syncBubble() // Overlay-Recht kann inzwischen erteilt oder entzogen sein
+                report()
+            }
         }
     }
 
@@ -50,6 +93,11 @@ class TextInserterAccessibilityService : AccessibilityService() {
             instance = null
             FloatingMicService.focusChanged(null) // Bedienungshilfe aus: kein Knopf mehr
         }
+        prefs?.unobserve(onPrefsChange)
+        if (bubbleBound) {
+            runCatching { unbindService(bubbleConnection) }
+            bubbleBound = false
+        }
         super.onDestroy()
     }
 
@@ -65,6 +113,9 @@ class TextInserterAccessibilityService : AccessibilityService() {
         private var instance: TextInserterAccessibilityService? = null
 
         fun isRunning(): Boolean = instance != null
+
+        /** Overlay nur mit eingeschalteter Einstellung und Overlay-Recht. */
+        internal fun bubbleWanted(enabled: Boolean, canDrawOverlays: Boolean): Boolean = enabled && canDrawOverlays
 
         /** Aktueller Fokus fuer den gerade gestarteten Knopf; null = Bedienungshilfe aus. */
         fun currentFocus(): FieldFocus? = instance?.currentFocusState()

@@ -38,6 +38,18 @@ class Prefs(context: Context) {
 
     init {
         PrefsMigration.run(sp)
+        adoptBubbleEnabled()
+    }
+
+    /**
+     * Den Ein/Aus-Zustand des schwebenden Knopfs gab es bis WA-BTN-SETTING nicht als Einstellung (der
+     * Knopf lief als Dienst, gestartet aus der App). Beim ersten Start danach einmal festhalten: an, wenn
+     * die Einrichtung begonnen und der Knopf-Schritt nicht uebersprungen wurde — so wie der Knopf nach der
+     * Einrichtung startete ([bubbleLegacyEnabled]). Kein Versionssprung, damit andere Migrationen frei bleiben.
+     */
+    private fun adoptBubbleEnabled() {
+        if (sp.contains(KEY_BUBBLE_ENABLED)) return
+        sp.edit { putBoolean(KEY_BUBBLE_ENABLED, bubbleLegacyEnabled(welcomeSeen, overlaySkipped)) }
     }
 
     /**
@@ -387,6 +399,14 @@ class Prefs(context: Context) {
 
     // --- Schwebender Knopf ---------------------------------------------------
 
+    /**
+     * Einstellung "Schwebender Knopf": nur wenn an, zeigt die Bedienungshilfe das Overlay
+     * (TextInserterAccessibilityService bindet FloatingMicService). Aus = kein Overlay.
+     */
+    var bubbleEnabled: Boolean
+        get() = sp.getBoolean(KEY_BUBBLE_ENABLED, false)
+        set(v) = sp.edit { putBoolean(KEY_BUBBLE_ENABLED, v) }
+
     /** Zuletzt gemerkte Position des schwebenden Knopfs (Bildschirm-Pixel). */
     var floatX: Int
         get() = sp.getInt(KEY_FLOAT_X, DEFAULT_FLOAT_X)
@@ -562,6 +582,7 @@ class Prefs(context: Context) {
         private const val KEY_MIC_LOCK_MODE = "mic_lock_mode"
         private const val KEY_CUSTOM_FILLERS = "custom_fillers"
         private const val KEY_DISABLED_FILLERS = "disabled_fillers"
+        const val KEY_BUBBLE_ENABLED = "bubble_enabled"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_OVERLAY_SKIPPED = "overlay_skipped"
         private const val KEY_A11Y_SKIPPED = "setup_skip_a11y"
@@ -617,6 +638,9 @@ class Prefs(context: Context) {
         /** Startposition des schwebenden Knopfs, wenn noch nichts verschoben wurde. */
         const val DEFAULT_FLOAT_X = 24
         const val DEFAULT_FLOAT_Y = 320
+
+        /** Vorbestand ohne [KEY_BUBBLE_ENABLED]: der Knopf startete nach der Einrichtung, ausser sein Schritt war uebersprungen. */
+        fun bubbleLegacyEnabled(welcomeSeen: Boolean, overlaySkipped: Boolean): Boolean = welcomeSeen && !overlaySkipped
 
         /** Waehlbare Groessen des Verlaufs (Eintraege, Plan §6.6). */
         val HISTORY_SIZES = listOf(10, 25, 50, 100, 250, 500)

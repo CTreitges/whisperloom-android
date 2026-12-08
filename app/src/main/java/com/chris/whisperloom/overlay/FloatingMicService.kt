@@ -2,7 +2,6 @@ package com.chris.whisperloom.overlay
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.NotificationManager
 import android.app.Service
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -10,8 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -64,9 +63,11 @@ import kotlin.math.hypot
  * Textverbesserung, fuegt ein Tipp den erkannten Text sofort ohne KI ein ([RefineSkip]).
  *
  * Optik: [BubbleVisuals] beschreibt den Zustand, [BubbleRenderer] zeichnet ihn,
- * [CancelTarget] ist das Abbrechen-Ziel, [BubbleNotification] die Foreground-Notification.
+ * [CancelTarget] ist das Abbrechen-Ziel.
  *
- * Foreground-Service (Typ microphone), damit der Knopf dauerhaft sichtbar bleibt.
+ * Kein Vordergrunddienst und keine Benachrichtigung (WA-BTN-SETTING): Die Bedienungshilfe
+ * ([TextInserterAccessibilityService]) bindet den Dienst, solange die Einstellung "Schwebender Knopf"
+ * an ist, und haelt ihn damit am Leben; Einstellung aus oder Bedienungshilfe aus = Dienst weg.
  */
 class FloatingMicService : Service() {
 
@@ -165,7 +166,7 @@ class FloatingMicService : Service() {
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder = Binder()
 
     override fun onCreate() {
         super.onCreate()
@@ -173,16 +174,9 @@ class FloatingMicService : Service() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         cancelTarget = CancelTarget(this, wm)
         crossWindow = ModeCrossWindow(this, wm)
-        try {
-            startAsForeground()
-        } catch (e: Exception) {
-            Log.e(TAG, "Foreground-Start fehlgeschlagen", e)
-            stopSelf()
-            return
-        }
+        // Die Bedienungshilfe bindet nur mit Overlay-Recht; entzogen zwischen Pruefung und Start: kein Knopf.
         if (!Settings.canDrawOverlays(this)) {
             toast(getString(R.string.float_no_overlay))
-            stopSelf()
             return
         }
         addBubble()
@@ -197,41 +191,6 @@ class FloatingMicService : Service() {
      */
     private val onPrefsChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Prefs.KEY_REFINE_MODE || key == Prefs.KEY_PROMPT_LEVEL) refreshActions()
-    }
-
-    /**
-     * Immer START_NOT_STICKY: Nach einem Prozess-Kill startet das System den Dienst nicht von selbst
-     * neu. Ein Neustart ohne Nutzeraktion waere ein Mikrofon-Foreground-Service aus dem Hintergrund —
-     * das System verweigert dort den Mikrofonzugriff (ab Android 14 wirft startForeground), und
-     * Google Play wertet Dauer-Neustarts als Pruefrisiko (CTR-205).
-     * Der Knopf startet wieder ueber App, Assistent oder Widget.
-     */
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) stopSelf()
-        return START_NOT_STICKY
-    }
-
-    // --- Foreground-Notification ---------------------------------------------
-
-    // MICROPHONE (API 30) wird als Zahl eingebaut; Android 10 nimmt sie an, weil sie dem
-    // foregroundServiceType="microphone" aus dem Manifest entspricht.
-    @SuppressLint("InlinedApi")
-    private fun startAsForeground() {
-        BubbleNotification.ensureChannel(this)
-        val notif = BubbleNotification.build(this, state)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(BubbleNotification.ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(BubbleNotification.ID, notif)
-        }
-    }
-
-    /** Akzentfarbe der Notification folgt der Aufnahme (loom_recording waehrend RECORDING). */
-    private fun refreshNotification() {
-        runCatching {
-            getSystemService(NotificationManager::class.java)
-                .notify(BubbleNotification.ID, BubbleNotification.build(this, state))
-        }
     }
 
     // --- Bubble --------------------------------------------------------------
@@ -629,7 +588,6 @@ class FloatingMicService : Service() {
         }
         if (next == BubbleState.RECORDING) main.post(tick)
         if (copied) main.postDelayed(clearCopiedHint, BubbleMotion.COPIED_HINT_MS)
-        if ((previous == BubbleState.RECORDING) != (next == BubbleState.RECORDING)) refreshNotification()
     }
 
     // --- Aufnahme + Transkription -------------------------------------------
@@ -810,7 +768,7 @@ class FloatingMicService : Service() {
     override fun onDestroy() {
         if (instance === this) instance = null
         _running.value = false
-        prefs.unobserve(onPrefsChange)
+        if (::prefs.isInitialized) prefs.unobserve(onPrefsChange)
         main.removeCallbacks(tick)
         main.removeCallbacks(clearCopiedHint)
         main.removeCallbacks(holdStart)
@@ -836,7 +794,6 @@ class FloatingMicService : Service() {
 
         /** Statusleiste vor Android 11 (ohne WindowMetrics): Modus-Kreuz bleibt darunter. */
         private const val STATUS_BAR_FALLBACK_DP = 24
-        const val ACTION_STOP = "com.chris.whisperloom.STOP_FLOAT"
 
         /**
          * Naht fuer Tests: ist das Zielfeld ein Passwortfeld? Robolectric hat kein aktives Fenster
@@ -848,8 +805,8 @@ class FloatingMicService : Service() {
         private val _running = MutableStateFlow(false)
 
         /**
-         * Ob der schwebende Knopf laeuft — beobachtbar, damit die App auch dann umschaltet, wenn
-         * die Benachrichtigung den Dienst beendet, waehrend sie offen ist (CTR-197).
+         * Ob der schwebende Knopf laeuft (Dienst gebunden, Overlay angelegt) — beobachtbar, damit die App
+         * umschaltet, wenn die Bedienungshilfe den Dienst loest.
          */
         val running: StateFlow<Boolean> = _running.asStateFlow()
 
@@ -868,15 +825,5 @@ class FloatingMicService : Service() {
             service.main.post { service.onFocus(focus) }
         }
 
-        fun start(context: Context) {
-            val i = Intent(context, FloatingMicService::class.java)
-            context.startForegroundService(i)
-        }
-
-        fun stop(context: Context) {
-            context.startService(
-                Intent(context, FloatingMicService::class.java).setAction(ACTION_STOP),
-            )
-        }
     }
 }

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +87,6 @@ fun HomeScreen(nav: NavState) {
     val prefs = env.prefs
     val status = env.status
     val snack = rememberSnack()
-    val control = rememberBubbleControl(snack) { nav.push(Screen.Setup(SetupRouter.STEP_OVERLAY)) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -108,7 +106,12 @@ fun HomeScreen(nav: NavState) {
         snackbarHost = { SnackbarHost(snack.host) },
     ) { padding ->
         ScrollColumn(padding) {
-            HeroCard(control, onFix = { nav.push(Screen.Setup(it)) })
+            HeroCard(
+                on = prefs.bubbleEnabled,
+                blocked = HomeStatus.blocked(status.micGranted, status.canDrawOverlays, status.a11yRunning),
+                onOpen = { nav.push(Screen.ButtonKeyboard) },
+                onFix = { nav.push(Screen.Setup(it)) },
+            )
 
             val modelInstalled = prefs.offlineModel in status.installedModels
             val banner = HomeStatus.banner(
@@ -174,48 +177,45 @@ private fun Footer(nav: NavState) {
     }
 }
 
-/** Hero-Karte: Icon-Kreis (Puls im Laufzustand), Titel/Untertitel, 64-dp-Hauptbutton, Warn-Chip. */
+/**
+ * Hero-Karte: Icon-Kreis (Puls, wenn der Knopf an ist), Titel/Untertitel, 64-dp-Button, Warn-Chip.
+ * Der Knopf ist eine Einstellung (WA-BTN-SETTING): die Karte zeigt nur den Stand und fuehrt zur Seite
+ * Knopf & Tastatur, sie schaltet ihn nicht selbst. Der Chip nennt, was einem eingeschalteten Knopf fehlt.
+ */
 @Composable
-private fun HeroCard(control: BubbleControl, onFix: (Int) -> Unit) {
+private fun HeroCard(on: Boolean, blocked: HomeStatus.Blocked, onOpen: () -> Unit, onFix: (Int) -> Unit) {
     val loom = MaterialTheme.loom
-    val running = control.running
+    val running = on
     SectionCard(shape = HeroShape) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             HeroIcon(running)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.home_hero_title), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    stringResource(if (running) R.string.home_hero_sub_on else R.string.home_hero_sub_off),
+                    stringResource(if (running) R.string.btn_set_switch_on else R.string.btn_set_hero_sub_off),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         Spacer(Modifier.height(4.dp))
-        val label = stringResource(if (running) R.string.home_hero_btn_stop else R.string.home_hero_btn_start)
-        val state = stringResource(if (running) R.string.home_state_running else R.string.home_state_stopped)
+        val label = stringResource(R.string.btn_set_hero_btn)
+        val state = stringResource(if (running) R.string.btn_set_state_on else R.string.home_state_stopped)
         PrimaryButton(
             text = label,
-            onClick = control.toggle,
-            enabled = HomeStatus.toggleEnabled(running, control.blocked),
-            working = control.pending,
-            leadingIcon = if (running) R.drawable.ic_stop else R.drawable.ic_play_arrow,
+            onClick = onOpen,
+            leadingIcon = R.drawable.ic_settings,
             height = 64.dp,
             tonal = running,
-            colors = if (running) {
-                ButtonDefaults.filledTonalButtonColors(containerColor = loom.recordingContainer, contentColor = loom.recordingText)
-            } else {
-                null
-            },
             textStyle = HeroLabelStyle,
             modifier = Modifier.semantics {
                 contentDescription = label
                 stateDescription = state
             },
         )
-        if (control.blocked != HomeStatus.Blocked.NONE) {
+        if (running && blocked != HomeStatus.Blocked.NONE) {
             // A11Y fuehrt in den Assistenten-Schritt: dort steht der Hinweis vorab (Prominent Disclosure).
-            val (step, text) = when (control.blocked) {
+            val (step, text) = when (blocked) {
                 HomeStatus.Blocked.MIC -> SetupRouter.STEP_MIC to R.string.home_blocked_mic
                 HomeStatus.Blocked.OVERLAY -> SetupRouter.STEP_OVERLAY to R.string.home_blocked_overlay
                 else -> SetupRouter.STEP_A11Y to R.string.home_blocked_a11y

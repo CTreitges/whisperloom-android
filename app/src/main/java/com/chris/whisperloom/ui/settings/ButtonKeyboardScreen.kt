@@ -2,11 +2,8 @@ package com.chris.whisperloom.ui.settings
 
 import android.Manifest
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,10 +32,7 @@ import com.chris.whisperloom.ui.components.rememberDisclosureGate
 import com.chris.whisperloom.ui.components.rememberPermissionRequest
 import com.chris.whisperloom.ui.components.rememberSnack
 import com.chris.whisperloom.ui.home.HomeStatus
-import com.chris.whisperloom.ui.home.rememberBubbleControl
 import com.chris.whisperloom.ui.nav.NavState
-import com.chris.whisperloom.ui.nav.Screen
-import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.setup.HowToRow
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
@@ -54,7 +48,6 @@ fun ButtonKeyboardScreen(nav: NavState) {
     val prefs = env.prefs
     val status = env.status
     val snack = rememberSnack()
-    val control = rememberBubbleControl(snack) { nav.push(Screen.Setup(SetupRouter.STEP_OVERLAY)) }
     val mic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO)
     val notif = rememberPermissionRequest(POST_NOTIFICATIONS)
     // Prominent Disclosure vor Mikrofon-Request bzw. Bedienungshilfe-Einstellungen (Play-Pflicht).
@@ -80,25 +73,14 @@ fun ButtonKeyboardScreen(nav: NavState) {
             }
 
             SectionCard(title = stringResource(R.string.button_card_bubble), gap = 4.dp) {
-                val running = control.running
-                LoomRow(
-                    headline = stringResource(if (running) R.string.home_state_running else R.string.home_state_stopped),
-                    leading = { StatusIcon(if (running) Tone.SUCCESS else Tone.NEUTRAL, R.drawable.ic_mic) },
-                    trailing = {
-                        val loom = MaterialTheme.loom
-                        Button(
-                            onClick = control.toggle,
-                            enabled = HomeStatus.toggleEnabled(running, control.blocked) && !control.pending,
-                            modifier = Modifier.height(48.dp),
-                            colors = if (running) {
-                                ButtonDefaults.buttonColors(containerColor = loom.recordingContainer, contentColor = loom.recordingText)
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
-                        ) {
-                            Text(stringResource(if (running) R.string.home_hero_btn_stop else R.string.home_hero_btn_start))
-                        }
-                    },
+                // Der Knopf ist eine Einstellung (WA-BTN-SETTING): an = die Bedienungshilfe zeigt ihn am Textfeld.
+                // Fehlt dafuer ein Recht, nennt die Unterzeile es; die Zeilen dazu stehen unter Berechtigungen.
+                val on = prefs.bubbleEnabled
+                SwitchRow(
+                    headline = stringResource(R.string.btn_set_switch),
+                    supporting = stringResource(bubbleSupporting(on, HomeStatus.blocked(status.micGranted, status.canDrawOverlays, status.a11yRunning))),
+                    checked = on,
+                    onCheckedChange = { prefs.bubbleEnabled = it },
                 )
                 SwitchRow(
                     headline = stringResource(R.string.button_hold_to_talk),
@@ -165,6 +147,15 @@ fun ButtonKeyboardScreen(nav: NavState) {
             }
         }
     }
+}
+
+/** Unterzeile des Schalters "Schwebender Knopf": aus, an oder das erste fehlende Recht. */
+internal fun bubbleSupporting(on: Boolean, blocked: HomeStatus.Blocked): Int = when {
+    !on -> R.string.btn_set_switch_off
+    blocked == HomeStatus.Blocked.MIC -> R.string.btn_set_needs_mic
+    blocked == HomeStatus.Blocked.OVERLAY -> R.string.btn_set_needs_overlay
+    blocked == HomeStatus.Blocked.A11Y -> R.string.btn_set_needs_a11y
+    else -> R.string.btn_set_switch_on
 }
 
 /** Berechtigungszeile: Status-Icon links; rechts Haekchen (erledigt) oder Aktions-Button. */

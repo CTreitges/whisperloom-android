@@ -88,6 +88,7 @@ class PrefsState(val prefs: Prefs) {
     var disabledFillers: Set<String> by pref({ prefs.disabledFillers }) { prefs.disabledFillers = it }
 
     // Schwebender Knopf
+    var bubbleEnabled: Boolean by pref({ prefs.bubbleEnabled }) { prefs.bubbleEnabled = it }
     var holdToTalk: Boolean by pref({ prefs.holdToTalk }) { prefs.holdToTalk = it }
 
     // Assistent-Flags
