@@ -1,0 +1,103 @@
+package com.chris.whisperloom.overlay
+
+import com.chris.whisperloom.Prefs
+
+/** Rechteck in Bildschirm-Pixeln (links/oben inklusive, rechts/unten exklusiv). */
+data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    /** Echte Ueberlappung; Kanten, die sich nur beruehren, zaehlen nicht. */
+    fun overlaps(o: Box): Boolean = left < o.right && o.left < right && top < o.bottom && o.top < bottom
+}
+
+/**
+ * Lage am Bildschirm, wie die Bedienungshilfe sie meldet — nur Rechtecke, nie Inhalt: das Fokusfeld,
+ * die uebrigen sichtbaren editierbaren Felder seines Fensters und die Oberkante der Tastatur (null = zu).
+ */
+data class FieldLayout(val field: Box, val others: List<Box>, val keyboardTop: Int?)
+
+/** Ergebnis von [BubblePlacement.place]: Zielposition des Knopf-Fensters und warum. */
+data class Placement(val pos: BubblePos, val reason: Reason) {
+    enum class Reason {
+        /** Ohne eigene Position: ueber das Feld gesetzt, rechtsbuendig. */
+        ABOVE_FIELD,
+
+        /** Hing im Feld: nach oben bis knapp ueber das Feld. */
+        SLID_UP,
+
+        /** Ein Feld war im Weg: nach unten ausgewichen, bis nichts mehr ueberlappt. */
+        DODGED_DOWN,
+
+        /** Nichts im Weg: Position bleibt (nur in Bildschirm und ueber der Tastatur gehalten). */
+        KEPT,
+    }
+}
+
+/**
+ * Wo der schwebende Knopf am Textfeld steht (WA-BTN-POS) — Android-frei, JVM-testbar.
+ *
+ * 1. Ohne vom Nutzer gesetzte Position steht er ueber dem Feld, mit der Unterkante an dessen Oberkante.
+ * 2. Hat der Nutzer ihn verschoben, bleibt er dort.
+ * 3. Haengt er im Feld, rutscht er nach oben, bis er knapp darueber steht.
+ * 4. Liegt dann ein Feld (oder weiter das Fokusfeld) im Weg, weicht er nach unten aus.
+ * Immer gilt: ganz im Bildschirm und nie unter der offenen Tastatur. Passt nach unten nichts mehr,
+ * bleibt er ueber dem Fokusfeld stehen — das Feld, in das diktiert wird, verdeckt er nicht.
+ *
+ * Die gemerkte Position (`Prefs.floatX/floatY`) aendert diese Rechnung nie; gespeichert wird nur,
+ * wohin der Nutzer zieht.
+ */
+object BubblePlacement {
+
+    /** Startposition aus den Prefs = der Nutzer hat nie gezogen (oder „Position zuruecksetzen“ gewaehlt). */
+    val DEFAULT_POS = BubblePos(Prefs.DEFAULT_FLOAT_X, Prefs.DEFAULT_FLOAT_Y)
+
+    fun isUserPosition(saved: BubblePos): Boolean = saved != DEFAULT_POS
+
+    /**
+     * @param width/height Groesse des Knopf-Fensters (das ganze Fenster nimmt Beruehrungen an).
+     * @param keyboardTop Oberkante der Tastatur; null = Tastatur zu.
+     */
+    fun place(
+        layout: FieldLayout,
+        width: Int,
+        height: Int,
+        saved: BubblePos,
+        screenW: Int,
+        screenH: Int,
+    ): Placement {
+        val field = layout.field
+        val usableBottom = (layout.keyboardTop ?: screenH).coerceIn(0, screenH)
+        fun fit(x: Int, y: Int) = BubblePosition.clamp(x, y, width, height, screenW, usableBottom)
+        fun box(p: BubblePos) = Box(p.x, p.y, p.x + width, p.y + height)
+
+        var pos: BubblePos
+        var reason: Placement.Reason
+        if (isUserPosition(saved)) {
+            pos = fit(saved.x, saved.y)
+            reason = Placement.Reason.KEPT
+        } else {
+            pos = fit(field.right - width, field.top - height)
+            reason = Placement.Reason.ABOVE_FIELD
+        }
+        if (box(pos).overlaps(field)) {
+            pos = fit(pos.x, field.top - height)
+            if (reason == Placement.Reason.KEPT) reason = Placement.Reason.SLID_UP
+        }
+
+        val blockers = layout.others + field
+        if (blockers.none { box(pos).overlaps(it) }) return Placement(pos, reason)
+
+        val down = dodgeDown(pos, width, height, blockers, usableBottom)
+        return if (down != null) Placement(down, Placement.Reason.DODGED_DOWN) else Placement(pos, reason)
+    }
+
+    /** Schiebt den Knopf unter jedes ueberlappende Feld, bis er frei steht; null = unten kein Platz. */
+    private fun dodgeDown(start: BubblePos, width: Int, height: Int, blockers: List<Box>, usableBottom: Int): BubblePos? {
+        var y = start.y
+        while (true) {
+            val here = Box(start.x, y, start.x + width, y + height)
+            // Jeder Schritt geht unter ein ueberlappendes Feld, also echt nach unten: die Schleife endet.
+            val next = blockers.filter { here.overlaps(it) }.maxOfOrNull { it.bottom } ?: return BubblePos(start.x, y)
+            y = next
+            if (y + height > usableBottom) return null
+        }
+    }
+}

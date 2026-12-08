@@ -37,6 +37,7 @@ import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.RefineSkip
 import com.chris.whisperloom.TranscriptionEngine
 import com.chris.whisperloom.a11y.FieldFocus
+import com.chris.whisperloom.a11y.FieldKey
 import com.chris.whisperloom.a11y.InsertResult
 import com.chris.whisperloom.a11y.TextInserterAccessibilityService
 import com.chris.whisperloom.api.ApiNotConfiguredException
@@ -528,8 +529,13 @@ class FloatingMicService : Service() {
     }
 
     private fun onFocus(focus: FieldFocus?) {
+        focus?.field?.let { focusField = it }
         visibility.onFocus(focus)
         updateVisibility()
+        // Anderes Feld bei sichtbarem Knopf: dorthin setzen — nicht mitten in Geste, Aufnahme oder Senden.
+        // Nur beim Feldwechsel, nicht bei jedem Fensterereignis (der Gang durch den Fensterbaum kostet).
+        val shown = bubbleView?.visibility == View.VISIBLE
+        if (shown && focusField != placedField && !touching && !busy()) restorePosition()
     }
 
     /** Zeigt oder versteckt den View nach [visibility]; nie mitten in einer Geste. */
@@ -538,7 +544,7 @@ class FloatingMicService : Service() {
         val show = visibility.visible(busy())
         if (show == (v.visibility == View.VISIBLE) || (!show && touching)) return
         if (show) {
-            restorePosition() // Display kann sich gedreht haben: neu in den Bildschirm begrenzen
+            restorePosition() // ans Feld setzen; das Display kann sich gedreht haben
             refreshActions() // der Modus kann sich in der App geaendert haben
         }
         v.visibility = if (show) View.VISIBLE else View.GONE
@@ -557,8 +563,27 @@ class FloatingMicService : Service() {
         }
     }
 
+    /** Feld, an das der Knopf zuletzt gesetzt wurde; ein anderes Feld setzt ihn neu. */
+    private var focusField: FieldKey? = null
+    private var placedField: FieldKey? = null
+
+    /**
+     * Setzt den Knopf ans Fokusfeld ([BubblePlacement]: darueber, hoch aus dem Feld, nach unten ausweichen,
+     * sonst bleiben); ohne Feldlage an die gemerkte Stelle. Die gemerkte Position bleibt unangetastet.
+     */
     private fun restorePosition() {
-        val p = clampToScreen(prefs.floatX, prefs.floatY, 0, 0)
+        val saved = BubblePos(prefs.floatX, prefs.floatY)
+        val layout = fieldLayout()
+        val p = if (layout == null) {
+            clampToScreen(saved.x, saved.y, 0, 0)
+        } else {
+            val dm = resources.displayMetrics
+            val frame = (BubblePosition.BUBBLE_FRAME_DP * dm.density).toInt()
+            val w = bubbleView?.width?.takeIf { it > 0 } ?: frame
+            val h = bubbleView?.height?.takeIf { it > 0 } ?: frame
+            BubblePlacement.place(layout, w, h, saved, dm.widthPixels, dm.heightPixels).pos
+        }
+        placedField = focusField
         lp.x = p.x
         lp.y = p.y
         runCatching { wm.updateViewLayout(bubbleView, lp) }
@@ -813,6 +838,9 @@ class FloatingMicService : Service() {
          */
         @VisibleForTesting
         internal var targetIsPassword: () -> Boolean = TextInserterAccessibilityService::focusedIsPassword
+
+        /** Lage von Fokusfeld, Nachbarfeldern und Tastatur (Tests setzen sie direkt). */
+        internal var fieldLayout: () -> FieldLayout? = TextInserterAccessibilityService::fieldLayout
 
         private val _running = MutableStateFlow(false)
 
