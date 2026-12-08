@@ -97,14 +97,18 @@ object CustomModes {
         )
     }
 
-    /** Fehler einer importierten Liste (Pfad + Regel, nie Werte); leer = gültig. */
+    /**
+     * Fehler einer importierten Liste (Pfad + Regel, nie Werte); leer = gültig. Jede Meldung beginnt mit "[path]: ",
+     * weil der Import nur Meldungen zu Pfaden aus der Datei zeigt (die Liste ist dort ein Blatt).
+     */
     fun validate(modes: List<CustomMode>, path: String = "refine.customModes"): List<String> {
         val errors = mutableListOf<String>()
         val seen = mutableSetOf<String>()
         modes.forEachIndexed { i, m ->
-            if (!isValidId(m.id)) errors += "$path[$i].id: a–z, 0–9, „-“, höchstens 32 Zeichen"
-            else if (!seen.add(m.id)) errors += "$path[$i].id: doppelt"
-            if (m.name.isBlank()) errors += "$path[$i].name: darf nicht leer sein"
+            val at = "$path: Eintrag ${i + 1}"
+            if (!isValidId(m.id)) errors += "$at: id nur a–z, 0–9, „-“, höchstens 32 Zeichen"
+            else if (!seen.add(m.id)) errors += "$at: id doppelt"
+            if (m.name.isBlank()) errors += "$at: Name darf nicht leer sein"
         }
         return errors
     }

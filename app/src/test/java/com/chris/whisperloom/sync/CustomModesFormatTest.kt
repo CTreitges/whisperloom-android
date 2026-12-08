@@ -203,9 +203,9 @@ class CustomModesFormatTest {
         fun errors(refine: JSONObject) = SettingsSync.preview(prefs, JSONObject().put("refine", refine).toString()).errors
 
         val dup = CustomModes.toJson(listOf(CustomMode("a", "A", "x"), CustomMode("a", "B", "y")))
-        assertEquals(listOf("refine.customModes[1].id: doppelt"), errors(JSONObject().put("customModes", dup)))
+        assertEquals(listOf("refine.customModes: Eintrag 2: id doppelt"), errors(JSONObject().put("customModes", dup)))
         val badId = CustomModes.toJson(listOf(CustomMode("Groß!", "A", "x")))
-        assertTrue(errors(JSONObject().put("customModes", badId)).single().startsWith("refine.customModes[0].id"))
+        assertTrue(errors(JSONObject().put("customModes", badId)).single().startsWith("refine.customModes: Eintrag 1: id"))
         assertTrue(errors(JSONObject().put("customActive", "gibtsnicht")).single().startsWith("refine.customActive"))
         assertTrue(errors(JSONObject().put("customModes", "keine Liste")).single().startsWith("Falscher Typ bei refine.customModes"))
         // Kein neuer Wert für refine.stage außer instruct; llm.stageModels kennt kein "custom".

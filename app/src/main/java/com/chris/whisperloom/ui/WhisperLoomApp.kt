@@ -38,6 +38,7 @@ import com.chris.whisperloom.ui.patchnotes.PatchnotesScreen
 import com.chris.whisperloom.ui.settings.AdvancedScreen
 import com.chris.whisperloom.ui.settings.ButtonKeyboardScreen
 import com.chris.whisperloom.ui.settings.DictionaryScreen
+import com.chris.whisperloom.ui.settings.ModesScreen
 import com.chris.whisperloom.ui.settings.HelpScreen
 import com.chris.whisperloom.ui.settings.LlmAccessScreen
 import com.chris.whisperloom.ui.settings.OfflineTextScreen

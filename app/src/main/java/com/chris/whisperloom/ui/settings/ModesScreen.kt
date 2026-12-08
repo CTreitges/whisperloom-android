@@ -78,13 +78,13 @@ fun ModesScreen(nav: NavState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val options = CustomModes.SLOT_BUILTINS.map { it.key } + modes.map { CustomModes.CUSTOM_PREFIX + it.id }
-            val slots = CustomModes.slots(slotKeys, modes)
-            slots.forEachIndexed { i, slot ->
+            val labels = options.associateWith { key -> slotLabel(CustomModes.slots(listOf(key), modes).single()) }
+            slotKeys.forEachIndexed { i, slotKey ->
                 LoomDropdown(
                     label = stringResource(R.string.modes_slot_label, i + 1),
-                    value = slotLabel(slot),
+                    value = labels[slotKey].orEmpty(),
                     options = options,
-                    optionLabel = { key -> slotLabel(CustomModes.slots(listOf(key), modes).single()) },
+                    optionLabel = { key -> labels[key].orEmpty() },
                     onSelect = { key ->
                         prefs.slotKeys = slotKeys.toMutableList().also { it[i] = key }
                         slotKeys = prefs.slotKeys

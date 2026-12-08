@@ -121,3 +121,27 @@ still: der Import scheitert nicht, nur die Profil-Wahl des eigenen Modus geht do
 1. Pro-Funktion (wie „Prompt“) oder für alle frei?
 2. Modell je Modus wählbar (wie vorgeschlagen) oder ein gemeinsames Modell für alle eigenen Modi?
 3. Reicht die Obergrenze von 20 Modi?
+
+## 8. Nachtrag 2026-12-08: Plätze und „Nach Anweisung“ (umgesetzt in WA-MODES-CORE)
+
+Verbindlich ist der Vertrag „Plätze und eigene Modi“ (Desktop und Android gleich, Arbeitsordner der Runs
+`wl-android-pkg` und `wl-desktop-ux-modes`, `contract-slots.md`). Er beantwortet die offenen Fragen aus 7.:
+Pro-Funktion wie „Prompt“, Modell je Modus, **keine Obergrenze** (statt 20). Was er gegenüber diesem Konzept ändert:
+
+- **Plätze:** `refine.slots` (Liste aus genau 4 Texten, Standard `["polish","beautify","prompt","instruct"]`) legt fest,
+  welche Modi neben „Aus“ und dem Platz „Eigene“ in Tastatur und Markieren-Menü stehen. Ein Eintrag ist ein
+  eingebauter Schlüssel (`polish`, `beautify`, `summarize`, `prompt`, `instruct`) oder `custom:<id>`.
+  Leseregel: fehlt, keine Liste oder nicht genau 4 → Standard; unbekannter Schlüssel oder `custom:<id>` ohne Modus →
+  Standard derselben Position; Doppelte erlaubt. Android: `CustomModes.slotKeys`, gelesen über `Prefs.visibleSlots()`
+  (die eine Lese-Funktion für Tastatur und Markieren-Menü).
+- **Modus `instruct` („Nach Anweisung“, Tastatur „Anweisung“):** das Diktat ist die Anweisung, das Textmodell schreibt
+  daraus den Text. Vorlage wörtlich aus dem Vertrag in `api/RefinePrompt.kt` (`RefinePrompt.instruct`, Paritätsquelle
+  für den Desktop). Einziger neuer Wert für `refine.stage`; rechnet wie eigene Modi mit dem Modell der Stufe „Glätten“,
+  `llm.stageModels` bekommt keinen Eintrag.
+- **Eigene Modi** rechnen als `Refinement(INSTRUCT, custom = <Modus>)`: System-Prompt = fester Rahmen + Anweisung im
+  Block `<auftrag>` (vertrauenswürdig), das Diktat nur in der Nutzer-Nachricht zwischen `<diktat>` (nicht
+  vertrauenswürdig, Markierungen im Diktat fallen weg). Leere Anweisung → keine Anfrage, Hinweis, Text unverändert.
+  Ohne Freischaltung gilt die gespeicherte Stufe, nie die Anweisung.
+- **Einstellungen › Text › Modi** (`ui/settings/ModesScreen.kt`): oben „Sichtbare Plätze“ (4 Auswahlen, „Standard
+  wiederherstellen“), darunter die eigenen Modi (anlegen, bearbeiten, löschen mit Rückfrage, sortieren per Pfeil).
+- Unbekannte Felder in `refine` und in einzelnen Modi bleiben beim Lesen und Zurückschreiben erhalten.
