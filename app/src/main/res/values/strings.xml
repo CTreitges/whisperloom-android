@@ -1161,4 +1161,23 @@
     <string name="btn_set_hero_btn">Knopf-Einstellungen</string>
     <string name="btn_set_state_on">An</string>
     <string name="btn_set_hub_on">Knopf an</string>
+    <!-- WA-BTN-HISTORY: Verlauf im Knopf (Doppeltipp) -->
+    <string name="btn_hist_title">Verlauf</string>
+    <string name="btn_hist_close">Verlauf schließen</string>
+    <string name="btn_hist_back">Zurück zur Liste</string>
+    <string name="btn_hist_empty">Noch keine Diktate im Verlauf.</string>
+    <string name="btn_hist_off">Der Verlauf ist ausgeschaltet.</string>
+    <string name="btn_hist_loading">Lade Verlauf …</string>
+    <string name="btn_hist_copy">Kopieren</string>
+    <string name="btn_hist_copied">Kopiert</string>
+    <string name="btn_hist_reprocess">Neu verarbeiten</string>
+    <string name="btn_hist_reprocess_hint">Aus dem erkannten Text mit einer anderen Stufe: eine Textanfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
+    <string name="btn_hist_stages">Stufen</string>
+    <string name="btn_hist_original">Ursprungstext</string>
+    <string name="btn_hist_busy">Wird neu verarbeitet …</string>
+    <string name="btn_hist_failed">Neu verarbeiten fehlgeschlagen, der bisherige Text bleibt: %s</string>
+    <string name="btn_hist_failed_unknown">Neu verarbeiten fehlgeschlagen, der bisherige Text bleibt.</string>
+    <string name="btn_hist_gone">Der Eintrag ist nicht mehr im Verlauf.</string>
+    <string name="btn_hist_kept">Die Fassung wurde inzwischen bearbeitet; die Bearbeitung bleibt.</string>
+    <string name="btn_hist_action">Verlauf öffnen</string>
 </resources>

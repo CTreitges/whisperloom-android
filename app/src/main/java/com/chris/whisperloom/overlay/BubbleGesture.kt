@@ -40,6 +40,12 @@ class BubbleGesture {
 
         /** Im Kreuz auf dem ✕ losgelassen: verwerfen. */
         DISCARD,
+
+        /**
+         * Doppeltipp aus der Ruhe ([isDoubleTap]): die eben gestartete Aufnahme still verwerfen und den
+         * Verlauf oeffnen (WA-BTN-HISTORY). Nur mit Zeiten an [down]/[up]; ohne bleibt es ein Tipp.
+         */
+        HISTORY,
     }
 
     companion object {
@@ -55,6 +61,13 @@ class BubbleGesture {
          */
         fun isSlowTap(downTime: Long, upTime: Long, holdTimeout: Long): Boolean =
             upTime - downTime - holdTimeout < HOLD_MIN_MS
+
+        /**
+         * Fenster des Doppeltipps (wie `ViewConfiguration.getDoubleTapTimeout()`): Luecke zwischen erstem
+         * Loslassen und zweitem Druck und Dauer des zweiten Drucks je hoechstens so lang. Die Aufnahme des
+         * ersten Tipps ist damit hoechstens 2 × 300 ms lang — ein Diktat geht dabei nicht verloren.
+         */
+        const val DOUBLE_TAP_MS = 300L
     }
 
     var phase = Phase.NONE
@@ -71,12 +84,22 @@ class BubbleGesture {
     /** Der Druck begann im Ruhezustand; nur dann kann er zum Halten werden. */
     private var idleAtDown = true
 
-    /** Finger aufgesetzt; [idle] = der Knopf war dabei in Ruhe. */
-    fun down(idle: Boolean = true) {
+    /** Zeit des laufenden Drucks; null = ohne Zeit (kein Doppeltipp moeglich). */
+    private var downAt: Long? = null
+
+    /** Loslassen des letzten Tipps aus der Ruhe; null = keiner, der einen Doppeltipp beginnen kann. */
+    private var idleTapUpAt: Long? = null
+
+    /**
+     * Finger aufgesetzt; [idle] = der Knopf war dabei in Ruhe. [time] = `MotionEvent.getEventTime()`,
+     * nur damit erkennt die Geste den Doppeltipp ([Release.HISTORY]).
+     */
+    fun down(idle: Boolean = true, time: Long? = null) {
         phase = Phase.PRESSED
         held = false
         armed = null
         idleAtDown = idle
+        downAt = time
     }
 
     /**
@@ -109,11 +132,23 @@ class BubbleGesture {
 
     val dragging: Boolean get() = phase == Phase.DRAGGING
 
-    /** Loslassen. Danach ist die Geste wieder in Ruhe. */
-    fun up(): Release {
+    /**
+     * Zweiter kurzer Tipp nach einem Tipp aus der Ruhe: Luecke und Druckdauer je hoechstens
+     * [DOUBLE_TAP_MS]. Der zweite Druck beginnt nie in Ruhe (der erste Tipp hat aufgenommen) — so
+     * zaehlen Halten, Ziehen, Kreuz und ein Tipp waehrend einer laengeren Aufnahme nie.
+     */
+    private fun isDoubleTap(upAt: Long?): Boolean {
+        val first = idleTapUpAt ?: return false
+        val down = downAt ?: return false
+        if (upAt == null || idleAtDown) return false
+        return down - first in 0..DOUBLE_TAP_MS && upAt - down in 0..DOUBLE_TAP_MS
+    }
+
+    /** Loslassen ([time] wie bei [down]). Danach ist die Geste wieder in Ruhe. */
+    fun up(time: Long? = null): Release {
         val release = when (phase) {
             Phase.NONE -> Release.NONE
-            Phase.PRESSED -> Release.TAP
+            Phase.PRESSED -> if (isDoubleTap(time)) Release.HISTORY else Release.TAP
             Phase.HELD -> when (armed) {
                 is CrossTarget.Mode -> Release.PICK
                 CrossTarget.Discard -> Release.DISCARD
@@ -121,6 +156,8 @@ class BubbleGesture {
             }
             Phase.DRAGGING -> Release.DROP
         }
+        // Nur ein Tipp aus der Ruhe beginnt einen Doppeltipp; ein dritter Tipp beginnt keinen neuen.
+        idleTapUpAt = if (release == Release.TAP && phase == Phase.PRESSED && idleAtDown) time else null
         phase = Phase.NONE
         return release
     }
@@ -133,6 +170,7 @@ class BubbleGesture {
         val send = held && phase != Phase.NONE
         phase = Phase.NONE
         armed = null
+        idleTapUpAt = null
         return send
     }
 }
