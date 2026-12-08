@@ -142,6 +142,7 @@ Pro-Funktion wie „Prompt“, Modell je Modus, **keine Obergrenze** (statt 20).
   Block `<auftrag>` (vertrauenswürdig), das Diktat nur in der Nutzer-Nachricht zwischen `<diktat>` (nicht
   vertrauenswürdig, Markierungen im Diktat fallen weg). Leere Anweisung → keine Anfrage, Hinweis, Text unverändert.
   Ohne Freischaltung gilt die gespeicherte Stufe, nie die Anweisung.
-- **Einstellungen › Text › Modi** (`ui/settings/ModesScreen.kt`): oben „Sichtbare Plätze“ (4 Auswahlen, „Standard
+- **Eigene Seite „Modi“** in der Einstellungs-Übersicht unter „Textverbesserung“ (Vertrag, Nachtrag V1; Datei
+  `ui/settings/ModesScreen.kt`): oben „Sichtbare Plätze“ (4 Auswahlen, „Standard
   wiederherstellen“), darunter die eigenen Modi (anlegen, bearbeiten, löschen mit Rückfrage, sortieren per Pfeil).
 - Unbekannte Felder in `refine` und in einzelnen Modi bleiben beim Lesen und Zurückschreiben erhalten.

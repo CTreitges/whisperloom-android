@@ -44,7 +44,7 @@ const val MODES_LIST_TAG = "modes-list"
 const val MODES_ADD_TAG = "modes-add"
 
 /**
- * Einstellungen › Text › Modi (Vertrag „Plätze und eigene Modi“): oben „Sichtbare Plätze“ (4 Auswahlen aus
+ * Eigene Einstellungsseite „Modi“ (Vertrag „Plätze und eigene Modi“, Nachtrag V1): oben „Sichtbare Plätze“ (4 Auswahlen aus
  * eingebauten und eigenen Modi, „Standard wiederherstellen“), darunter die eigenen Modi (anlegen, bearbeiten,
  * löschen, sortieren; keine Obergrenze). Freigeschaltet wie „Prompt“; gesperrt bleibt alles sichtbar, mit Hinweis.
  */

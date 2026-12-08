@@ -49,7 +49,7 @@ sealed class Screen(val key: String) {
     /** "Woerterbuch & Regeln" (3.9.0): Vokabular und die festen Regeln ohne KI. */
     data object Dictionary : Screen("dictionary")
 
-    /** Einstellungen › Text › Modi: eigene Modi und Sichtbare Plaetze (Vertrag "Plaetze und eigene Modi"). */
+    /** Eigene Einstellungsseite "Modi" (Nachtrag V1): eigene Modi und Sichtbare Plaetze (Vertrag "Plaetze und eigene Modi"). */
     data object Modes : Screen("modes")
 
     /** "Spracherkennung". */

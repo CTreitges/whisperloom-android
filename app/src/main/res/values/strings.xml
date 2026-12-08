@@ -1159,11 +1159,11 @@
     <string name="modes_move_down">%s nach unten</string>
     <string name="modes_delete_named">%s löschen</string>
     <string name="modes_delete_title">Modus löschen?</string>
-    <string name="modes_delete_body">„%s“ wird gelöscht. War er aktiv, gilt wieder die Stufe.</string>
+    <string name="modes_delete_body">„%s“ wird gelöscht. War er aktiv, gilt wieder der zuvor gewählte Modus.</string>
     <string name="modes_delete">Löschen</string>
     <string name="modes_save">Speichern</string>
     <string name="modes_field_name">Name</string>
     <string name="modes_field_instruction">Anweisung an das Textmodell</string>
     <string name="modes_field_model">Textmodell (optional)</string>
-    <string name="modes_field_model_hint">Leer = Modell der Stufe „Glätten“</string>
+    <string name="modes_field_model_hint">Leer = Modell von „Glätten“</string>
 </resources>

@@ -99,7 +99,7 @@ class RouteRequestTest {
 
     @Test fun stufenSeitenHabenJeEinenEigenenSchluessel() {
         val seiten = RefineWay.entries.flatMap { way -> RefineMode.entries.mapNotNull { Screen.Stage.of(it, way) } }
-        assertEquals("5 fuers Diktat, 4 fuer Sprachnachrichten (je mit Aus)", 9, seiten.size)
+        assertEquals("6 fuers Diktat (mit Nach Anweisung), 4 fuer Sprachnachrichten (je mit Aus)", 10, seiten.size)
         seiten.forEach { assertEquals(it, Screen.decode(it.encode())) }
         assertEquals("stage:polish:dictation", Screen.Stage(RefineMode.POLISH, RefineWay.DICTATION).encode())
         assertEquals("stage:summarize:share", Screen.Stage(RefineMode.SUMMARIZE, RefineWay.SHARE).key)

@@ -1081,7 +1081,7 @@ class MainFlowTest {
         prefs.engine = Engine.ONLINE
         screen(env()) { SettingsHubScreen(it) }
         val zeilen = listOf(
-            "Spracherkennung", "Textverbesserung", "Wörterbuch & Regeln", "Knopf & Tastatur",
+            "Spracherkennung", "Textverbesserung", "Modi", "Wörterbuch & Regeln", "Knopf & Tastatur",
             "Verlauf", "Einstellungen übertragen", "Pro-Funktionen", "Anleitung & Hilfe", "Über WhisperLoom",
         ).map { it to compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
         // Jeder Trenner gehoert zur naechsthoeheren Zeile ueber ihm.
@@ -1089,7 +1089,7 @@ class MainFlowTest {
             zeilen.filter { it.second < trenner.boundsInRoot.top }.maxBy { it.second }.first
         }
         assertEquals(
-            listOf("Spracherkennung", "Textverbesserung", "Verlauf", "Einstellungen übertragen", "Pro-Funktionen", "Anleitung & Hilfe"),
+            listOf("Spracherkennung", "Textverbesserung", "Modi", "Verlauf", "Einstellungen übertragen", "Pro-Funktionen", "Anleitung & Hilfe"),
             mitTrenner,
         )
     }

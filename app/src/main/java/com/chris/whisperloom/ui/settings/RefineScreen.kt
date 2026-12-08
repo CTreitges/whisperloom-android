@@ -6,7 +6,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.PolishCleanup
@@ -57,12 +56,6 @@ fun RefineScreen(nav: NavState) {
             PageLinkRow(R.drawable.ic_checklist, stringResource(R.string.settings_group_dictionary), dictionaryValue(prefs)) {
                 nav.push(Screen.Dictionary)
             }
-            val modeCount = prefs.prefs.customModes.size
-            PageLinkRow(
-                R.drawable.ic_edit_note,
-                stringResource(R.string.modes_title),
-                if (modeCount == 0) stringResource(R.string.modes_value_none) else pluralStringResource(R.plurals.modes_value_count, modeCount, modeCount),
-            ) { nav.push(Screen.Modes) }
         }
         // Eigene Stufe ohne "Prompt": nie fuer eine fremde Nachricht.
         SectionCard(
