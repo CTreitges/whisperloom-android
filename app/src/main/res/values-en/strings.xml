@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Englische Texte, je Issue additiv mit eigenem Praefix. Die App ist sonst nur deutsch: fehlende Uebersetzungen
-     fallen auf res/values zurueck (MissingTranslation hier bewusst aus, bis die App ganz uebersetzt ist). -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     fallen auf res/values zurueck (MissingTranslation in app/lint.xml). -->
+<resources>
     <!-- Markieren-Menü (WA-SELECT) -->
     <string name="select_label">Process with WhisperLoom</string>
     <string name="select_speak">Speak instruction</string>
