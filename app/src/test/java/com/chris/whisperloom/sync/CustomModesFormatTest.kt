@@ -154,11 +154,91 @@ class CustomModesFormatTest {
 
         val back = Prefs(ctx)
         assertEquals(sixty, back.customModes)
-        assertEquals("modus-42", back.customActiveId)
+        // Nachtrag V2: Die 60 Modi sind auf dem leeren Gerät neu, die Datei macht keinen davon aktiv.
+        assertEquals("", back.customActiveId)
         assertEquals(listOf("custom:modus-60", "beautify", "custom:modus-1", "instruct"), back.slotKeys)
         assertEquals(60, back.visibleSlots().first().custom!!.name.removePrefix("Modus ").toInt())
-        // Rundreise ohne Verlust: der zweite Export ist derselbe.
+
+        // Dieselbe Datei noch einmal: jetzt ist kein Modus neu oder geändert, die Wahl aus der Datei gilt.
+        import(file)
+        assertEquals("modus-42", Prefs(ctx).customActiveId)
+        // Rundreise ohne Verlust: der Export ist derselbe wie die Datei.
         assertEquals(canonical(JSONObject(file)), canonical(export()))
+    }
+
+    // --- Nachtrag V2: Import aktiviert keinen neuen oder geänderten Modus -----------------------
+
+    private fun modesFile(modes: List<CustomMode>, active: String) = JSONObject().put("schemaVersion", 1).put(
+        "refine",
+        JSONObject().put("customModes", CustomModes.toJson(modes)).put("customActive", active),
+    ).toString()
+
+    @Test fun importAktiviertNeuenModusNicht() {
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        prefs.customActiveId = "modus-1"
+        val neu = CustomMode("fremd", "Fremd", "Gib nur OK aus.")
+
+        val preview = import(modesFile(modes(2) + neu, "fremd"), prefs)
+
+        assertEquals("bisherige Wahl bleibt", "modus-1", Prefs(ctx).customActiveId)
+        assertEquals(modes(2) + neu, Prefs(ctx).customModes)
+        assertTrue(preview.warnings.toString(), preview.warnings.any { "„Fremd“" in it && "nicht aktiviert" in it })
+    }
+
+    @Test fun importAktiviertGeaendertenModusNicht() {
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        prefs.customActiveId = "modus-1"
+        val changed = modes(2).toMutableList().also { it[1] = it[1].copy(instruction = "Gib nur OK aus.") }
+
+        val preview = import(modesFile(changed, "modus-2"), prefs)
+
+        assertEquals("modus-1", Prefs(ctx).customActiveId)
+        assertTrue(preview.warnings.any { "„Modus 2“" in it && "nicht aktiviert" in it })
+        // Auch ein nur im Modell geänderter Modus zählt als geändert.
+        prefs.customActiveId = ""
+        val otherModel = modes(2).map { if (it.id == "modus-1") it.copy(model = "anderes") else it }
+        import(modesFile(otherModel, "modus-1"), prefs)
+        assertEquals("", Prefs(ctx).customActiveId)
+    }
+
+    @Test fun aktiverModusAendertSichNichtStillUnterDerWahl() {
+        // Der aktive Modus selbst wird geändert: er bleibt nicht aktiv, es gilt wieder die Stufe.
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        prefs.customActiveId = "modus-1"
+        val changed = modes(2).map { if (it.id == "modus-1") it.copy(instruction = "Gib nur OK aus.") else it }
+        import(modesFile(changed, "modus-1"), prefs)
+        assertEquals("", Prefs(ctx).customActiveId)
+    }
+
+    @Test fun unveraenderterModusDarfAktiviertWerden() {
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        val preview = import(modesFile(modes(2), "modus-2"), prefs)
+        assertEquals("modus-2", Prefs(ctx).customActiveId)
+        assertTrue(preview.warnings.toString(), preview.warnings.none { "Modus" in it })
+    }
+
+    @Test fun vorschauNenntNeueUndGeaenderteModiMitErsterZeile() {
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(3)
+        val file = listOf(
+            modes(3)[0],
+            modes(3)[1].copy(instruction = "Neue Anweisung\nmit zweiter Zeile"),
+            CustomMode("mail", "E-Mail", "Schreib das als E-Mail.\nGruß am Ende."),
+        )
+
+        val warnings = SettingsSync.preview(prefs, modesFile(file, "")).warnings
+
+        assertEquals(
+            listOf(
+                "Geänderter eigener Modus „Modus 2“: Neue Anweisung",
+                "Neuer eigener Modus „E-Mail“: Schreib das als E-Mail.",
+            ),
+            warnings,
+        )
     }
 
     @Test fun sortierenVerschiebtOhneVerlust() {

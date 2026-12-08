@@ -77,7 +77,7 @@ object SettingsSync {
         if (droppedKeys.isNotEmpty()) {
             warnings += "Gespeicherte Keys werden gelöscht (${droppedKeys.joinToString(", ")}): Die Datei schickt sie an ein neues Ziel. Bei Bedarf neu eingeben."
         }
-        val written = settings.normalized(prefs.engine?.key)
+        val written = guardCustomModes(prefs, settings, warnings).normalized(prefs.engine?.key)
         return ImportPreview(emptyList(), warnings, changes(before, SyncTree.of(written)), written, droppedKeys)
     }
 
@@ -143,6 +143,29 @@ object SettingsSync {
         }
         check("model") { ModelCatalog.find(it) != null }
         check("localLlmModel") { TextModelCatalog.find(it) != null }
+    }
+
+    /**
+     * Vertrag Nachtrag V2 / Konzept §4: Eine Datei tauscht keine Anweisung still aus. Die Vorschau nennt neue und
+     * geaenderte eigene Modi mit Namen und erster Zeile der Anweisung, und der Import macht nie einen davon aktiv
+     * (Warnung, die bisherige Wahl bleibt; ist die selbst neu oder geaendert, ist keiner aktiv).
+     */
+    private fun guardCustomModes(prefs: Prefs, settings: SyncSettings, warnings: MutableList<String>): SyncSettings {
+        val before = prefs.customModes.associateBy { it.id }
+        val touched = settings.customModes.filter { m ->
+            val old = before[m.id]
+            old == null || old.name != m.name || old.instruction != m.instruction || old.model != m.model
+        }
+        touched.forEach { m ->
+            val kind = if (m.id in before) "Geänderter" else "Neuer"
+            warnings += "$kind eigener Modus „${m.name}“: ${m.instruction.lineSequence().first()}"
+        }
+        val touchedIds = touched.map { it.id }.toSet()
+        if (settings.customActive !in touchedIds) return settings
+        val name = settings.customModes.first { it.id == settings.customActive }.name
+        val keep = prefs.customActiveId.takeIf { id -> id !in touchedIds && settings.customModes.any { it.id == id } } ?: ""
+        warnings += "Der Modus „$name“ ist neu oder geändert und wird nicht aktiviert. Die bisherige Wahl bleibt."
+        return settings.copy(customActive = keep)
     }
 
     private fun changes(before: JSONObject, after: JSONObject): List<String> {
