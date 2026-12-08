@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.chris.whisperloom.AppNav
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.history.Processing
@@ -87,6 +88,9 @@ sealed class Screen(val key: String) {
     data class HistoryDetail(val id: String, val show: String? = null) : Screen("history-entry") {
         companion object {
             const val ORIGIN = "raw"
+
+            /** Praefix fuer die Fassung eines eigenen Modus: "custom-<id>" (ohne ':', das trennt im Back-Stack). */
+            const val CUSTOM = "custom-"
         }
     }
 
@@ -165,7 +169,13 @@ sealed class Screen(val key: String) {
                 "history" -> History
                 // Eine kaputte Id fuehrt zur Liste; eine unbekannte merkt erst der Eintrag selbst (dann ebenfalls zur Liste).
                 "history-entry" -> historyId(parts.getOrNull(1))?.let { id ->
-                    HistoryDetail(id, parts.getOrNull(2)?.takeIf { it == HistoryDetail.ORIGIN || Processing.fromKey(it) != null })
+                    HistoryDetail(
+                        id,
+                        parts.getOrNull(2)?.takeIf {
+                            it == HistoryDetail.ORIGIN || Processing.fromKey(it) != null ||
+                                (it.startsWith(HistoryDetail.CUSTOM) && CustomModes.isValidId(it.removePrefix(HistoryDetail.CUSTOM)))
+                        },
+                    )
                 } ?: History
                 "history-edit" -> historyId(parts.getOrNull(1))?.let { id ->
                     Processing.fromKey(parts.getOrNull(2))?.let { HistoryEdit(id, it) } ?: HistoryDetail(id)
