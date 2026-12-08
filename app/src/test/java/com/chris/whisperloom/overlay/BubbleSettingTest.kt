@@ -103,9 +103,14 @@ class BubbleSettingTest {
         return c.get()
     }
 
+    /** Knopf-Fenster; angelegt ueber den WindowManager der Bedienungshilfe (falls verbunden) bzw. des Dienstes. */
     private fun overlayFenster(service: FloatingMicService): List<WindowManager.LayoutParams> {
-        val wm: ShadowWindowManagerImpl = Shadow.extract(service.getSystemService(Context.WINDOW_SERVICE))
-        return wm.views.map { it.layoutParams as WindowManager.LayoutParams }
+        val managers = listOfNotNull(
+            TextInserterAccessibilityService.overlayWindowManager(),
+            service.getSystemService(Context.WINDOW_SERVICE) as WindowManager,
+        )
+        return managers.flatMap { (Shadow.extract(it) as ShadowWindowManagerImpl).views }.distinct()
+            .map { it.layoutParams as WindowManager.LayoutParams }
             .filter { it.title == FloatingMicService.WINDOW_TITLE }
     }
 
@@ -120,7 +125,12 @@ class BubbleSettingTest {
         idle()
         assertTrue(Prefs(app).bubbleEnabled)
         assertEquals("an: die Bedienungshilfe bindet den Knopf-Dienst", 1, gebunden())
-        assertEquals(1, overlayFenster(knopfDienstAnlegen()).size)
+        val fenster = overlayFenster(knopfDienstAnlegen())
+        assertEquals(1, fenster.size)
+        assertEquals(
+            "Overlay der Bedienungshilfe: keine System-Benachrichtigung 'ueber anderen Apps'",
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, fenster.single().type,
+        )
         assertTrue(FloatingMicService.isRunning)
 
         compose.onNodeWithText("Knopf am Textfeld zeigen").assertIsOn().performClick()
@@ -203,7 +213,7 @@ class BubbleSettingTest {
         val service = knopfDienstAnlegen()
         FloatingMicService.focusChanged(FieldFocus(FieldKey(windowId = 7, nodeId = 101), password = false, keyboardOpen = true))
         idle()
-        assertEquals(1, overlayFenster(service).size)
+        assertEquals(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, overlayFenster(service).single().type)
         val nm = app.getSystemService(NotificationManager::class.java)
         assertTrue("ruhend keine Benachrichtigung", shadowOf(nm).allNotifications.isEmpty())
         assertNull("kein Vordergrunddienst", shadowOf(service).lastForegroundNotification)

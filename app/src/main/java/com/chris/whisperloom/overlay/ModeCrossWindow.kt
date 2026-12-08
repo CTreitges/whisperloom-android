@@ -22,7 +22,12 @@ import com.chris.whisperloom.overlay.ModeCross.CrossTarget
  * Deckkraft folgt dem Finger ([ModeCross.alpha]), keine Animation. Fuer TalkBack unsichtbar: dort
  * gibt es die Aktionen am Knopf ([BubbleActions]).
  */
-class ModeCrossWindow(private val ctx: Context, private val wm: WindowManager) {
+class ModeCrossWindow(
+    private val ctx: Context,
+    private val wm: WindowManager,
+    /** Fenstertyp wie der Knopf ([FloatingMicService.windowType]). */
+    private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+) {
 
     private var view: CrossView? = null
 
@@ -40,7 +45,7 @@ class ModeCrossWindow(private val ctx: Context, private val wm: WindowManager) {
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or

@@ -72,6 +72,15 @@ import kotlin.math.hypot
 class FloatingMicService : Service() {
 
     private lateinit var wm: WindowManager
+
+    /**
+     * Fenstertyp aller Knopf-Fenster: als Overlay der Bedienungshilfe (TYPE_ACCESSIBILITY_OVERLAY) zeigt Android
+     * keine eigene Benachrichtigung "wird ueber anderen Apps angezeigt", die TYPE_APPLICATION_OVERLAY ohne
+     * Vordergrunddienst ausloest. Ohne verbundene Bedienungshilfe (Tests) bleibt es beim App-Overlay.
+     */
+    @VisibleForTesting
+    internal var windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        private set
     private lateinit var prefs: Prefs
     private val recorder = AudioRecorder()
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "loom-float-io") }
@@ -171,9 +180,12 @@ class FloatingMicService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        cancelTarget = CancelTarget(this, wm)
-        crossWindow = ModeCrossWindow(this, wm)
+        // Fenster ueber die WindowManager-Instanz der Bedienungshilfe: nur sie darf TYPE_ACCESSIBILITY_OVERLAY anlegen.
+        val a11yWm = TextInserterAccessibilityService.overlayWindowManager()
+        wm = a11yWm ?: getSystemService(WINDOW_SERVICE) as WindowManager
+        if (a11yWm != null) windowType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        cancelTarget = CancelTarget(this, wm, windowType)
+        crossWindow = ModeCrossWindow(this, wm, windowType)
         // Die Bedienungshilfe bindet nur mit Overlay-Recht; entzogen zwischen Pruefung und Start: kein Knopf.
         if (!Settings.canDrawOverlays(this)) {
             toast(getString(R.string.float_no_overlay))
@@ -207,7 +219,7 @@ class FloatingMicService : Service() {
         lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,

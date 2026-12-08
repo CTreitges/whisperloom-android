@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -113,6 +114,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
         private var instance: TextInserterAccessibilityService? = null
 
         fun isRunning(): Boolean = instance != null
+
+        /**
+         * WindowManager der verbundenen Bedienungshilfe fuer das Overlay des Knopfs (TYPE_ACCESSIBILITY_OVERLAY,
+         * ohne System-Benachrichtigung); null = Bedienungshilfe aus.
+         */
+        fun overlayWindowManager(): WindowManager? = instance?.getSystemService(WINDOW_SERVICE) as? WindowManager
 
         /** Overlay nur mit eingeschalteter Einstellung und Overlay-Recht. */
         internal fun bubbleWanted(enabled: Boolean, canDrawOverlays: Boolean): Boolean = enabled && canDrawOverlays

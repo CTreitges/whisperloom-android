@@ -20,7 +20,12 @@ import kotlin.math.roundToInt
  * RECORDING/ERROR; im Magnet-Radius waechst der Kreis auf 1,12 und faerbt sich errorContainer.
  * In IDLE ist es das Ausblenden-Ziel ([Kind.HIDE], §6.22): eigenes Icon und Label, ohne Fehlerfarbe.
  */
-class CancelTarget(private val ctx: Context, private val wm: WindowManager) {
+class CancelTarget(
+    private val ctx: Context,
+    private val wm: WindowManager,
+    /** Fenstertyp wie der Knopf ([FloatingMicService.windowType]). */
+    private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+) {
 
     enum class Kind { DISCARD, HIDE }
 
@@ -65,7 +70,7 @@ class CancelTarget(private val ctx: Context, private val wm: WindowManager) {
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
@@ -128,7 +133,7 @@ class CancelTarget(private val ctx: Context, private val wm: WindowManager) {
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             heightPx,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
