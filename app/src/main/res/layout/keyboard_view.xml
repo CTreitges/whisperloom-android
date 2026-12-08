@@ -110,6 +110,22 @@
             android:src="@drawable/ic_auto_fix_high"
             android:tint="@color/refine_toggle_tint" />
 
+        <!-- Verlauf (WA-KB-SEND): Gegenstueck zum Schnellzugriff oben links, aus demselben Grund
+             nicht in der Tastenreihe. Nur im Ruhezustand; in Passwort- und Inkognito-Feldern GONE
+             (setzt der Service). Oeffnet die App im Verlauf. -->
+        <ImageButton
+            android:id="@+id/key_history"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/refine_toggle_bg"
+            android:contentDescription="@string/kb_send_cd_history"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_history"
+            android:tint="@color/refine_toggle_tint" />
+
         <!-- 88 dp, Icon 36 dp (Padding 26). Fuellung = Level-List, Level = BubbleVisual.Fill.ordinal. -->
         <ImageButton
             android:id="@+id/mic"
