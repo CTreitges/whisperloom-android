@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Englische Texte, je Issue additiv mit eigenem Praefix. Die App ist sonst nur deutsch: fehlende Uebersetzungen
+     fallen auf res/values zurueck (MissingTranslation hier bewusst aus, bis die App ganz uebersetzt ist). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Markieren-Menü (WA-SELECT) -->
+    <string name="select_label">Process with WhisperLoom</string>
+    <string name="select_speak">Speak instruction</string>
+    <string name="select_speak_sub">Say what should happen to the selected text</string>
+    <string name="select_listening">Listening … Speak your instruction.</string>
+    <string name="select_done">Done</string>
+    <string name="select_cancel">Cancel</string>
+    <string name="select_working">Processing …</string>
+    <string name="select_modes">Or choose a mode</string>
+    <string name="select_locked_row">Locked – unlock like “Prompt”</string>
+    <string name="select_locked">Not unlocked: turn on “Offer the Prompt level” under Settings › Advanced. The text stays unchanged.</string>
+    <string name="select_no_instruction">No instruction recognised – the text stays unchanged.</string>
+    <string name="select_failed">Not processed – the text stays unchanged.</string>
+    <string name="select_no_mic">Microphone not allowed – the text stays unchanged.</string>
+    <string name="select_readonly">The field is read-only. Copy the result and paste it yourself.</string>
+    <string name="select_copy">Copy</string>
+    <string name="select_close">Close</string>
+</resources>
