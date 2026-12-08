@@ -204,13 +204,60 @@ class CustomModesFormatTest {
     }
 
     @Test fun aktiverModusAendertSichNichtStillUnterDerWahl() {
-        // Der aktive Modus selbst wird geändert: er bleibt nicht aktiv, es gilt wieder die Stufe.
+        // Nachtrag V3: Ändert die Datei die Anweisung des aktiven Modus, bleibt er aktiv, mit Warnung.
         val prefs = Prefs(ctx)
         prefs.customModes = modes(2)
         prefs.customActiveId = "modus-1"
         val changed = modes(2).map { if (it.id == "modus-1") it.copy(instruction = "Gib nur OK aus.") else it }
-        import(modesFile(changed, "modus-1"), prefs)
-        assertEquals("", Prefs(ctx).customActiveId)
+
+        val preview = import(modesFile(changed, "modus-1"), prefs)
+
+        assertEquals("modus-1", Prefs(ctx).customActiveId)
+        assertEquals("Gib nur OK aus.", Prefs(ctx).activeCustomMode()!!.instruction)
+        assertTrue(preview.warnings.toString(), "Anweisung des aktiven Modus „Modus 1“ wurde durch den Import geändert." in preview.warnings)
+        assertTrue(preview.warnings.none { "nicht aktiviert" in it })
+    }
+
+    @Test fun aktiverGeaenderterModusBleibtAuchOhneAktivFeld() {
+        // Ältere Datei ohne refine.customActive, aber mit geänderter Anweisung des aktiven Modus.
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        prefs.customActiveId = "modus-2"
+        val changed = modes(2).map { if (it.id == "modus-2") it.copy(instruction = "Neu\nzweite") else it }
+        val file = JSONObject().put("refine", JSONObject().put("customModes", CustomModes.toJson(changed))).toString()
+
+        val preview = import(file, prefs)
+
+        assertEquals("modus-2", Prefs(ctx).customActiveId)
+        assertTrue("Anweisung des aktiven Modus „Modus 2“ wurde durch den Import geändert." in preview.warnings)
+    }
+
+    @Test fun dateiAktiviertNeuenModusAktiverGeaenderterBleibt() {
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        prefs.customActiveId = "modus-1"
+        val changed = modes(2).map { if (it.id == "modus-1") it.copy(instruction = "Gib nur OK aus.") else it } +
+            CustomMode("fremd", "Fremd", "x")
+
+        val preview = import(modesFile(changed, "fremd"), prefs)
+
+        assertEquals("modus-1", Prefs(ctx).customActiveId)
+        assertTrue(preview.warnings.any { "„Fremd“" in it && "nicht aktiviert" in it })
+        assertTrue("Anweisung des aktiven Modus „Modus 1“ wurde durch den Import geändert." in preview.warnings)
+    }
+
+    @Test fun nurModellDesAktivenGeaendertBleibtAktivOhneAnweisungsWarnung() {
+        val prefs = Prefs(ctx)
+        prefs.customModes = modes(2)
+        prefs.customActiveId = "modus-1"
+        val changed = modes(2).map { if (it.id == "modus-1") it.copy(model = "anderes") else it }
+
+        val preview = import(modesFile(changed, "modus-1"), prefs)
+
+        assertEquals("modus-1", Prefs(ctx).customActiveId)
+        assertTrue(preview.warnings.none { it.startsWith("Anweisung des aktiven Modus") })
+        // Die Vorschau nennt den geänderten Modus trotzdem (V2).
+        assertTrue(preview.warnings.any { it.startsWith("Geänderter eigener Modus „Modus 1“") })
     }
 
     @Test fun unveraenderterModusDarfAktiviertWerden() {
