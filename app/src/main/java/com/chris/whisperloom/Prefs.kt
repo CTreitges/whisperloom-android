@@ -225,7 +225,8 @@ class Prefs(context: Context) {
         get() {
             val key = sp.getString(KEY_REFINE_MODE, null)
             val mode = if (key == LEGACY_PARAGRAPHS) RefineMode.POLISH else RefineMode.fromKey(key)
-            return if (mode == RefineMode.PROMPT && !promptLevelEnabled) RefineMode.POLISH else mode
+            val locked = (mode == RefineMode.PROMPT || mode == RefineMode.INSTRUCT) && !promptLevelEnabled
+            return if (locked) RefineMode.POLISH else mode
         }
         set(v) = sp.edit { putString(KEY_REFINE_MODE, v.key) }
 
@@ -268,11 +269,45 @@ class Prefs(context: Context) {
         sp.edit { putBoolean(key, on) }
     }
 
-    /** Was ein Auftrag des Wegs wirklich an das Sprachmodell gibt: Stufe mit ihren Einstellungen. */
+    /**
+     * Was ein Auftrag des Wegs wirklich an das Sprachmodell gibt: Stufe mit ihren Einstellungen. Beim Diktat gilt ein
+     * aktiver eigener Modus ([customActive]) statt der Stufe — nur freigeschaltet wie "Prompt"; gesperrt gilt die Stufe.
+     */
     fun refinementFor(way: RefineWay): Refinement {
+        if (way == RefineWay.DICTATION && promptLevelEnabled) {
+            activeCustomMode()?.let { return Refinement(RefineMode.INSTRUCT, custom = it) }
+        }
         val stage = refineModeFor(way)
         return Refinement.of(way, stage, polishCleanupFor(way), paragraphsFor(stage), summarizeFormFor(way))
     }
+
+    // --- Eigene Modi und Plaetze (Vertrag "Plaetze und eigene Modi", Sync refine.customModes/customActive/slots) ---
+
+    /** Reihenfolge = Reihenfolge beim Durchschalten. Keine Obergrenze. */
+    var customModes: List<CustomMode>
+        get() = CustomModes.fromJsonText(sp.getString(KEY_CUSTOM_MODES, "") ?: "")
+        set(v) = sp.edit {
+            putString(KEY_CUSTOM_MODES, CustomModes.toJson(v).toString())
+            // Ein geloeschter aktiver Modus: es gilt wieder die Stufe (Konzept 2.2).
+            if (v.none { it.id == customActiveId }) putString(KEY_CUSTOM_ACTIVE, "")
+        }
+
+    /** ID des aktiven eigenen Modus, roh; `""` = keiner. */
+    var customActiveId: String
+        get() = sp.getString(KEY_CUSTOM_ACTIVE, "") ?: ""
+        set(v) = sp.edit { putString(KEY_CUSTOM_ACTIVE, v) }
+
+    fun activeCustomMode(): CustomMode? = CustomModes.active(customActiveId, customModes)
+
+    /** Die 4 Plaetze nach der Leseregel des Vertrags ([CustomModes.slotKeys]). */
+    var slotKeys: List<String>
+        get() = CustomModes.slotKeysFromText(sp.getString(KEY_SLOTS, "") ?: "", customModes)
+        set(v) = sp.edit { putString(KEY_SLOTS, org.json.JSONArray(v).toString()) }
+
+    /** Die eine Lese-Funktion der Plaetze fuer Tastatur und Markieren-Menue. */
+    fun visibleSlots(): List<ModeSlot> = customModes.let { CustomModes.slots(CustomModes.slotKeysFromText(sp.getString(KEY_SLOTS, "") ?: "", it), it) }
+
+    fun resetSlots() = sp.edit { remove(KEY_SLOTS) }
 
     private fun cleanupKey(way: RefineWay) = if (way == RefineWay.DICTATION) KEY_POLISH_CLEANUP else KEY_SHARE_POLISH_CLEANUP
 
@@ -468,9 +503,10 @@ class Prefs(context: Context) {
 
     /**
      * Zugang fuer die Textverbesserung. Mit [mode] (der wirksamen Stufe des Auftrags) gilt das Modell
-     * dieser Stufe; ohne — Bereitschaft, Tastatur, "Zugang pruefen" — das des Zugangs.
+     * dieser Stufe; ohne — Bereitschaft, Tastatur, "Zugang pruefen" — das des Zugangs. [model] = Modell eines
+     * eigenen Modus ([CustomMode.model]); `""` = das der Stufe.
      */
-    fun llmAccess(mode: RefineMode? = null): ApiAccess = AccessResolver.resolveLlm(
+    fun llmAccess(mode: RefineMode? = null, model: String = ""): ApiAccess = AccessResolver.resolveLlm(
         stt = sttAccess(),
         providerId = llmProviderId,
         baseUrl = llmUrl,
@@ -478,7 +514,7 @@ class Prefs(context: Context) {
         model = llmModel,
         serverModels = modelCache,
         sttOffline = engine == Engine.OFFLINE,
-        stageModel = llmModelFor(mode),
+        stageModel = model.ifEmpty { llmModelFor(mode) },
         stage = mode,
     )
 
@@ -548,6 +584,11 @@ class Prefs(context: Context) {
         internal const val KEY_SUMMARIZE_FORM = "summarize_form"
         internal const val KEY_SHARE_SUMMARIZE_FORM = "share_summarize_form"
         private const val KEY_PROMPT_LEVEL = "refine_prompt_enabled"
+        /** JSON-Array der eigenen Modi (Sync `refine.customModes`). */
+        internal const val KEY_CUSTOM_MODES = "refine_custom_modes"
+        internal const val KEY_CUSTOM_ACTIVE = "refine_custom_active"
+        /** JSON-Array der 4 Plaetze (Sync `refine.slots`); fehlt = Standard. */
+        internal const val KEY_SLOTS = "refine_slots"
         private const val KEY_REMOVE_FILLERS = "remove_fillers"
         private const val KEY_AUTO_CAP = "auto_capitalize"
         private const val KEY_TRAILING_SPACE = "trailing_space"

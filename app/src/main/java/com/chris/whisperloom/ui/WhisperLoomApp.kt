@@ -130,6 +130,7 @@ fun WhisperLoomApp(
                 Screen.Refine -> RefineScreen(nav)
                 is Screen.Stage -> StageScreen(screen.stage, screen.way, nav)
                 Screen.Dictionary -> DictionaryScreen(nav)
+                Screen.Modes -> ModesScreen(nav)
                 Screen.Recognition -> RecognitionScreen(nav)
                 Screen.LlmAccess -> LlmAccessScreen(nav)
                 Screen.ButtonKeyboard -> ButtonKeyboardScreen(nav)

@@ -1,2 +1,6 @@
 # Byte-gleiche Kopien aus CTreitges/whisperloom-desktop (tests/fixtures): keine Zeilenende-Umwandlung.
 settings-v1*.json -text
+# Echter Sync-Export vom Stand origin/main 3461a0c (WA-MODES-CORE), unverändert.
+settings-export-main-*.json -text
+# Vorlage „Nach Anweisung“ wörtlich aus dem Vertrag (contract-slots.md), zeichengleich verglichen.
+contract-instruct-*.txt -text

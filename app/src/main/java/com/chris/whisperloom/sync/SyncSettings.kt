@@ -1,6 +1,8 @@
 package com.chris.whisperloom.sync
 
 import android.content.Context
+import com.chris.whisperloom.CustomMode
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.PolishCleanup
@@ -41,6 +43,11 @@ internal data class SyncSettings(
     val summarizeForm: String,
     val paragraphsPolish: Boolean,
     val paragraphsBeautify: Boolean,
+    /** Eigene Modi (Vertrag "Plaetze und eigene Modi"); beim Import ganz ersetzt. */
+    val customModes: List<CustomMode>,
+    val customActive: String,
+    /** Die 4 Plaetze, schon nach der Leseregel ([CustomModes.slotKeys]): ungueltig = Standard, kein Fehler. */
+    val slots: List<String>,
     val shareStage: String,
     val sharePolishCleanup: String,
     val shareSummarizeForm: String,
@@ -89,6 +96,10 @@ internal data class SyncSettings(
         oneOf(errors, "refine.stage", refineStage, RefineMode.entries.map { it.key } + LEGACY_PARAGRAPHS)
         oneOf(errors, "refine.polishCleanup", polishCleanup, PolishCleanup.entries.map { it.key })
         oneOf(errors, "refine.summarizeForm", summarizeForm, SummarizeForm.entries.map { it.key })
+        errors += CustomModes.validate(customModes)
+        if (customActive.isNotEmpty() && customModes.none { it.id == customActive }) {
+            errors += "refine.customActive: leer oder die id eines Modus aus refine.customModes"
+        }
         oneOf(errors, "share.stage", shareStage, RefineMode.SETTINGS.map { it.key })
         oneOf(errors, "share.polishCleanup", sharePolishCleanup, PolishCleanup.entries.map { it.key })
         oneOf(errors, "share.summarizeForm", shareSummarizeForm, SummarizeForm.entries.map { it.key })
@@ -108,8 +119,9 @@ internal data class SyncSettings(
         // "Lesbar" ist auf Android Glaetten mit der Bereinigung "Lesbar" (RefineMode.READABLE), "paragraphs" Glaetten.
         val stage = when (refineStage) {
             LEGACY_PARAGRAPHS, RefineMode.READABLE.key -> RefineMode.POLISH
-            // Ohne Pro-Funktion liest Prefs die Stufe "Prompt" als Glaetten.
+            // Ohne Pro-Funktion liest Prefs die Stufen "Prompt" und "Nach Anweisung" als Glaetten.
             RefineMode.PROMPT.key -> if (promptEnabled) RefineMode.PROMPT else RefineMode.POLISH
+            RefineMode.INSTRUCT.key -> if (promptEnabled) RefineMode.INSTRUCT else RefineMode.POLISH
             else -> RefineMode.fromKey(refineStage)
         }
         return copy(
@@ -158,6 +170,10 @@ internal data class SyncSettings(
         prefs.setSummarizeFormFor(RefineWay.DICTATION, SummarizeForm.fromKey(summarizeForm))
         prefs.setParagraphsFor(RefineMode.POLISH, paragraphsPolish)
         prefs.setParagraphsFor(RefineMode.BEAUTIFY, paragraphsBeautify)
+        // Erst die Modi, dann der aktive (der Setter leert einen aktiven, den es nicht mehr gibt).
+        prefs.customModes = customModes
+        prefs.customActiveId = customActive
+        prefs.slotKeys = slots
         prefs.shareRefineMode = RefineMode.fromKey(shareStage)
         prefs.setPolishCleanupFor(RefineWay.SHARE, PolishCleanup.fromKey(sharePolishCleanup))
         prefs.setSummarizeFormFor(RefineWay.SHARE, SummarizeForm.fromKey(shareSummarizeForm))
@@ -202,6 +218,9 @@ internal data class SyncSettings(
             summarizeForm = prefs.summarizeFormFor(RefineWay.DICTATION).key,
             paragraphsPolish = prefs.paragraphsFor(RefineMode.POLISH),
             paragraphsBeautify = prefs.paragraphsFor(RefineMode.BEAUTIFY),
+            customModes = prefs.customModes,
+            customActive = prefs.customActiveId,
+            slots = prefs.slotKeys,
             shareStage = prefs.shareRefineMode.key,
             sharePolishCleanup = prefs.polishCleanupFor(RefineWay.SHARE).key,
             shareSummarizeForm = prefs.summarizeFormFor(RefineWay.SHARE).key,
@@ -243,6 +262,9 @@ internal data class SyncSettings(
                 summarizeForm = r.str("refine.summarizeForm"),
                 paragraphsPolish = r.bool("refine.paragraphsPolish"),
                 paragraphsBeautify = r.bool("refine.paragraphsBeautify"),
+                customModes = r.modes("refine.customModes"),
+                customActive = r.str("refine.customActive"),
+                slots = CustomModes.slotKeys(r.opt("refine.slots"), r.modes("refine.customModes")),
                 shareStage = r.str("share.stage"),
                 sharePolishCleanup = r.str("share.polishCleanup"),
                 shareSummarizeForm = r.str("share.summarizeForm"),
@@ -330,6 +352,21 @@ private class Reader(private val root: JSONObject) {
         val a = get(path) as? JSONArray ?: return emptyList<String>().also { typeError(path) }
         return (0 until a.length()).map { a.get(it) as? String ?: return emptyList<String>().also { typeError(path) } }
     }
+
+    /** Liste eigener Modi: Liste aus Objekten mit Text-Feldern (unbekannte Felder bleiben im Modus). */
+    fun modes(path: String): List<CustomMode> {
+        val a = get(path) as? JSONArray ?: return emptyList<CustomMode>().also { typeError(path) }
+        for (i in 0 until a.length()) {
+            val o = a.get(i) as? JSONObject ?: return emptyList<CustomMode>().also { typeError("$path[$i]") }
+            listOf("id", "name", "instruction", "model").forEach { f ->
+                if (o.opt(f) !is String) return emptyList<CustomMode>().also { typeError("$path[$i].$f") }
+            }
+        }
+        return CustomModes.fromJson(a)
+    }
+
+    /** Roher Wert ohne Typpruefung (fuer Felder mit eigener Leseregel wie `refine.slots`); fehlt = null. */
+    fun opt(path: String): Any? = get(path).takeIf { it !== MISSING }
 
     fun strMap(path: String): Map<String, String> {
         val o = get(path) as? JSONObject ?: return emptyMap<String, String>().also { typeError(path) }

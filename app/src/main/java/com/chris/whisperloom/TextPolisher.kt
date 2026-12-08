@@ -78,7 +78,8 @@ object PolishPlan {
         paragraphs: Boolean = true,
     ): PolishOptions {
         val refined = refineMode != RefineMode.OFF
-        val prompt = refineMode == RefineMode.PROMPT
+        // "Nach Anweisung" und eigene Modi schreiben einen neuen Text: wie "Prompt" ohne Fuellwort-Regeln danach.
+        val prompt = refineMode == RefineMode.PROMPT || refineMode == RefineMode.INSTRUCT
         return PolishOptions(
             removeFillers = removeFillers && !prompt,
             autoCapitalize = autoCapitalize && !prompt,

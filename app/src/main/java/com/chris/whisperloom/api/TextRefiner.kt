@@ -1,5 +1,6 @@
 package com.chris.whisperloom.api
 
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.TextPolisher
 import org.json.JSONObject
@@ -43,8 +44,11 @@ class TextRefiner(
         mode: RefineMode,
         smartFillers: Boolean,
         paragraphs: Boolean = true,
+        custom: CustomMode? = null,
     ): String {
         if (raw.isBlank() || mode == RefineMode.OFF) return raw
+        // Eigener Modus ohne Anweisung: nichts raten lassen, Text bleibt (Hinweis beim Aufrufer).
+        requireInstruction(custom)
         // "Wie Erkennung" ohne Chat (ElevenLabs) bzw. ohne Modell (Together, DeepInfra): klarer
         // Hinweis statt 404/400 und ohne Anfrage. Mit eingetipptem Modell geht es wie bisher raus.
         when (access.refineBlock) {
@@ -55,7 +59,7 @@ class TextRefiner(
         }
         if (access.baseUrl.isBlank()) throw ApiNotConfiguredException()
 
-        val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs)
+        val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs, custom)
         return finish(raw, mode, if (access.provider.isOllama) ollama(systemPrompt, userText) else openAi(systemPrompt, userText))
     }
 
@@ -117,6 +121,14 @@ class TextRefiner(
         /** Das Modell hat nichts geliefert (keine oder leere Antwort, nur Nachdenken oder Markierung). */
         const val MSG_EMPTY = "Leere Antwort des Modells"
 
+        /** Eigener Modus ohne Anweisung (Desktop `Rewrite_NoInstruction`): es geht keine Anfrage raus. */
+        const val MSG_NO_INSTRUCTION = "Keine Anweisung — Text bleibt unverändert"
+
+        /** @throws RefineRejectedException mit [MSG_NO_INSTRUCTION] fuer einen eigenen Modus ohne Anweisung. */
+        fun requireInstruction(custom: CustomMode?) {
+            if (custom != null && custom.instruction.isBlank()) throw RefineRejectedException(MSG_NO_INSTRUCTION)
+        }
+
         /** Der Erkennungs-Anbieter hat keinen Chat (ElevenLabs), und es ist kein eigener Zugang eingetragen. */
         const val MSG_NO_LLM = "Der Erkennungs-Anbieter kann keinen Text verbessern — unter „KI-Zugang“ einen eigenen Zugang eintragen"
 
@@ -141,8 +153,17 @@ class TextRefiner(
          * System-Prompt und markiertes Diktat — online wie lokal
          * ([com.chris.whisperloom.llm.LocalRefiner]) derselbe Auftrag.
          */
-        fun messages(raw: String, language: String, mode: RefineMode, smartFillers: Boolean, paragraphs: Boolean): Pair<String, String> {
+        fun messages(
+            raw: String,
+            language: String,
+            mode: RefineMode,
+            smartFillers: Boolean,
+            paragraphs: Boolean,
+            custom: CustomMode? = null,
+        ): Pair<String, String> {
             val german = language == "de"
+            if (custom != null) return RefinePrompt.custom(custom.instruction, german) to RefinePrompt.customUserText(raw, german)
+            if (mode == RefineMode.INSTRUCT) return RefinePrompt.instruct(german) to RefinePrompt.instructUserText(raw)
             val systemPrompt = RefinePrompt.build(mode, german, smartFillers, paragraphs, short = RefinePrompt.isShort(raw))
             return systemPrompt to RefinePrompt.userText(raw, german)
         }
@@ -161,7 +182,14 @@ class TextRefiner(
             val text = output
                 ?.let { stripThinking(it) }
                 ?.trim()
-                ?.let { if (mode == RefineMode.PROMPT) cleanPrompt(raw, it) else cleanText(raw, it) }
+                ?.let {
+                    when (mode) {
+                        RefineMode.PROMPT -> cleanPrompt(raw, it)
+                        // Anweisung und eigene Modi duerfen stark kuerzen oder verlaengern (Konzept §3): ohne Laengenpruefung.
+                        RefineMode.INSTRUCT -> cleanFree(it)
+                        else -> cleanText(raw, it)
+                    }
+                }
             if (text.isNullOrBlank()) throw RefineRejectedException(MSG_EMPTY)
             return text
         }
@@ -201,6 +229,12 @@ class TextRefiner(
          *
          * @throws RefineRejectedException bei unplausibel langer Ausgabe.
          */
+        /** Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Markierungen, Vorrede, Rahmen weg; keine Laengenpruefung. */
+        fun cleanFree(output: String): String {
+            val text = RefinePrompt.ALL_MARKERS.replace(output, "").trim()
+            return unwrap(stripPreamble(text, TEXT_PREAMBLE))
+        }
+
         fun cleanText(raw: String, output: String): String {
             var text = MARKER.replace(output, "").trim()
             if (!saidFirst(raw, text)) text = stripPreamble(text, TEXT_PREAMBLE)

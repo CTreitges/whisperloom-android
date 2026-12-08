@@ -32,6 +32,7 @@ enum class Processing(val key: String, val stage: RefineMode?, val cleanup: Poli
     BEAUTIFY("beautify", RefineMode.BEAUTIFY),
     SUMMARIZE("summarize", RefineMode.SUMMARIZE),
     PROMPT("prompt", RefineMode.PROMPT),
+    INSTRUCT("instruct", RefineMode.INSTRUCT),
 
     /** Der Ursprung, im Bearbeiten-Fenster geaendert (E8). Keine Stufe, wird nie neu verarbeitet. */
     EDITED("edited", null);
@@ -55,6 +56,7 @@ enum class Processing(val key: String, val stage: RefineMode?, val cleanup: Poli
             RefineMode.BEAUTIFY -> BEAUTIFY
             RefineMode.SUMMARIZE -> SUMMARIZE
             RefineMode.PROMPT -> PROMPT
+            RefineMode.INSTRUCT -> INSTRUCT
         }
 
         fun fromKey(key: String?): Processing? = entries.firstOrNull { it.key == key }

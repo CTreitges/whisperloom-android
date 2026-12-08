@@ -1135,4 +1135,35 @@
     </plurals>
     <string name="sync_keys_stay">Die API-Keys dieses Geräts bleiben, wie sie sind.</string>
     <string name="sync_imported">Einstellungen übernommen</string>
+    <!-- WA-MODES-CORE: eigene Modi, Plätze, „Nach Anweisung“ -->
+    <string name="modes_level_instruct">Nach Anweisung</string>
+    <string name="modes_level_instruct_short">Anweisung</string>
+    <string name="modes_level_instruct_sub">Sprich, was du willst („schreib eine höfliche Absage an Herrn Maier“) – das Textmodell schreibt den Text.</string>
+    <string name="modes_title">Modi</string>
+    <string name="modes_value_none">Sichtbare Plätze, eigene Modi anlegen</string>
+    <plurals name="modes_value_count">
+        <item quantity="one">%d eigener Modus</item>
+        <item quantity="other">%d eigene Modi</item>
+    </plurals>
+    <string name="modes_locked_hint">„Nach Anweisung“ und eigene Modi sind Pro-Funktionen wie „Prompt“: unter Erweitert freischalten. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.</string>
+    <string name="modes_slots_title">Sichtbare Plätze</string>
+    <string name="modes_slots_intro">Vier Plätze für Tastatur und Markieren-Menü, neben „Aus“ und „Eigene“. Doppelte sind erlaubt.</string>
+    <string name="modes_slot_label">Platz %d</string>
+    <string name="modes_slots_reset">Standard wiederherstellen</string>
+    <string name="modes_list_title">Eigene Modi</string>
+    <string name="modes_list_empty">Noch keine eigenen Modi. Ein Modus ist eine Anweisung an das Textmodell, z. B. „Schreib das als freundliche Kunden-E-Mail“.</string>
+    <string name="modes_add">Modus anlegen</string>
+    <string name="modes_edit_title">Modus bearbeiten</string>
+    <string name="modes_edit">%s bearbeiten</string>
+    <string name="modes_move_up">%s nach oben</string>
+    <string name="modes_move_down">%s nach unten</string>
+    <string name="modes_delete_named">%s löschen</string>
+    <string name="modes_delete_title">Modus löschen?</string>
+    <string name="modes_delete_body">„%s“ wird gelöscht. War er aktiv, gilt wieder die Stufe.</string>
+    <string name="modes_delete">Löschen</string>
+    <string name="modes_save">Speichern</string>
+    <string name="modes_field_name">Name</string>
+    <string name="modes_field_instruction">Anweisung an das Textmodell</string>
+    <string name="modes_field_model">Textmodell (optional)</string>
+    <string name="modes_field_model_hint">Leer = Modell der Stufe „Glätten“</string>
 </resources>

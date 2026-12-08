@@ -51,12 +51,14 @@ enum class SummarizeForm(val key: String) {
 /**
  * Was ein Auftrag wirklich an das Sprachmodell gibt: die Prompt-Variante ([mode]), ob die KI ueber
  * Fuellwoerter entscheidet ([smartFillers], nur Glaetten · Ohne Fuellwoerter) und ob Absaetze
- * erwuenscht sind ([paragraphs]; bei Zusammenfassen die Form).
+ * erwuenscht sind ([paragraphs]; bei Zusammenfassen die Form). [custom] = eigener Modus: seine Anweisung statt
+ * der Vorlage, sein Modell statt dem der Stufe; [mode] ist dann [RefineMode.INSTRUCT].
  */
 data class Refinement(
     val mode: RefineMode,
     val smartFillers: Boolean = false,
     val paragraphs: Boolean = true,
+    val custom: CustomMode? = null,
 ) {
     companion object {
         val OFF = Refinement(RefineMode.OFF)
@@ -85,6 +87,7 @@ data class Refinement(
                 RefineMode.BEAUTIFY -> Refinement(RefineMode.BEAUTIFY, paragraphs = p)
                 RefineMode.SUMMARIZE -> Refinement(RefineMode.SUMMARIZE, paragraphs = form == SummarizeForm.AUTO)
                 RefineMode.PROMPT -> Refinement(RefineMode.PROMPT)
+                RefineMode.INSTRUCT -> Refinement(RefineMode.INSTRUCT)
             }
         }
     }
