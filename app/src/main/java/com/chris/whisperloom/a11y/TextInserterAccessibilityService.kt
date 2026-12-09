@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -111,17 +112,32 @@ class TextInserterAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
             -> {
                 syncBubble() // Overlay-Recht kann inzwischen erteilt oder entzogen sein
+                searchedSelection = null // neues Fenster oder neuer Fokus: das naechste Auswahl-Ereignis darf suchen
                 report()
             }
             // Web-Felder (K1): Chromium meldet den Feldwechsel in der WebView nur so. Nur bei einem anderen
             // Feld neu melden, nicht bei jedem Tastendruck; gelesen werden nur Flags und Kennung der Quelle.
-            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED ->
-                if (selectionMovedField(lastField, event.source)) report()
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+                val source = event.source ?: return
+                if (!selectionMovedField(lastField, source)) return
+                // Findet die Aufloesung das Feld nicht (hinter der Knoten-Grenze, ohne isFocused), bleibt lastField
+                // null: dann je Quelle hoechstens eine Suche je SELECTION_RETRY_MS statt einer je Tastendruck.
+                val key = fieldKeyOf(source.windowId, source)
+                val now = SystemClock.uptimeMillis()
+                if (key == searchedSelection && now - searchedAt < SELECTION_RETRY_MS) return
+                searchedSelection = key
+                searchedAt = now
+                report()
+            }
         }
     }
 
     /** Zuletzt gemeldetes Feld, damit Auswahl-Ereignisse im selben Feld nichts neu lesen. */
     private var lastField: FieldKey? = null
+
+    /** Quelle und Zeit der letzten Suche aus einem Auswahl-Ereignis (Drossel fuer ungeloeste Web-Felder). */
+    private var searchedSelection: FieldKey? = null
+    private var searchedAt = 0L
 
     private fun report() {
         val focus = currentFocusState()
@@ -299,6 +315,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /** Obergrenze fuer die Suche nach dem fokussierten Web-Feld unter seinem Wirt (K1). */
         internal const val MAX_FOCUS_NODES = 400
+
+        /**
+         * Frueheste erneute Suche fuer dasselbe ungeloeste Web-Feld beim Tippen: Chromium setzt isFocused manchmal
+         * erst nach dem ersten Tastendruck, ganz ohne Wiederholung bliebe das Feld bis zum naechsten Fokuswechsel ohne Knopf.
+         */
+        internal const val SELECTION_RETRY_MS = 2_000L
 
         /**
          * Eingabefokus aufloesen (K1): Chromium meldet bei `findFocus(FOCUS_INPUT)` den nicht editierbaren
