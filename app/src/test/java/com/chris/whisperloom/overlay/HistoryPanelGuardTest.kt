@@ -42,4 +42,19 @@ class HistoryPanelGuardTest {
         assertTrue(HistoryPanelGuard.closesOn(meldung(feld), null, locked = false))
         assertFalse(HistoryPanelGuard.closesOn(meldung(null), null, locked = false))
     }
+
+    private val own = "com.chris.whisperloom"
+
+    @Test fun andereAppVornSchliesst() {
+        assertTrue(HistoryPanelGuard.leftApp("com.android.settings", "com.example.chat", own))
+        // Geoeffnet ueber der eigenen App, dann eine fremde App vorn
+        assertTrue(HistoryPanelGuard.leftApp("com.example.chat", own, own))
+    }
+
+    @Test fun gleicheEigeneOderUnbekannteAppSchliesstNicht() {
+        assertFalse(HistoryPanelGuard.leftApp("com.example.chat", "com.example.chat", own))
+        assertFalse(HistoryPanelGuard.leftApp(own, "com.example.chat", own))
+        assertFalse(HistoryPanelGuard.leftApp(null, "com.example.chat", own))
+        assertFalse(HistoryPanelGuard.leftApp("com.android.settings", null, own))
+    }
 }

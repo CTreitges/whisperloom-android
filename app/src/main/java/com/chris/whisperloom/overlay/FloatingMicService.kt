@@ -588,9 +588,7 @@ class FloatingMicService : Service() {
     }
 
     private fun onFocus(focus: FieldFocus?) {
-        if (historyPanel.isShown && HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked())) {
-            historyPanel.hide()
-        }
+        if (historyPanel.isShown) closeHistoryOnChange(focus)
         focus?.field?.let { focusField = it }
         visibility.onFocus(focus)
         updateVisibility()
@@ -683,7 +681,26 @@ class FloatingMicService : Service() {
         }
         renderer?.haptic(BubbleMotion.Haptic.CONFIRM)
         historyOpenedIn = focusField
+        historyOpenedApp = foregroundApp()
         historyPanel.show()
+    }
+
+    /** App beim Oeffnen des Panels ([HistoryPanelGuard.leftApp]: eine andere App vorn schliesst). */
+    private var historyOpenedApp: String? = null
+
+    /**
+     * Jede Meldung der Bedienungshilfe (Fokus, Fensterwechsel, Fensterzustand) prueft das offene Panel: Feld,
+     * Sperre und App im Vordergrund. War beim Oeffnen noch keine App bekannt, gilt die erste fremde Meldung.
+     */
+    private fun closeHistoryOnChange(focus: FieldFocus?) {
+        val app = foregroundApp()
+        if (HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked()) ||
+            HistoryPanelGuard.leftApp(app, historyOpenedApp, packageName)
+        ) {
+            historyPanel.hide()
+        } else if (historyOpenedApp == null && app != packageName) {
+            historyOpenedApp = app
+        }
     }
 
     private fun deviceLocked(): Boolean =
@@ -957,6 +974,9 @@ class FloatingMicService : Service() {
 
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur (Tests setzen sie direkt). */
         internal var fieldLayout: () -> FieldLayout? = TextInserterAccessibilityService::fieldLayout
+
+        /** Paket der App im Vordergrund fuer das Verlaufs-Fenster (null = Bedienungshilfe aus oder unbekannt). */
+        internal var foregroundApp: () -> String? = TextInserterAccessibilityService::foregroundApp
 
         private val _running = MutableStateFlow(false)
 

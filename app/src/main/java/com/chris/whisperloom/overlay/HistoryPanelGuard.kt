@@ -27,4 +27,13 @@ object HistoryPanelGuard {
         // Ein Feld in einem anderen Fenster: andere App oder anderer Bildschirm
         else -> focus.field != null && focus.field.windowId != openedIn?.windowId
     }
+
+    /**
+     * Eine andere App ist nach vorn gekommen (Activity-Start aus Benachrichtigung, Link oder Intent, Anruf,
+     * App-Wechsel) — auch ohne Textfeld und ohne Fokus-Meldung. [foreground] = Paket des vorderen App-Fensters
+     * (null = unbekannt), [openedApp] = Paket beim Oeffnen (null = unbekannt), [own] = eigenes Paket: eigene
+     * Overlays und die App selbst schliessen nicht.
+     */
+    fun leftApp(foreground: String?, openedApp: String?, own: String): Boolean =
+        foreground != null && openedApp != null && foreground != own && foreground != openedApp
 }

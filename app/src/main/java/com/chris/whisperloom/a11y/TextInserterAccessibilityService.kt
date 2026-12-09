@@ -109,6 +109,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
         return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardTop)
     }
 
+    /** Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname. */
+    private fun currentForegroundApp(): String? {
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        return (apps.firstOrNull { it.isActive } ?: apps.firstOrNull())?.root?.packageName?.toString()
+    }
+
     override fun onInterrupt() { /* nicht benoetigt */ }
 
     override fun onDestroy() {
@@ -233,6 +239,9 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur fuer die Knopf-Position; null = Dienst aus oder kein Feld. */
         fun fieldLayout(): FieldLayout? = instance?.currentFieldLayout()
+
+        /** Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder keine. */
+        fun foregroundApp(): String? = instance?.currentForegroundApp()
 
         /** Obergrenze fuer den Gang durch den Fensterbaum: lange Listen sollen den Fokuswechsel nicht bremsen. */
         internal const val MAX_LAYOUT_NODES = 400
