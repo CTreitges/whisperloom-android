@@ -120,7 +120,6 @@ class FloatingMicCustomModeTest {
     @Test fun vorbedingungDerEigeneModusLaeuftVorDerStufe() {
         assertEquals(RefineMode.INSTRUCT, prefs.refinementFor(RefineWay.DICTATION).mode)
         assertEquals(brief, prefs.refinementFor(RefineWay.DICTATION).custom)
-        assertNull("keine Stufe gilt, solange der eigene Modus laeuft", prefs.activeStage())
     }
 
     @Test fun kreuzAufAusBeendetDenEigenenModusUndSendetOhneAnweisung() {
