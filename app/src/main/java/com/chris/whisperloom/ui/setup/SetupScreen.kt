@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
-import com.chris.whisperloom.overlay.FloatingMicService
 import com.chris.whisperloom.ui.components.GuideHeader
 import com.chris.whisperloom.ui.home.HomeStatus
 import com.chris.whisperloom.ui.components.PrimaryButton
@@ -135,7 +134,7 @@ fun SetupScreen(step: Int, nav: NavState) {
                                 prefs.overlaySkipped, env.status.micGranted, env.status.canDrawOverlays, env.status.a11yRunning,
                             )
                             if (prefs.tutorialSeen) {
-                                if (startBubble) FloatingMicService.start(ctx)
+                                if (startBubble) prefs.bubbleEnabled = true
                                 nav.replaceAll(Screen.Home)
                             } else {
                                 // Nach der Einrichtung einmal das Tutorial; Home liegt darunter, Beenden fuehrt dorthin.

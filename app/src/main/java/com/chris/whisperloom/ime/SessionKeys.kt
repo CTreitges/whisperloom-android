@@ -9,7 +9,7 @@ import com.chris.whisperloom.R
  * [GestureTargets] eine kleine Klasse um die Views:
  *
  * - **Mikro-Taste:** Ohne liegenden Finger (festgestellt oder pausiert) ist ein Tipp Pause bzw.
- *   Weiter. Fuer TalkBack bekommt sie deshalb die Aktionen "Senden" und "Verwerfen" — sonst muesste
+ *   Weiter (im Tipp-Modus sendet der Tipp festgestellt). Fuer TalkBack bekommt sie deshalb die Aktionen "Senden" und "Verwerfen" — sonst muesste
  *   man waehrend der Aufnahme erst den Fokus auf die kleinen Tasten daneben bringen.
  * - **Globus:** gesperrt, solange ein Diktat offen ist. Ein Tastaturwechsel beendet den Dienst und
  *   verwuerfe das (pausierte) Audio still. Die Taste bleibt antippbar, damit sie sagen kann, warum.

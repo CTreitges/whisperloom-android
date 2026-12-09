@@ -30,12 +30,6 @@ class HomeStatusTest {
         assertFalse(HomeStatus.startsAfterSetup(false, micGranted = true, canDrawOverlays = false, a11yRunning = true))
     }
 
-    @Test fun laufenderKnopfLaesstSichImmerBeenden() {
-        assertTrue(HomeStatus.toggleEnabled(running = true, blocked = HomeStatus.Blocked.A11Y))
-        assertFalse(HomeStatus.toggleEnabled(running = false, blocked = HomeStatus.Blocked.A11Y))
-        assertTrue(HomeStatus.toggleEnabled(running = false, blocked = HomeStatus.Blocked.NONE))
-    }
-
     @Test fun bannerZeigtNurDenErstenOffenenPunkt() {
         assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.ONLINE, false, true, true))
         assertEquals(HomeStatus.Banner.A11Y, HomeStatus.banner(false, Engine.OFFLINE, false, true, false))

@@ -488,6 +488,73 @@ class ImeGestureTest {
         assertEquals("Ausgeschaltete Stufe noch in der Leiste", View.GONE, refineKey(R.id.refine_prompt).visibility)
     }
 
+    // --- Tipp-Modus (Einstellung "Tippen statt Halten") -------------------------
+
+    /** Einstellung setzen und die Tastatur neu aufbauen, wie nach einem Wechsel in den Einstellungen. */
+    private fun tippModus() {
+        Prefs(app).micLockMode = DictationGesture.LockMode.TAP
+        root = service.onCreateInputView()
+        layout()
+        mic = root.findViewById(R.id.mic)
+    }
+
+    @Test fun tippModusZeigtDenTippHinweis() {
+        tippModus()
+        assertEquals(app.getString(R.string.kb_hint_tap), statusText)
+    }
+
+    @Test fun tippModusStelltNachDemErstenTippFest() {
+        tippModus()
+        down()
+        up()
+        assertEquals("Erster Tipp muss festgestellt aufnehmen", app.getString(R.string.kb_locked_tap, "0:00"), statusText)
+        assertTrue("Verwerfen muss bedienbar sein", discard.isClickable)
+        assertEquals(app.getString(R.string.cd_mic_locked_tap, "0:00"), mic.contentDescription)
+    }
+
+    @Test fun tippModusAbgebrochenerTouchSendetStattFestzustellen() {
+        // Wie im Wisch-Modus: ein abgefangener Touch darf kein Diktat in einen Zustand bringen,
+        // den das Ende der Eingabe dann verwirft.
+        tippModus()
+        down()
+        mitte().let { event(MotionEvent.ACTION_CANCEL, it.first, it.second) }
+        assertEquals(app.getString(R.string.kb_transcribing), statusText)
+    }
+
+    @Test fun tippModusZweiterTippSendet() {
+        tippModus()
+        down()
+        up()
+        down()
+        up()
+        assertEquals(app.getString(R.string.kb_transcribing), statusText)
+    }
+
+    @Test fun tippModusNebenDerTasteLosgelassenSendetNicht() {
+        tippModus()
+        down()
+        up()
+        val vorher = statusText
+        down()
+        up(dx = -(mic.width.toFloat() + 10f))
+        assertEquals(vorher, statusText)
+    }
+
+    @Test fun tippModusLinksWischenVerwirftWeiterhin() {
+        tippModus()
+        down()
+        move(dx = -weit)
+        up(dx = -weit)
+        assertEquals(app.getString(R.string.kb_discarded), statusText)
+    }
+
+    @Test fun tippModusTalkBackKlickSendetStattZuPausieren() {
+        tippModus()
+        mic.performClick()
+        mic.performClick()
+        assertEquals(app.getString(R.string.kb_transcribing), statusText)
+    }
+
     // --- Bedienungshilfen ----------------------------------------------------
 
     @Test fun klickStartetDieAufnahmeGleichFestgestellt() {

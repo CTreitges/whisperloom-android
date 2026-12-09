@@ -219,7 +219,7 @@
     <string name="tutorial_p1_title">Diktieren mit dem Knopf</string>
     <string name="tutorial_p1_body">Tippe den schwebenden Knopf an: Er wird rot und nimmt auf. Nochmal antippen — der Text landet im aktiven Feld. Auf ✕ ziehen verwirft. Rot mit ↻: antippen versucht es erneut.</string>
     <string name="tutorial_p2_title">Diktat-Tastatur</string>
-    <string name="tutorial_p2_body">Zeigt eine App den Knopf nicht, hilft die WhisperLoom-Tastatur: über das Tastatur-Symbol wechseln, Mikrofon gedrückt halten, sprechen. Loslassen fügt den Text ein.</string>
+    <string name="tutorial_p2_body">Fehlt der Knopf: per Tastatur-Symbol zur WhisperLoom-Tastatur, Mikrofon halten, sprechen, loslassen fügt ein. Nach rechts ziehen stellt fest (senden mit ➤), nach links verwirft.</string>
     <string name="tutorial_p3_title">Sprachnachrichten abtippen</string>
     <string name="tutorial_p3_body">Halte in WhatsApp, Telegram oder Signal die Sprachnachricht lange gedrückt, tippe auf „Teilen“ und wähle WhisperLoom. Kurz darauf steht der Text da — auch für mehrere.</string>
     <string name="tutorial_p4_title">Der Text ist da</string>
@@ -458,6 +458,9 @@
     <string name="text_fillers_edit">Liste bearbeiten</string>
     <string name="pref_auto_cap">Automatisch groß schreiben</string>
     <string name="pref_trailing_space">Leerzeichen nach Diktat anhängen</string>
+    <string name="pref_mic_lock_tap">Tippen statt Halten</string>
+    <string name="pref_mic_lock_tap_on">Antippen startet die Aufnahme, erneut antippen sendet</string>
+    <string name="pref_mic_lock_tap_off">Halten und sprechen, nach rechts wischen stellt fest</string>
     <!-- Unterzeilen (aktueller Wert) von KI-Zugang und „Bei Offline-Erkennung“ -->
     <!-- %1$s = Anbieter der Erkennung -->
     <string name="text_hub_val_access_same">Wie Erkennung · %1$s</string>
@@ -708,6 +711,7 @@
 
     <!-- §6.12 IME-Tastatur (V2) -->
     <string name="kb_hint_hold">Halte das Mikrofon gedrückt und sprich</string>
+    <string name="kb_hint_tap">Tippe aufs Mikrofon und sprich</string>
     <string name="kb_listening">Höre zu … rechts wischen stellt fest</string>
     <string name="kb_transcribing">Wird übertragen …</string>
     <string name="kb_refining">Text wird verbessert … antippen = ohne KI einfügen</string>
@@ -719,6 +723,8 @@
     <!-- Festgestellt ist die Mikro-Taste Pause bzw. Weiter, gesendet wird über ➤. Die Texte sind
          etwa so lang wie früher, sonst springt die Höhe der Statuszeile. -->
     <string name="kb_locked">Aufnahme %1$s — Pause, senden, verwerfen</string>
+    <!-- Tipp-Modus: der Tipp auf die Mikro-Taste sendet, eine Pause gibt es dort nicht. -->
+    <string name="kb_locked_tap">Aufnahme %1$s — antippen sendet, ✕ verwirft</string>
     <string name="kb_paused">Pausiert bei %1$s — weiter, senden, verwerfen</string>
     <!-- Nur Online-Erkennung: OpenAI nimmt höchstens rund 13 min, danach wäre das Audio weg. -->
     <string name="kb_long">Aufnahme %1$s — bald senden, höchstens %2$s</string>
@@ -767,6 +773,7 @@
     <string name="cd_kb_lock">Aufnahme feststellen</string>
     <string name="cd_mic_recording">Aufnahme läuft, %1$s — antippen zum Senden</string>
     <string name="cd_mic_locked">Aufnahme festgestellt, %1$s — antippen zum Pausieren</string>
+    <string name="cd_mic_locked_tap">Aufnahme läuft, %1$s — antippen zum Senden</string>
     <string name="cd_mic_paused">Aufnahme pausiert, %1$s — antippen zum Weitersprechen</string>
     <string name="cd_mic_capped">Aufnahme pausiert, Höchstlänge erreicht — senden oder verwerfen</string>
     <string name="cd_mic_sending">Wird übertragen</string>
@@ -1143,4 +1150,15 @@
     </plurals>
     <string name="sync_keys_stay">Die API-Keys dieses Geräts bleiben, wie sie sind.</string>
     <string name="sync_imported">Einstellungen übernommen</string>
+    <!-- Schwebender Knopf als Einstellung (WA-BTN-SETTING) -->
+    <string name="btn_set_switch">Knopf am Textfeld zeigen</string>
+    <string name="btn_set_switch_on">An — erscheint am Textfeld, sobald die Tastatur offen ist</string>
+    <string name="btn_set_switch_off">Aus — kein Knopf über anderen Apps</string>
+    <string name="btn_set_needs_mic">Fehlt noch: Mikrofon (unten bei Berechtigungen)</string>
+    <string name="btn_set_needs_overlay">Fehlt noch: Über anderen Apps anzeigen (unten bei Berechtigungen)</string>
+    <string name="btn_set_needs_a11y">Fehlt noch: Bedienungshilfe (unten bei Berechtigungen)</string>
+    <string name="btn_set_hero_sub_off">Aus — einschalten unter Knopf &amp; Tastatur</string>
+    <string name="btn_set_hero_btn">Knopf-Einstellungen</string>
+    <string name="btn_set_state_on">An</string>
+    <string name="btn_set_hub_on">Knopf an</string>
 </resources>
