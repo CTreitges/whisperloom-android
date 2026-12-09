@@ -433,6 +433,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_BUBBLE_UNKNOWN_FIELDS, false)
         set(v) = sp.edit { putBoolean(KEY_BUBBLE_UNKNOWN_FIELDS, v) }
 
+    /**
+     * Fuer andere Apps pausiert (WA-KASSE-BUILD): der Nutzer hat Bedienungshilfe und Knopf per Schalter oder Kachel
+     * ausgeschaltet. Nur Anzeige ("pausiert" statt "fehlt"); die Bedienungshilfe loescht es beim naechsten Verbinden.
+     * Neuer Schluessel, aendert keinen vorhandenen — Knopf-Einstellung und Position bleiben.
+     */
+    var kassePaused: Boolean
+        get() = sp.getBoolean(KEY_KASSE_PAUSED, false)
+        set(v) = sp.edit { putBoolean(KEY_KASSE_PAUSED, v) }
+
     // --- Verlauf --------------------------------------------------------------
 
     /** Diktate im Verlauf speichern (ab Werk an, E7). Aus- und Umschalten ueber [com.chris.whisperloom.history.History]. */
@@ -593,6 +602,7 @@ class Prefs(context: Context) {
         private const val KEY_DISABLED_FILLERS = "disabled_fillers"
         const val KEY_BUBBLE_ENABLED = "bubble_enabled"
         const val KEY_BUBBLE_UNKNOWN_FIELDS = "bubble_unknown_fields"
+        const val KEY_KASSE_PAUSED = "kasse_paused"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_OVERLAY_SKIPPED = "overlay_skipped"
         private const val KEY_A11Y_SKIPPED = "setup_skip_a11y"
