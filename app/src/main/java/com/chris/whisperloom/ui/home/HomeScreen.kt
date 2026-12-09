@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -307,7 +308,8 @@ private fun ReadinessBanner(banner: HomeStatus.Banner, onlineFirst: Boolean, onF
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            FilledTonalButton(onClick = onFix, modifier = Modifier.height(40.dp)) {
+            // Mindesthoehe statt fester Hoehe: bei 200 % Schrift sonst abgeschnitten (WA-FIXES R1, gleiche Klasse).
+            FilledTonalButton(onClick = onFix, modifier = Modifier.heightIn(min = 40.dp)) {
                 Text(stringResource(R.string.home_banner_fix))
             }
         }
