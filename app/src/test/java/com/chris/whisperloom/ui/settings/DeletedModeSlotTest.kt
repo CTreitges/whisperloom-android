@@ -8,9 +8,9 @@ import androidx.compose.ui.test.performClick
 import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Prefs
-import com.chris.whisperloom.RefineMode
-import com.chris.whisperloom.Refinement
+import com.chris.whisperloom.history.CustomVersion
 import com.chris.whisperloom.history.History
+import com.chris.whisperloom.history.HistoryVersion
 import com.chris.whisperloom.sync.SettingsSync
 import com.chris.whisperloom.ui.history.HistoryUi
 import com.chris.whisperloom.ui.nav.NavState
@@ -104,7 +104,11 @@ class DeletedModeSlotTest {
     }
 
     @Test fun alteVerlaufFassungPasstNichtAufDenNeuenModus() {
-        val entry = ui.record(refinement = Refinement(RefineMode.INSTRUCT, custom = brief), text = "Sehr geehrte Damen und Herren")
+        // Vorbestand: ein Diktat mit einer Fassung aus „Brief“, gespeichert im echten Verlaufsformat.
+        val recorded = ui.record()
+        val version = CustomVersion("brief", "Brief", HistoryVersion("Sehr geehrte Damen und Herren", recorded.createdAt))
+        assertTrue(History.restore(ui.ctx, recorded.copy(custom = listOf(version))))
+        val entry = History.list(ui.ctx).first { it.id == recorded.id }
         assertNotNull(entry.customVersion("brief"))
 
         deleteOnScreen(brief)
