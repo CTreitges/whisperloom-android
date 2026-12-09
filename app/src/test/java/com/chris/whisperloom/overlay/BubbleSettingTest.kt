@@ -69,6 +69,7 @@ class BubbleSettingTest {
     }
 
     @After fun abbau() {
+        ShadowRejectingWindowManager.rejectA11yOverlay = false
         bubble?.destroy()
         a11y?.destroy()
     }
@@ -162,6 +163,46 @@ class BubbleSettingTest {
         assertEquals(1, gebunden())
         a11y!!.destroy()
         a11y = null
+        assertEquals(0, gebunden())
+    }
+
+    /**
+     * K3: Beim Neu-Binden (Bedienungshilfen-Liste umgeschaltet, Update) lehnt Android das Knopf-Fenster ab, weil das
+     * Token der Bedienungshilfe schon verworfen ist. Frueher: Absturz in onCreate, Android fuehrt die Bedienungshilfe als
+     * abgestuerzt, Knopf in keiner App. Jetzt: Knopf bleibt aus, die naechste Verbindung legt ihn an.
+     */
+    @Config(shadows = [ShadowRejectingWindowManager::class])
+    @Test fun abgelehntesTokenBeimNeuBindenKeinAbsturzNaechsteVerbindungLegtAn() {
+        Prefs(app).bubbleEnabled = true
+        bedienungshilfeVerbinden()
+        ShadowRejectingWindowManager.rejectA11yOverlay = true
+
+        val service = knopfDienstAnlegen() // ohne Fix: BadTokenException aus onCreate
+        idle()
+        assertTrue("kein Fenster angelegt", overlayFenster(service).isEmpty())
+        assertFalse("Knopf meldet sich nicht als laufend", FloatingMicService.isRunning)
+
+        // Android verbindet die Bedienungshilfe neu, das neue Token gilt.
+        ShadowRejectingWindowManager.rejectA11yOverlay = false
+        a11y!!.get().onUnbind(null)
+        a11y!!.destroy()
+        bedienungshilfeVerbinden()
+        assertEquals(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, overlayFenster(service).single().type)
+        assertTrue(FloatingMicService.isRunning)
+    }
+
+    /** K3: Nach onUnbind gibt die Bedienungshilfe ihr (ungueltiges) Token nicht mehr heraus und bindet nicht neu. */
+    @Test fun nachOnUnbindKeinAltesTokenUndKeinNeuBinden() {
+        Prefs(app).bubbleEnabled = true
+        bedienungshilfeVerbinden()
+        assertEquals(1, gebunden())
+        val alt = a11y!!.get()
+
+        alt.onUnbind(null)
+        assertNull("kein WindowManager mit verworfenem Token", TextInserterAccessibilityService.overlayWindowManager())
+        assertEquals("Knopf-Bindung geloest", 0, gebunden())
+        // Ein spaetes Ereignis der alten Verbindung bindet den Knopf nicht wieder an.
+        ReflectionHelpers.callInstanceMethod<Unit>(alt, "syncBubble")
         assertEquals(0, gebunden())
     }
 
