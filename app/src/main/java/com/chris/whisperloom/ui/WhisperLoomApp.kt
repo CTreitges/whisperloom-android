@@ -38,6 +38,7 @@ import com.chris.whisperloom.ui.patchnotes.PatchnotesScreen
 import com.chris.whisperloom.ui.settings.AdvancedScreen
 import com.chris.whisperloom.ui.settings.ButtonKeyboardScreen
 import com.chris.whisperloom.ui.settings.DictionaryScreen
+import com.chris.whisperloom.ui.settings.ModesScreen
 import com.chris.whisperloom.ui.settings.HelpScreen
 import com.chris.whisperloom.ui.settings.LlmAccessScreen
 import com.chris.whisperloom.ui.settings.OfflineTextScreen
@@ -130,6 +131,7 @@ fun WhisperLoomApp(
                 Screen.Refine -> RefineScreen(nav)
                 is Screen.Stage -> StageScreen(screen.stage, screen.way, nav)
                 Screen.Dictionary -> DictionaryScreen(nav)
+                Screen.Modes -> ModesScreen(nav)
                 Screen.Recognition -> RecognitionScreen(nav)
                 Screen.LlmAccess -> LlmAccessScreen(nav)
                 Screen.ButtonKeyboard -> ButtonKeyboardScreen(nav)

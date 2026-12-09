@@ -189,7 +189,7 @@ object TranscriptionEngine {
     ): Refined {
         val app = context.applicationContext
         val prefs = Prefs(app)
-        val plan = RefinePlan.of(app, prefs, refinement.mode, networkProven)
+        val plan = RefinePlan.of(app, prefs, refinement.mode, networkProven, refinement.custom?.model.orEmpty())
         var skipped: String? = null
         var note: String? = null
         val ai = when (val route = plan.route) {

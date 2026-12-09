@@ -143,4 +143,5 @@ internal fun levelSubtitle(mode: RefineMode, way: RefineWay): Int = when (mode) 
     RefineMode.BEAUTIFY -> R.string.text_level_beautify_sub
     RefineMode.SUMMARIZE -> R.string.text_level_summarize_sub
     RefineMode.PROMPT -> R.string.text_level_prompt_sub
+    RefineMode.INSTRUCT -> R.string.modes_level_instruct_sub
 }

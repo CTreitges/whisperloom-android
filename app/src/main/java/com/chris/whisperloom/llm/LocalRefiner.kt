@@ -22,9 +22,17 @@ class LocalRefiner(private val modelId: String, private val cancelled: () -> Boo
      *   ([TextRefiner.MSG_TRUNCATED]) oder leer ist ([TextRefiner.MSG_EMPTY]) oder das Diktat gar nicht ins Modell passt ([MSG_TOO_LONG]).
      * @throws Exception wenn das Modell fehlt oder die Rechnung scheitert (Init, nativer Fehler, Abbruch).
      */
-    fun refine(raw: String, language: String, mode: RefineMode, smartFillers: Boolean, paragraphs: Boolean = true): String {
+    fun refine(
+        raw: String,
+        language: String,
+        mode: RefineMode,
+        smartFillers: Boolean,
+        paragraphs: Boolean = true,
+        custom: com.chris.whisperloom.CustomMode? = null,
+    ): String {
         if (raw.isBlank() || mode == RefineMode.OFF) return raw
-        val (system, user) = TextRefiner.messages(raw, language, mode, smartFillers, paragraphs)
+        TextRefiner.requireInstruction(custom)
+        val (system, user) = TextRefiner.messages(raw, language, mode, smartFillers, paragraphs, custom)
         // Vor dem Laden und ohne Warten: ein zu langes Diktat kaeme nur abgeschnitten zurueck.
         if (!LocalTextModel.fits(system, user)) throw RefineRejectedException(MSG_TOO_LONG)
         return TextRefiner.finish(raw, mode, LocalTextEngine.generate(modelId, system, user, cancelled))

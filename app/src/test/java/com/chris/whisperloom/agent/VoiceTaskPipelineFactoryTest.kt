@@ -1,5 +1,6 @@
 package com.chris.whisperloom.agent
 
+import com.chris.whisperloom.api.PromptBoundaryTestSupport.boundaryOf
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.Engine
@@ -285,8 +286,8 @@ class VoiceTaskPipelineFactoryTest {
             .first { it.getString("role") == "system" }.getString("content")
     }
 
-    private val promptAnweisung get() =
-        RefinePrompt.build(RefineMode.PROMPT, german = true, smartFillers = false, short = RefinePrompt.isShort("kauf milch"))
+    private fun promptAnweisung(i: Int) =
+        RefinePrompt.build(RefineMode.PROMPT, german = true, smartFillers = false, short = RefinePrompt.isShort("kauf milch"), boundary = boundaryOf(anweisung(i)))
 
     @Test fun einClaudeWidgetVerbessertImmerAlsPromptDerSprachCommandWieDasDiktat() {
         Prefs(ctx).language = "de"
@@ -300,10 +301,10 @@ class VoiceTaskPipelineFactoryTest {
         assertTrue(VoiceTaskWorker.pipelineFactory(ctx, store) { true }.run(null) is TaskOutcome.Sent)
 
         assertEquals(2, veredelungen.size)
-        assertEquals("Claude-Code-Widget: Stufe Prompt statt Glaetten", promptAnweisung, anweisung(0))
+        assertEquals("Claude-Code-Widget: Stufe Prompt statt Glaetten", promptAnweisung(0), anweisung(0))
         assertEquals(
             "Sprach-Command: weiter die Diktat-Stufe (Glaetten)",
-            RefinePrompt.build(RefineMode.POLISH, german = true, smartFillers = false),
+            RefinePrompt.build(RefineMode.POLISH, german = true, smartFillers = false, boundary = boundaryOf(anweisung(1))),
             anweisung(1),
         )
     }
@@ -320,7 +321,7 @@ class VoiceTaskPipelineFactoryTest {
         auftrag("2026-09-22T00:05:00Z", claude.id)
         assertTrue(VoiceTaskWorker.pipelineFactory(ctx, store) { true }.run(null) is TaskOutcome.Sent)
 
-        assertEquals(promptAnweisung, anweisung(0))
+        assertEquals(promptAnweisung(0), anweisung(0))
         assertEquals(listOf("Kauf milch", "Kauf bitte Milch."), gesendet)
     }
 
@@ -346,8 +347,8 @@ class VoiceTaskPipelineFactoryTest {
         assertEquals("en", sprachfeld(0))
         assertEquals("de", sprachfeld(1))
         // Die Textverbesserung folgt der Sprache des Widgets: englische Anweisung beim englischen Widget.
-        assertEquals(RefinePrompt.build(RefineMode.POLISH, german = false, smartFillers = false), anweisung(0))
-        assertEquals(RefinePrompt.build(RefineMode.POLISH, german = true, smartFillers = false), anweisung(1))
+        assertEquals(RefinePrompt.build(RefineMode.POLISH, german = false, smartFillers = false, boundary = boundaryOf(anweisung(0))), anweisung(0))
+        assertEquals(RefinePrompt.build(RefineMode.POLISH, german = true, smartFillers = false, boundary = boundaryOf(anweisung(1))), anweisung(1))
     }
 
     @Test fun widgetMitAutoLaesstDieSpracheWeg() {

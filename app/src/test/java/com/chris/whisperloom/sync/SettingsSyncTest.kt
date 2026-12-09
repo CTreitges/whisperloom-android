@@ -54,6 +54,9 @@ class SettingsSyncTest {
 
         val exported = JSONObject(SettingsSync.export(Prefs(ctx)))
         val expected = JSONObject(fixture("settings-v1.json"))
+        // Die Fixture ist aelter als die eigenen Modi (WA-MODES-CORE): der Export hat deren Standardwerte zusaetzlich.
+        expected.getJSONObject("refine").put("customModes", JSONArray()).put("customActive", "")
+            .put("slots", JSONArray(listOf("polish", "beautify", "prompt", "instruct")))
         // Fuellwoerter speichert Android als Menge: Reihenfolge ist keine Bedeutung.
         assertEquals(canonical(expected), canonical(exported))
     }

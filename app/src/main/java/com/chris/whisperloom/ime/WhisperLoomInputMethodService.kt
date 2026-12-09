@@ -636,6 +636,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
             RefineMode.BEAUTIFY -> R.string.level_beautify
             RefineMode.SUMMARIZE -> R.string.level_summarize
             RefineMode.PROMPT -> R.string.level_prompt
+            RefineMode.INSTRUCT -> R.string.modes_level_instruct
         },
     )
 

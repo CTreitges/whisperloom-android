@@ -49,6 +49,9 @@ sealed class Screen(val key: String) {
     /** "Woerterbuch & Regeln" (3.9.0): Vokabular und die festen Regeln ohne KI. */
     data object Dictionary : Screen("dictionary")
 
+    /** Eigene Einstellungsseite "Modi" (Nachtrag V1): eigene Modi und Sichtbare Plaetze (Vertrag "Plaetze und eigene Modi"). */
+    data object Modes : Screen("modes")
+
     /** "Spracherkennung". */
     data object Recognition : Screen("recognition")
 
@@ -138,6 +141,7 @@ sealed class Screen(val key: String) {
                 "stage" -> RefineMode.entries.firstOrNull { it.key == parts.getOrNull(1) }
                     ?.let { stage -> RefineWay.fromKey(parts.getOrNull(2))?.let { Stage.of(stage, it) } } ?: Refine
                 "dictionary" -> Dictionary
+                "modes" -> Modes
                 "recognition" -> Recognition
                 "llm-access" -> LlmAccess
                 // Bis 3.8.6 der Text-Hub und seine Unterseiten: jede landet auf ihrer neuen Seite,

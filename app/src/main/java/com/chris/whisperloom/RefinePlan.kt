@@ -98,7 +98,7 @@ internal class RefinePlan(
             val timeout = if (second != null) FALLBACK_CONNECT_TIMEOUT_MS else connectTimeoutMs(route)
             try {
                 return TextRefiner(access, timeout, ::temperatureRejected)
-                    .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs)
+                    .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom)
             } catch (e: Exception) {
                 if (second == null || cancelled()) throw e
                 Log.w(TAG, "KI-Zugang gescheitert, versuche Fallback ${second.provider.name}: ${e.message}", e)
@@ -108,7 +108,7 @@ internal class RefinePlan(
         }
         val text = try {
             TextRefiner(requireNotNull(second), connectTimeoutMs(route), ::fallbackTemperatureRejected)
-                .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs)
+                .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom)
         } catch (e: Exception) {
             val first = firstError ?: throw RuntimeException(fallbackFailed(e), e)
             throw RuntimeException("${first.message ?: first.javaClass.simpleName} · ${fallbackFailed(e)}", first)
@@ -147,7 +147,8 @@ internal class RefinePlan(
         refinement: Refinement,
         cancelled: () -> Boolean,
     ): String = try {
-        LocalRefiner(localModelId, cancelled).refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs)
+        LocalRefiner(localModelId, cancelled)
+            .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom)
     } catch (e: RefineRejectedException) {
         throw e
     } catch (e: Exception) {
@@ -192,6 +193,7 @@ internal class RefinePlan(
          *
          * @param mode die wirksame Stufe des Auftrags ([Refinement.mode] aus [Prefs.refinementFor]) —
          *   sie bestimmt auch das Textmodell ([Prefs.llmModelFor], fuer beide Wege dasselbe).
+         * @param model Modell eines eigenen Modus ([CustomMode.model]); `""` = das der Stufe.
          * @param networkProven eine Anfrage hat das Netz gerade getragen ([NetworkCheck.availableFor]):
          *   ab Werk nach einer Online-Erkennung. Das Neu-Verarbeiten aus dem Verlauf hat keinen Nachweis.
          */
@@ -200,8 +202,9 @@ internal class RefinePlan(
             prefs: Prefs,
             mode: RefineMode,
             networkProven: Boolean = prefs.engine != Engine.OFFLINE,
+            model: String = "",
         ): RefinePlan {
-            val access = prefs.llmAccess(mode)
+            val access = prefs.llmAccess(mode, model)
             val engine = prefs.engine
             val stageActive = mode != RefineMode.OFF
             // Bei Offline-Erkennung zaehlt "wie Erkennung" nie (RefineBlock.OFFLINE): bereit ist dann
