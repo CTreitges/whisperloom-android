@@ -120,7 +120,7 @@ Ihr Format ist damit ein Vertrag:
   Technik (Technik wird ausgeblendet; andere Titel erscheinen unverändert)
 - Punkte als `- **Lead.** Text`, Unterpunkte zwei Leerzeichen eingerückt; inline nur `**fett**`, `` `Code` `` und
   `[Text](https://…)`
-- Highlights: Zeile 1 `WhisperLoom x.y.z` (optional ` – Tagline`), danach `• Punkt` bzw. `• Neu: Punkt`
+- Highlights: Zeile 1 genau `WhisperLoom x.y.z` (ohne Tagline, das prüft `PatchnotesAssetsTest`), danach `• Punkt` bzw. `• Neu: Punkt`
 
 `PatchnotesAssetsTest` hält den Release ehrlich: Zur aktuellen `versionName` muss `## [x.y.z]` im CHANGELOG stehen und
 zum `versionCode` die Highlight-Datei existieren.
@@ -223,7 +223,7 @@ Nicht durch Tests abgedeckt und nur auf dem Gerät prüfbar: Overlay-/IME-Darste
 
 ## Versionen
 
-Aktuell **3.9.5** (2026-10-29). Alle Änderungen seit 1.0 im [CHANGELOG.md](CHANGELOG.md). Der letzte Stand der ersten Offline-Generation (Modell im APK) liegt als Tag `offline-v1` im Repo.
+Aktuell **4.0.0** (2026-12-10). Alle Änderungen seit 1.0 im [CHANGELOG.md](CHANGELOG.md). Der letzte Stand der ersten Offline-Generation (Modell im APK) liegt als Tag `offline-v1` im Repo.
 
 ## Lizenz / Credits
 

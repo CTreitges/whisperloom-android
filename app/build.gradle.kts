@@ -40,8 +40,8 @@ android {
         // nicht mehr akzeptiert. compileSdk 37 deckt das ab. Laufzeit-Verhalten von Android 16
         // (erzwungenes edge-to-edge — App nutzt enableEdgeToEdge — u.a.) am Geraet gegenpruefen.
         targetSdk = 36
-        versionCode = 21
-        versionName = "3.9.5$versionSuffix"
+        versionCode = 22
+        versionName = "4.0.0$versionSuffix"
         manifestPlaceholders["appLabel"] = appLabel
 
         if (!skipNative) {

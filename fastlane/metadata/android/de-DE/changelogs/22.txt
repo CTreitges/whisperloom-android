@@ -1,0 +1,7 @@
+WhisperLoom 4.0.0
+• Neu: Knopf nur am Textfeld, Halten zum Sprechen, Modus per Wischen
+• Neu: eigene Modi und vier Plätze, Modus „Nach Anweisung“
+• Neu: Tastatur mit Modus-Leiste, Senden- und Verlauf-Taste
+• Neu: Markieren-Menü „Mit WhisperLoom verarbeiten“
+• Neu: Sprachnachrichten mit anderem Modus neu verarbeiten
+• Neu: Sprache „Deutsch + Englisch“, Sprache je Widget

@@ -1,0 +1,7 @@
+WhisperLoom 4.0.0
+• New: button only at the text field, hold to talk, swipe to pick a mode
+• New: custom modes and four slots, mode “By instruction”
+• New: keyboard with mode bar, send and history keys
+• New: selection menu “Process with WhisperLoom”
+• New: reprocess voice messages with another mode
+• New: pause WhisperLoom for other apps, transfer settings
