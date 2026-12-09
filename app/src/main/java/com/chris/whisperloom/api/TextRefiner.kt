@@ -166,10 +166,14 @@ class TextRefiner(
         ): Pair<String, String> {
             if (prompt != null) return prompt
             val german = language == "de"
-            if (custom != null) return RefinePrompt.custom(custom.instruction, german) to RefinePrompt.customUserText(raw, german)
-            if (mode == RefineMode.INSTRUCT) return RefinePrompt.instruct(german) to RefinePrompt.instructUserText(raw)
-            val systemPrompt = RefinePrompt.build(mode, german, smartFillers, paragraphs, short = RefinePrompt.isShort(raw))
-            return systemPrompt to RefinePrompt.userText(raw, german)
+            // Ein Zufalls-Begrenzer je Anfrage fuer System- und Nutzertext (Vertrag V5); fremder Text kann ihn nicht kennen.
+            val b = PromptMarkers.newBoundary(raw, custom?.instruction.orEmpty())
+            if (custom != null) {
+                return RefinePrompt.custom(custom.instruction, german, b) to RefinePrompt.customUserText(raw, german, b)
+            }
+            if (mode == RefineMode.INSTRUCT) return RefinePrompt.instruct(german, b) to RefinePrompt.instructUserText(raw, b)
+            val systemPrompt = RefinePrompt.build(mode, german, smartFillers, paragraphs, short = RefinePrompt.isShort(raw), boundary = b)
+            return systemPrompt to RefinePrompt.userText(raw, german, b)
         }
 
         /**
@@ -275,7 +279,8 @@ class TextRefiner(
         private const val QUOTES = "\"„“”«»"
         private const val FENCE_MARK = "```"
 
-        private val MARKER = Regex("</?(diktat|dictation)>", RegexOption.IGNORE_CASE)
+        // Diktat-Markierung mit oder ohne Zufalls-Begrenzer (Vertrag V5), falls das Modell sie zurueckgibt.
+        private val MARKER = Regex("</?(diktat|dictation)(-[a-z0-9]+)?>", RegexOption.IGNORE_CASE)
 
         // Eine erste Zeile, die wie eine Vorrede anfaengt ("Hier ist dein Prompt:"), vom Prompt
         // DES NUTZERS spricht und mit "Prompt:" endet. "Hier ist ein Prompt, den ich nutze. Mach
