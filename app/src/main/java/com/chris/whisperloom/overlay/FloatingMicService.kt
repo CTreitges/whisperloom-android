@@ -593,6 +593,7 @@ class FloatingMicService : Service() {
         if (historyPanel.isShown) closeHistoryOnChange(focus)
         focus?.field?.let {
             focusField = it
+            focusFieldBox = focus.fieldBox
             focusAtUnknownHost = focus.unknownHost
         }
         if (focus?.keyboardOpen == true) keyboard = focus.keyboard
@@ -604,8 +605,12 @@ class FloatingMicService : Service() {
         if (shown && placementStale() && !touching && !busy()) restorePosition()
     }
 
-    /** Feld, Tastatur-Lage oder Display haben sich seit dem letzten Setzen geaendert (EXTRA-DREH-KNOPF). */
-    private fun placementStale() = focusField != placedField || keyboard != placedKeyboard || displayChanged
+    /**
+     * Feld, Feldlage (Scrollen, adjustPan/adjustResize; FOLGE-BTN-SCROLL), Tastatur-Lage oder Display haben sich seit
+     * dem letzten Setzen geaendert (EXTRA-DREH-KNOPF). Gleiche Meldungen setzen nichts neu: keine Schleife.
+     */
+    private fun placementStale() = focusField != placedField || focusFieldBox != placedFieldBox ||
+        keyboard != placedKeyboard || displayChanged
 
     /**
      * Drehen, Mehrfenster, andere Bildschirmgroesse: Feld-Kennung gleich, Lage neu. Die App ordnet erst danach um,
@@ -645,6 +650,10 @@ class FloatingMicService : Service() {
     private var focusField: FieldKey? = null
     private var placedField: FieldKey? = null
 
+    /** Gemeldete und beim Setzen geltende Lage des Fokusfelds; wandert das Feld, setzt er sich neu. */
+    private var focusFieldBox: Box? = null
+    private var placedFieldBox: Box? = null
+
     /** [focusField] ist ein unbekanntes Feld (K2); beim Diktat-Start in [recordingAtUnknownHost] gemerkt. */
     private var focusAtUnknownHost = false
 
@@ -675,6 +684,7 @@ class FloatingMicService : Service() {
             BubblePlacement.place(layout, w, h, saved, dm.widthPixels, dm.heightPixels).pos
         }
         placedField = focusField
+        placedFieldBox = focusFieldBox
         placedKeyboard = keyboard
         displayChanged = false
         lp.x = p.x

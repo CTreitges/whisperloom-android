@@ -8,6 +8,8 @@ import com.chris.whisperloom.overlay.Box
  * Eingabetyp) und ob ein Fenster vom Typ Eingabemethode offen ist ([keyboardOpen]), samt dessen Lage
  * ([keyboard], nur das Rechteck; null = zu oder unbekannt). [unknownHost] = das Feld ist ein
  * unbekanntes Feld (K2, nicht editierbarer Wirt) — das Diktat-Ende sperrt dann auch an einem unklaren Wirt.
+ * [fieldBox] = Lage des Fokusfelds (nur das Rechteck; null = kein Feld): wandert das Feld beim Scrollen oder durch
+ * adjustPan/adjustResize, setzt der Knopf sich neu (FOLGE-BTN-SCROLL).
  */
 data class FieldFocus(
     val field: FieldKey?,
@@ -15,4 +17,5 @@ data class FieldFocus(
     val keyboardOpen: Boolean,
     val unknownHost: Boolean = false,
     val keyboard: Box? = null,
+    val fieldBox: Box? = null,
 )

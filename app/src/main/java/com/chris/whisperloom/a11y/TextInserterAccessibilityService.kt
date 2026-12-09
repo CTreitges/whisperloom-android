@@ -7,7 +7,9 @@ import android.content.ServiceConnection
 import android.content.SharedPreferences
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
@@ -129,6 +131,11 @@ class TextInserterAccessibilityService : AccessibilityService() {
                 searchedAt = now
                 report()
             }
+            // Formular scrollt oder ordnet um, Feld bleibt (FOLGE-BTN-SCROLL): gedrosselt neu melden, damit der Knopf
+            // der neuen Feldlage folgt. Neu gesetzt wird er nur, wenn sich die Lage wirklich geaendert hat.
+            AccessibilityEvent.TYPE_VIEW_SCROLLED,
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+            -> scheduleMoveCheck()
         }
     }
 
@@ -138,6 +145,20 @@ class TextInserterAccessibilityService : AccessibilityService() {
     /** Quelle und Zeit der letzten Suche aus einem Auswahl-Ereignis (Drossel fuer ungeloeste Web-Felder). */
     private var searchedSelection: FieldKey? = null
     private var searchedAt = 0L
+
+    private val moveHandler = Handler(Looper.getMainLooper())
+    private var moveCheckPending = false
+    private val moveCheck = Runnable {
+        moveCheckPending = false
+        if (instance === this) report()
+    }
+
+    /** Hoechstens eine Meldung je [MOVE_CHECK_MS], und nur mit Fokusfeld; die letzte Lage kommt immer an. */
+    private fun scheduleMoveCheck() {
+        if (lastField == null || moveCheckPending) return
+        moveCheckPending = true
+        moveHandler.postDelayed(moveCheck, MOVE_CHECK_MS)
+    }
 
     private fun report() {
         val focus = currentFocusState()
@@ -187,6 +208,8 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
     /** Instanz und Knopf-Bindung loesen; doppelt aufrufbar (onUnbind, dann onDestroy). */
     private fun release() {
+        moveHandler.removeCallbacks(moveCheck)
+        moveCheckPending = false
         if (instance === this) {
             instance = null
             FloatingMicService.focusChanged(null) // Bedienungshilfe aus: kein Knopf mehr
@@ -270,6 +293,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
                 keyboardOpen = keyboardOpen,
                 unknownHost = node != null && field != null && !node.isEditable,
                 keyboard = keyboard.takeIf { keyboardOpen },
+                fieldBox = node?.takeIf { field != null }?.let(::boxOf),
             )
         }
 
@@ -434,6 +458,9 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /** Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder keine. */
         fun foregroundApp(): String? = instance?.currentForegroundApp()
+
+        /** Drosselung der Lage-Pruefung beim Scrollen und Umordnen (FOLGE-BTN-SCROLL). */
+        internal const val MOVE_CHECK_MS = 150L
 
         /** Obergrenze fuer den Gang durch den Fensterbaum: lange Listen sollen den Fokuswechsel nicht bremsen. */
         internal const val MAX_LAYOUT_NODES = 400
