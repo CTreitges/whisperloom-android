@@ -1,8 +1,10 @@
 package com.chris.whisperloom.overlay
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -10,8 +12,15 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
+import com.chris.whisperloom.a11y.FieldFocus
+import com.chris.whisperloom.a11y.FieldKey
 import com.chris.whisperloom.history.History
+import com.chris.whisperloom.history.HistoryEntry
+import com.chris.whisperloom.history.HistorySource
+import com.chris.whisperloom.history.HistoryVersion
+import com.chris.whisperloom.history.Processing
 import com.chris.whisperloom.llm.OfflineRefineFixture
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowSettings
 import org.robolectric.shadows.ShadowWindowManagerImpl
+import java.io.File
 import java.time.Duration
 
 /**
@@ -189,5 +199,103 @@ class BubbleHistoryGestureTest {
         tipp(t + 200)
         assertFalse("Panel ueber einem Passwortfeld", panelOffen())
         assertNull(panelWindow())
+    }
+
+    // --- Offenes Panel ueberdauert keinen Zustandswechsel (Review Runde 1) -----------------
+
+    private val feld = FieldKey(windowId = 7, nodeId = 101)
+
+    private fun melden(focus: FieldFocus?) {
+        FloatingMicService.focusChanged(focus)
+        warten(0)
+    }
+
+    private fun senden(action: String) {
+        app.sendBroadcast(Intent(action).setPackage(app.packageName))
+        warten(0)
+    }
+
+    /** Ereigniszeit des naechsten Oeffnens: jeder Doppeltipp beginnt weit nach dem vorigen. */
+    private var naechsterTipp = 0L
+
+    /** Knopf am Feld, Doppeltipp: Panel offen. */
+    private fun oeffnen() {
+        melden(FieldFocus(feld, password = false, keyboardOpen = true))
+        val t = maxOf(SystemClock.uptimeMillis(), naechsterTipp)
+        naechsterTipp = t + 2_000
+        tipp(t)
+        tipp(t + 200)
+        assertTrue("Doppeltipp hat das Panel nicht geoeffnet", panelOffen())
+    }
+
+    private fun assertGeschlossen(grund: String) {
+        assertFalse("$grund: Panel noch offen", panelOffen())
+        assertNull("$grund: Panel-Fenster haengt noch", panelWindow())
+    }
+
+    @Test fun bildschirmAusSchliesstDasPanel() {
+        oeffnen()
+        senden(Intent.ACTION_SCREEN_OFF)
+        assertGeschlossen("Bildschirm aus (Power-Taste, Zeitlimit)")
+    }
+
+    @Test fun sperreBeiDerNaechstenMeldungSchliesst() {
+        oeffnen()
+        // Das Panel nimmt selbst den Fokus und blendet die Tastatur aus: diese Meldung schliesst nicht.
+        melden(FieldFocus(null, password = false, keyboardOpen = false))
+        assertTrue("Panel schloss sich durch den eigenen Fokus", panelOffen())
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        melden(FieldFocus(null, password = false, keyboardOpen = false))
+        assertGeschlossen("Geraet gesperrt")
+    }
+
+    @Test fun knopfVerstecktSchliesst() {
+        oeffnen()
+        melden(null) // Bedienungshilfe aus
+        assertGeschlossen("Bedienungshilfe aus")
+
+        oeffnen()
+        val info = bubble.createAccessibilityNodeInfo()
+        val hide = info.actionList.single { it.label?.toString() == app.getString(R.string.cd_hide) }.id
+        assertTrue(bubble.performAccessibilityAction(hide, null))
+        assertGeschlossen("Knopf ausgeblendet")
+    }
+
+    @Test fun appWechselSchliesst() {
+        oeffnen()
+        @Suppress("DEPRECATION") // das System sendet es bei Home und Uebersicht weiter
+        senden(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        assertGeschlossen("Home/Uebersicht")
+
+        oeffnen()
+        melden(FieldFocus(FieldKey(windowId = 99, nodeId = 5), password = false, keyboardOpen = true))
+        assertGeschlossen("Feld in einer anderen App")
+    }
+
+    @Test fun neuverarbeitungNachDemSchliessenOeffnetNichtWieder() {
+        Prefs(app).historyEnabled = true
+        val at = 1_765_000_000_000L
+        val id = "%013d-%08x".format(at, 1)
+        val entry = HistoryEntry(
+            id, at, HistorySource.BUBBLE, "de", 4_000, "roh also ähm", Processing.POLISH_PLAIN,
+            mapOf(Processing.POLISH_PLAIN to HistoryVersion("Diktat.", at, "Test")),
+        )
+        File(History.dir(app).apply { mkdirs() }, "$id.json").writeText(entry.toJson().toString())
+        oeffnen()
+        val panel = controller.get().history
+        fixture.waitFor("Panel hat den Verlauf nicht geladen") { panel.list != null }
+        panel.showDetail(panel.entries!!.single(), stagesOpen = true)
+        val detail = checkNotNull(panel.detail)
+        panel.reprocess(detail, Processing.BEAUTIFY)
+        assertEquals(Processing.BEAUTIFY, detail.busy)
+
+        senden(Intent.ACTION_SCREEN_OFF)
+        assertGeschlossen("Bildschirm aus waehrend der Neuverarbeitung")
+        fixture.waitFor("Neuverarbeitung hat nicht gespeichert") {
+            History.get(app, id)?.versions?.containsKey(Processing.BEAUTIFY) == true
+        }
+        warten(500)
+        assertGeschlossen("Ende der Neuverarbeitung")
+        assertEquals("Antwort nach dem Schliessen wurde noch angezeigt", Processing.BEAUTIFY, detail.busy)
     }
 }

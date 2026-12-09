@@ -4,10 +4,12 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
@@ -28,6 +30,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import com.chris.whisperloom.AppNav
 import com.chris.whisperloom.AudioRecorder
@@ -195,6 +198,7 @@ class FloatingMicService : Service() {
             return
         }
         addBubble()
+        registerHistoryClose()
         prefs.observe(onPrefsChange)
         instance = this
         _running.value = true
@@ -529,11 +533,15 @@ class FloatingMicService : Service() {
      * Android 15 nicht wieder starten. Keine Frist, kein "Einblenden": zurueck kommt er am naechsten Feld.
      */
     private fun hideUntilNextField() {
+        historyPanel.hide()
         visibility.hide()
         updateVisibility()
     }
 
     private fun onFocus(focus: FieldFocus?) {
+        if (historyPanel.isShown && HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked())) {
+            historyPanel.hide()
+        }
         focus?.field?.let { focusField = it }
         visibility.onFocus(focus)
         updateVisibility()
@@ -625,11 +633,31 @@ class FloatingMicService : Service() {
             return
         }
         renderer?.haptic(BubbleMotion.Haptic.CONFIRM)
+        historyOpenedIn = focusField
         historyPanel.show()
     }
 
     private fun deviceLocked(): Boolean =
         (getSystemService(KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
+
+    /** Fokusfeld beim Oeffnen des Panels ([HistoryPanelGuard]: Feld in anderem Fenster schliesst). */
+    private var historyOpenedIn: FieldKey? = null
+
+    /** Bildschirm aus (Power-Taste, Zeitlimit; danach Sperre) und Home/Uebersicht/Assistent schliessen das Panel. */
+    private val closeHistory = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = historyPanel.hide()
+    }
+    private var closeHistoryRegistered = false
+
+    private fun registerHistoryClose() {
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            // Ab Android 12 nur fuer das Senden durch Apps gesperrt; das System sendet es bei Home und Uebersicht weiter.
+            @Suppress("DEPRECATION")
+            addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        }
+        ContextCompat.registerReceiver(this, closeHistory, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        closeHistoryRegistered = true
+    }
 
     private fun onTap() = when (state) {
         BubbleState.IDLE -> startRec()
@@ -853,6 +881,7 @@ class FloatingMicService : Service() {
         main.removeCallbacks(holdStart)
         cancelTarget.hide()
         crossWindow.hide()
+        if (closeHistoryRegistered) runCatching { unregisterReceiver(closeHistory) }
         if (::historyPanel.isInitialized) historyPanel.release()
         renderer?.release()
         renderer = null
