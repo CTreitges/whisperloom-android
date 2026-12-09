@@ -1,5 +1,6 @@
 package com.chris.whisperloom.ime
 
+import android.app.Activity
 import android.content.Context
 import android.util.TypedValue
 import android.view.LayoutInflater
@@ -15,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -48,6 +50,9 @@ class RefineBarFitTest {
             CustomModes.slots(CustomModes.DEFAULT_SLOTS, modes), modes, RefineMode.POLISH, null, false, true,
         )
         bar.show(layout, modes)
+        // Im Fenster wie die echte Tastatur: erst dann loest Android die relativen Drawables (Schloss) auf und
+        // rechnet ihre Breite in compoundPaddingLeft ein; ohne Fenster kostete das Schloss vorn scheinbar keine Breite.
+        Robolectric.buildActivity(Activity::class.java).setup().get().setContentView(root)
         root.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
