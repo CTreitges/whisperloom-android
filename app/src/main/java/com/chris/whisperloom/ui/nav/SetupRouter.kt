@@ -91,10 +91,14 @@ object SetupRouter {
 
     fun isSetUp(f: SetupFacts): Boolean = recognitionReady(f) && f.micGranted && overlayOk(f)
 
-    /** Sichtbare Schritte in Reihenfolge; Benachrichtigungen nur, wenn das System sie kennt (API >= 33). */
+    /**
+     * Sichtbare Schritte in Reihenfolge. Schritt 6 (Benachrichtigungen) zeigt die Einrichtung nicht mehr: er gab es nur
+     * fuer die Beenden-Benachrichtigung des Knopfs, die mit dem Knopf als Einstellung entfaellt (WA-BTN-SETTING,
+     * Review R15). Das Recht bleibt unter Knopf & Tastatur › Berechtigungen; [f] bleibt fuer die Aufrufer gleich.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun visibleSteps(f: SetupFacts): List<Int> =
-        if (f.notifNeeded) (STEP_ENGINE..STEP_KEYBOARD).toList()
-        else listOf(STEP_ENGINE, STEP_ACCESS, STEP_MIC, STEP_OVERLAY, STEP_A11Y, STEP_KEYBOARD)
+        listOf(STEP_ENGINE, STEP_ACCESS, STEP_MIC, STEP_OVERLAY, STEP_A11Y, STEP_KEYBOARD)
 
     /** Pflicht = ohne Erledigung nicht ueberspringbar; Tastatur wird Pflicht im "nur Tastatur"-Pfad. */
     fun isMandatory(step: Int, f: SetupFacts): Boolean = when (step) {

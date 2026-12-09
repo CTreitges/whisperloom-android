@@ -62,15 +62,19 @@ fun ButtonKeyboardScreen(nav: NavState) {
 
     DetailScaffold(title = stringResource(R.string.button_title), onBack = { nav.pop() }, snack = snack) { padding ->
         ScrollColumn(padding) {
-            // Kurzanleitung oben: Illustration, darunter die vier Handgriffe.
+            // Kurzanleitung oben: Illustration mit Modus-Kreuz, darunter die Handgriffe (R12: Feld, Halten, Kreuz, Ausblenden).
             OutlinedSection(gap = 4.dp) {
                 Text(stringResource(R.string.button_card_howto), style = MaterialTheme.typography.titleMedium)
-                GuideHeader(R.drawable.ill_tutorial_button, R.string.tutorial_img_button, Modifier.padding(vertical = 8.dp))
+                GuideHeader(R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross, Modifier.padding(vertical = 8.dp))
                 Column {
-                    HowToRow(1, stringResource(R.string.help_dictate_1))
-                    HowToRow(2, stringResource(R.string.help_dictate_2))
-                    HowToRow(3, stringResource(R.string.help_dictate_3))
-                    HowToRow(4, stringResource(R.string.help_dictate_4))
+                    HowToRow(1, stringResource(R.string.tut_howto_field))
+                    HowToRow(2, stringResource(R.string.help_dictate_1))
+                    HowToRow(3, stringResource(R.string.help_dictate_2))
+                    HowToRow(4, stringResource(R.string.tut_howto_hold))
+                    HowToRow(5, stringResource(R.string.tut_howto_cross))
+                    HowToRow(6, stringResource(R.string.help_dictate_3))
+                    HowToRow(7, stringResource(R.string.tut_howto_hide))
+                    HowToRow(8, stringResource(R.string.help_dictate_4))
                 }
             }
 

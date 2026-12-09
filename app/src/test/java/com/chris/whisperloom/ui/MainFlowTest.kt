@@ -312,7 +312,7 @@ class MainFlowTest {
         compose.onNodeWithText("Mehr").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sprachnachrichten abtippen").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 3 von 4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 3 von 9").assertIsDisplayed()
     }
 
     /** Ein Tab der Widget-Leiste — "Widgets" steht auch als Titel da. */
@@ -927,7 +927,7 @@ class MainFlowTest {
     @Test fun jederHilfeAbschnittBeginntMitSeinerIllustration() {
         screen(env()) { HelpScreen(1, it) }
         val karten = listOf(
-            HilfeKarte("So funktioniert's", R.drawable.ill_tutorial_button, R.string.tutorial_img_button, R.string.help_s1_intro),
+            HilfeKarte("So funktioniert's", R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross, R.string.help_s1_intro),
             HilfeKarte("Einrichtung Schritt für Schritt", R.drawable.ill_help_setup, R.string.img_help_setup, R.string.help_s2_intro),
             HilfeKarte("API-Key bekommen", R.drawable.ill_help_key, R.string.img_help_key, R.string.help_s3_intro),
             // Eigenes Bild fuer den Erkennungs-Server — nicht der Editor eines Pro Widgets (ill_agent_server).
@@ -1015,7 +1015,7 @@ class MainFlowTest {
 
     @Test fun knopfUndTastaturBeginntMitDerKurzanleitung() {
         screen(env()) { ButtonKeyboardScreen(it) }
-        bild(R.drawable.ill_tutorial_button, R.string.tutorial_img_button).assertExists()
+        bild(R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross).assertExists()
         val kurzanleitung = compose.onNodeWithText("Kurzanleitung").fetchSemanticsNode().boundsInRoot.top
         val knopf = compose.onNodeWithText("Schwebender Knopf").fetchSemanticsNode().boundsInRoot.top
         assertTrue("Kurzanleitung steht oben", kurzanleitung < knopf)

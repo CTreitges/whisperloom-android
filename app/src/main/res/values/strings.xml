@@ -1194,4 +1194,31 @@
     <string name="btn_hist_kept">Die Fassung wurde inzwischen bearbeitet; die Bearbeitung bleibt.</string>
     <string name="btn_hist_action">Verlauf öffnen</string>
     <string name="btn_hist_meta">%1$s · %2$s · %3$s</string>
+    <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
+    <string name="tut_p1_body">Der Knopf erscheint am Textfeld, sobald die Tastatur offen ist. Antippen nimmt auf, nochmal antippen fügt ein. Gedrückt halten, sprechen, loslassen sendet. Halten und wischen öffnet das Modus-Kreuz: auf einem Modus loslassen wählt ihn, auf ✕ verwirft. Gleich ziehen verschiebt ihn, unten auf „Ausblenden“ ist er bis zum nächsten Feld weg.</string>
+    <string name="tut_img_bubble_cross">Handy mit Textfeld; der gehaltene Knopf in der Mitte, darüber ein Bogen aus Modus-Pillen, eine davon hervorgehoben, darunter ein rotes ✕.</string>
+    <string name="tut_help_bubble">Schwebender Knopf, nur am Textfeld: antippen = Aufnahme, nochmal = einfügen; halten = sprechen, loslassen sendet; halten und wischen = Modus-Kreuz (Modus wählen oder auf ✕ verwerfen); ziehen = verschieben, unten auf „Ausblenden“ = bis zum nächsten Feld weg; rot = Fehler, antippen = erneut.</string>
+    <string name="tut_howto_field">Erscheint nur am Textfeld, wenn die Tastatur offen ist</string>
+    <string name="tut_howto_hold">Halten = sprechen, loslassen sendet</string>
+    <string name="tut_howto_cross">Halten und wischen = Modus-Kreuz: Modus wählen oder ✕</string>
+    <string name="tut_howto_hide">Gleich ziehen = verschieben, auf „Ausblenden“ = bis zum nächsten Feld weg</string>
+    <string name="tut_bubble_help_title">Mehr zum schwebenden Knopf</string>
+    <string name="tut_bubble_help_intro">Einschalten, Platz, andere Felder, Verlauf und Pause — alles unter Einstellungen › Knopf &amp; Tastatur.</string>
+    <string name="tut_bubble_help_tour">Knopf-Kapitel in der Tour ansehen</string>
+    <string name="tut_bubble_help_open">Knopf &amp; Tastatur öffnen</string>
+    <string name="tut_bubble_setting_title">Knopf ein- und ausschalten</string>
+    <string name="tut_bubble_setting_body">Der Knopf ist eine Einstellung: Einstellungen › Knopf &amp; Tastatur › „Knopf am Textfeld zeigen“. Eine Benachrichtigung braucht er nicht. Fehlt noch ein Recht, steht es direkt unter dem Schalter.</string>
+    <string name="tut_bubble_setting_img">Einstellungsseite mit drei Zeilen; die oberste hat einen eingeschalteten Schalter, unten der schwebende Knopf.</string>
+    <string name="tut_bubble_position_title">Wo der Knopf steht</string>
+    <string name="tut_bubble_position_body">Er steht rechts über dem Textfeld und weicht nach unten aus, wenn oben kein Platz ist. Ziehst du ihn woanders hin, bleibt er dort. „Position zurücksetzen“ holt ihn wieder über das Feld.</string>
+    <string name="tut_bubble_position_img">Handy mit eingeschaltetem Schalter oben, darunter ein Textfeld mit dem Knopf rechts darüber und ein Pfeil, der das Verschieben zeigt.</string>
+    <string name="tut_bubble_fields_title">Auch in Browser und Web-Apps</string>
+    <string name="tut_bubble_fields_body">Textfelder in Webseiten und Web-Apps erkennt der Knopf von selbst. Für Apps mit eigenem Editor (Terminal, Dokumente) schalte „Knopf auch an unbekannten Feldern“ ein — dort kommt der Text in die Zwischenablage. In Passwortfeldern erscheint der Knopf nie.</string>
+    <string name="tut_bubble_fields_img">Handy mit Browser-Adresszeile und Web-Textfeld, daneben der Knopf; darunter eine Zwischenablage.</string>
+    <string name="tut_bubble_history_title">Verlauf im Knopf</string>
+    <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: letzte Diktate kopieren oder mit einem anderen Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App. Während einer Aufnahme öffnet ein Doppeltipp nichts.</string>
+    <string name="tut_bubble_history_img">Knopf mit zwei Tipp-Ringen, daneben ein Fenster mit drei Verlauf-Einträgen.</string>
+    <string name="tut_bubble_pause_title">Pause für Banking-Apps</string>
+    <string name="tut_bubble_pause_body">Manche Apps (Banking, Krankenkasse) starten nicht, solange eine Bedienungshilfe läuft. Dann „WhisperLoom pausieren“ unter Knopf &amp; Tastatur oder die Kachel „WhisperLoom“ in den Schnelleinstellungen. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl. Tastatur und Teilen laufen weiter.</string>
+    <string name="tut_bubble_pause_img">Schnelleinstellungen mit einer hervorgehobenen Kachel mit Pause-Zeichen, unten am Textfeld der Knopf blass.</string>
 </resources>
