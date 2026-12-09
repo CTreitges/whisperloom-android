@@ -3,6 +3,7 @@ package com.chris.whisperloom.a11y
 import android.text.InputType
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.chris.whisperloom.overlay.Box
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -35,7 +36,11 @@ class FieldKeyTest {
     @Test fun meldungFeldMitTastatur() {
         val node = knoten(editable = true)
         val focus = TextInserterAccessibilityService.focusOf(listOf(ime, appFenster), node)
-        assertEquals(FieldFocus(FieldKey(node.windowId, node.hashCode()), password = false, keyboardOpen = true), focus)
+        // fieldBox = Lage des Knotens (hier ohne gesetzte Lage), nur Rechteck (FOLGE-BTN-SCROLL)
+        assertEquals(
+            FieldFocus(FieldKey(node.windowId, node.hashCode()), password = false, keyboardOpen = true, fieldBox = Box(0, 0, 0, 0)),
+            focus,
+        )
     }
 
     @Test fun meldungOhneTastaturfenster() {
