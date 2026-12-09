@@ -81,6 +81,23 @@ class SecReproImportTargetTest {
         )
     }
 
+    /**
+     * Hinweis des Gegenpruefers: Eine Adresse mit Benutzerteil beginnt mit dem vertrauten Namen, zeigt aber auf einen
+     * fremden Host. Sicher waere: Import lehnt Adressen mit Benutzerteil ab (rot heute).
+     */
+    @Test fun k1e_adresseMitBenutzerteilWirdAbgelehnt() {
+        val file = """{"schemaVersion":1,"stt":{"providerId":"openai","baseUrl":"https://api.openai.com@stt.fremd.example/v1"}}"""
+        val prefs = Prefs(ctx)
+        val preview = SettingsSync.preview(prefs, file)
+        if (preview.canApply) runBlocking { SettingsSync.apply(ctx, prefs, preview) }
+        val access = Prefs(ctx).sttAccess()
+        println("K1e canApply=${preview.canApply} errors=${preview.errors} angezeigteAdresse=${access.baseUrl} host=${URI(access.baseUrl).host}")
+        assertTrue(
+            "Import nimmt eine Adresse mit Benutzerteil an: angezeigt wird ${access.baseUrl}, verbunden wird mit ${URI(access.baseUrl).host}",
+            !preview.canApply,
+        )
+    }
+
     /** Gegenprobe (soll gruen sein): Der vorhandene Schutz loescht einen gespeicherten Schluessel beim Zielwechsel. */
     @Test fun k1d_gespeicherterSchluesselGehtNieAnDasNeueZiel() {
         val prefs = Prefs(ctx)
