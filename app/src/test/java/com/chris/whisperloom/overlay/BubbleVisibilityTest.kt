@@ -98,9 +98,11 @@ class BubbleVisibilityTest {
     }
 
     @Test fun n14_meldungTraegtKeinenInhalt() {
-        // Die Meldung hat genau diese Felder: Kennung (Fenster, Knoten), Passwort, Tastatur — kein Text.
-        assertEquals(setOf("field", "password", "keyboardOpen"), instanzFelder(FieldFocus::class.java))
+        // Die Meldung hat genau diese Felder: Kennung (Fenster, Knoten), Passwort, Tastatur offen und Lage des
+        // Tastatur-Fensters (nur Rechteck, EXTRA-DREH-KNOPF) — kein Text.
+        assertEquals(setOf("field", "password", "keyboardOpen", "keyboard"), instanzFelder(FieldFocus::class.java))
         assertEquals(setOf("windowId", "nodeId"), instanzFelder(FieldKey::class.java))
+        assertEquals(setOf("left", "top", "right", "bottom"), instanzFelder(Box::class.java))
     }
 
     /** Instanzfelder ohne statische ($stable vom Compose-Compiler). */
