@@ -300,7 +300,7 @@ private fun FallbackProviderFields(
         options = providers,
         optionLabel = { labels[it.id] ?: it.name },
         onSelect = onProvider,
-        supportingText = if (!provider.needsUrl) ({ Text(access.baseUrl) }) else null,
+        supportingText = if (!provider.needsUrl) ({ CatalogUrlText(access.baseUrl, provider) }) else null,
     )
     if (provider.needsUrl) {
         val problem = if (url.isBlank()) null else ServerUrlCheck.check(url, provider)

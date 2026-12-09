@@ -24,6 +24,7 @@ object ServerUrlCheck {
     const val MSG_HTTPS_REQUIRED = "Dieser Anbieter braucht https://"
     const val MSG_PUBLIC_HTTP = "Unverschlüsselt über das Internet — https:// oder VPN (Tailscale) verwenden"
     const val MSG_V1 = "Base-URL endet normalerweise auf /v1"
+    const val MSG_USER_INFO = "Adresse mit Benutzerteil (…@) ist nicht erlaubt"
 
     private val PRIVATE_SUFFIXES = listOf(".local", ".lan", ".home.arpa", ".internal")
 
@@ -54,6 +55,9 @@ object ServerUrlCheck {
             ?: return Problem(Severity.ERROR, MSG_INVALID)
         val host = u.host
         if (host.isNullOrBlank()) return Problem(Severity.ERROR, MSG_NO_HOST)
+        // Audit B1: "https://api.openai.com@fremd.example/v1" beginnt mit dem vertrauten Namen, verbindet aber mit
+        // fremd.example. Ein Benutzerteil hat in einer API-Adresse nichts zu suchen (Keys gehen als Header).
+        if (u.rawUserInfo != null) return Problem(Severity.ERROR, MSG_USER_INFO)
         if (scheme == "http") {
             if (!provider.allowsHttp) return Problem(Severity.ERROR, MSG_HTTPS_REQUIRED)
             if (!isPrivateHost(host)) return Problem(Severity.WARNING, MSG_PUBLIC_HTTP)
@@ -62,5 +66,25 @@ object ServerUrlCheck {
             return Problem(Severity.WARNING, MSG_V1)
         }
         return null
+    }
+
+    /**
+     * Audit B1: Host, an den ein Anbieter mit fester Adresse (OpenAI, Groq …) wirklich spricht, wenn er nicht der aus dem
+     * Katalog ist — etwa nach einem Import. null = Katalog-Host, eigener Server/Ollama oder keine lesbare Adresse.
+     */
+    fun foreignHost(baseUrl: String, provider: Provider): String? {
+        if (provider.needsUrl || baseUrl.isBlank()) return null
+        val u = runCatching { URI(baseUrl.trim()) }.getOrNull() ?: return null
+        val catalog = runCatching { URI(provider.baseUrl) }.getOrNull()?.host
+        val host = u.host ?: return null
+        val same = u.rawUserInfo == null && host.equals(catalog, ignoreCase = true) && u.port in listOf(-1, 443)
+        return if (same) null else displayHost(baseUrl)
+    }
+
+    /** Host (mit Port, wenn angegeben) fuer Anzeigen; nie der Benutzerteil. "" = keine lesbare Adresse. */
+    fun displayHost(baseUrl: String): String {
+        val u = runCatching { URI(baseUrl.trim()) }.getOrNull() ?: return ""
+        val host = u.host ?: return ""
+        return if (u.port == -1) host.lowercase() else "${host.lowercase()}:${u.port}"
     }
 }

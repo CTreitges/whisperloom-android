@@ -1265,4 +1265,6 @@
     <string name="tut_img_feature_keyboard">Tastatur mit hervorgehobener Senden-Taste und Verlauf-Taste.</string>
     <string name="tut_img_feature_select">Markierter Text mit geöffnetem Menü und dem Eintrag WhisperLoom.</string>
     <string name="tut_img_feature_share">Sprachnachricht als Text mit Chips für Ursprungstext und anderen Modus.</string>
+    <string name="sec_err_url_user_info">Adresse ohne Benutzerteil eintragen (nichts vor einem @)</string>
+    <string name="sec_foreign_server">Eigener Server: %1$s – nicht die Adresse des Anbieters. Key und Diktate gehen dorthin.</string>
 </resources>
