@@ -73,6 +73,8 @@ class HistoryCustomModeNameTest {
         ui.prefs.llmProviderId = "custom"
         ui.prefs.llmUrl = "http://127.0.0.1:${server.address.port}/v1"
         ui.prefs.llmModel = "qwen3:8b"
+        // Eigene Modi laufen als "Nach Anweisung" und brauchen die freigeschaltete Stufe.
+        ui.prefs.promptLevelEnabled = true
     }
 
     @After fun tearDown() {
