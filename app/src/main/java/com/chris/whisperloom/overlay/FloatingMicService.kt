@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Binder
 import android.os.Build
@@ -594,12 +595,25 @@ class FloatingMicService : Service() {
             focusField = it
             focusAtUnknownHost = focus.unknownHost
         }
+        if (focus?.keyboardOpen == true) keyboard = focus.keyboard
         visibility.onFocus(focus)
         updateVisibility()
-        // Anderes Feld bei sichtbarem Knopf: dorthin setzen — nicht mitten in Geste, Aufnahme oder Senden.
-        // Nur beim Feldwechsel, nicht bei jedem Fensterereignis (der Gang durch den Fensterbaum kostet).
+        // Anderes Feld oder neue Lage (Tastatur, Drehen) bei sichtbarem Knopf: neu setzen — nicht mitten in Geste,
+        // Aufnahme oder Senden. Nicht bei jedem Fensterereignis (der Gang durch den Fensterbaum kostet).
         val shown = bubbleView?.visibility == View.VISIBLE
-        if (shown && focusField != placedField && !touching && !busy()) restorePosition()
+        if (shown && placementStale() && !touching && !busy()) restorePosition()
+    }
+
+    /** Feld, Tastatur-Lage oder Display haben sich seit dem letzten Setzen geaendert (EXTRA-DREH-KNOPF). */
+    private fun placementStale() = focusField != placedField || keyboard != placedKeyboard || displayChanged
+
+    /**
+     * Drehen, Mehrfenster, andere Bildschirmgroesse: Feld-Kennung gleich, Lage neu. Die App ordnet erst danach um,
+     * deshalb setzt die naechste Meldung der Bedienungshilfe den Knopf mit frischer Feld- und Tastatur-Lage neu.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        displayChanged = true
     }
 
     /** Zeigt oder versteckt den View nach [visibility]; nie mitten in einer Geste. */
@@ -637,6 +651,13 @@ class FloatingMicService : Service() {
     /** Das laufende Diktat begann am K2-Wirt: nur dann sperrt ein unklarer Wirt am Ende ([FocusLock.UNCLEAR_HOST]). */
     @Volatile private var recordingAtUnknownHost = false
 
+    /** Zuletzt gemeldete und beim Setzen geltende Tastatur-Lage; eine neue Lage setzt ihn neu. */
+    private var keyboard: Box? = null
+    private var placedKeyboard: Box? = null
+
+    /** Konfiguration (Drehen, Groesse) seit dem letzten Setzen geaendert. */
+    private var displayChanged = false
+
     /**
      * Setzt den Knopf ans Fokusfeld ([BubblePlacement]: darueber, hoch aus dem Feld, nach unten ausweichen,
      * sonst bleiben); ohne Feldlage an die gemerkte Stelle. Die gemerkte Position bleibt unangetastet.
@@ -654,6 +675,8 @@ class FloatingMicService : Service() {
             BubblePlacement.place(layout, w, h, saved, dm.widthPixels, dm.heightPixels).pos
         }
         placedField = focusField
+        placedKeyboard = keyboard
+        displayChanged = false
         lp.x = p.x
         lp.y = p.y
         runCatching { wm.updateViewLayout(bubbleView, lp) }
