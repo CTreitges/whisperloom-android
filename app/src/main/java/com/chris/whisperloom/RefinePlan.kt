@@ -206,7 +206,8 @@ internal class RefinePlan(
         ): RefinePlan {
             val access = prefs.llmAccess(mode, model)
             val engine = prefs.engine
-            val stageActive = mode != RefineMode.OFF
+            // Vertrag V7: gesperrtes „Nach Anweisung“ (Verlauf, feste Verarbeitung, jeder Weg) rechnet nie — wie "aus".
+            val stageActive = mode != RefineMode.OFF && prefs.unlocks(mode)
             // Bei Offline-Erkennung zaehlt "wie Erkennung" nie (RefineBlock.OFFLINE): bereit ist dann
             // nur ein eigener, vollstaendiger Zugang.
             val ownOnlineReady = SetupState.llmReady(access)

@@ -235,6 +235,12 @@ class Prefs(context: Context) {
         get() = isEnabled(ProFeature.PROMPT)
         set(v) = setEnabled(ProFeature.PROMPT, v)
 
+    /**
+     * Vertrag Nachtrag V7: „Nach Anweisung“ — auch jeder eigene Modus, der als [RefineMode.INSTRUCT] laeuft — nur
+     * freigeschaltet wie „Prompt“, fuer jeden Weg und Schluessel. Die eine Pruefung; [RefinePlan.of] rechnet sonst nie.
+     */
+    fun unlocks(mode: RefineMode): Boolean = mode != RefineMode.INSTRUCT || promptLevelEnabled
+
     // --- Stufen-Einstellungen je Weg (3.9.0); das Modell je Stufe gilt fuer beide Wege -------
 
     /** Die gespeicherte Stufe des Wegs: [refineMode] bzw. [shareRefineMode]. */
