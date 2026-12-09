@@ -1,5 +1,7 @@
 package com.chris.whisperloom.llm
 
+import com.chris.whisperloom.api.PromptBoundaryTestSupport.plain
+import com.chris.whisperloom.api.PromptBoundaryTestSupport.boundaryOf
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.RefineMode
@@ -49,9 +51,9 @@ class LocalRefinerTest {
     @Test fun derselbeAuftragWieOnline() {
         assertEquals("Hallo Welt.", refine(paragraphs = false))
         val (system, user) = made[0].calls.single()
-        assertEquals(RefinePrompt.build(RefineMode.POLISH, true, false, false, short = true), system)
+        assertEquals(RefinePrompt.build(RefineMode.POLISH, true, false, false, short = true, boundary = boundaryOf(user)), system)
         assertTrue(system, system.contains("einen einzigen durchgehenden Absatz"))
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", user)
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(user))
     }
 
     @Test fun dieselbeNacharbeitWieOnline() {
