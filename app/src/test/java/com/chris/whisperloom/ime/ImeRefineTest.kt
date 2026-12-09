@@ -20,6 +20,8 @@ import com.chris.whisperloom.whisper.TextModelCatalog
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -105,16 +107,19 @@ class ImeRefineTest {
 
     private fun refineKey(id: Int): View = root.findViewById(id)
 
+    /** WA-KB-SLOTS: gesperrte Plaetze tragen ein Schloss statt abgeblendet zu sein. */
+    private fun lock(id: Int) = root.findViewById<android.widget.Button>(id).compoundDrawablesRelative[0]
+
     @Test fun offlineMitTextmodellSindDieKiStufenBereit() {
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertTrue(refineKey(R.id.refine_polish).isEnabled)
+        assertNull("Schloss trotz Textmodell", lock(R.id.refine_slot_1))
         assertEquals(app.getString(R.string.kb_hint_hold), statusText)
     }
 
     @Test fun offlineOhneTextmodellFuehrtDerHinweisZuDenOfflineModellen() {
         ModelStore(app).delete(TextModelCatalog.GEMMA4_E2B)
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertFalse(refineKey(R.id.refine_polish).isEnabled)
+        assertNotNull("KI-Platz ohne Schloss", lock(R.id.refine_slot_1))
         assertTrue("Aus bleibt waehlbar", refineKey(R.id.refine_off).isEnabled)
         assertEquals(app.getString(R.string.kb_refine_needs_local), statusText)
         assertTrue("Hinweis nicht antippbar", status.isClickable)
@@ -126,7 +131,7 @@ class ImeRefineTest {
     @Test fun offlineUeberspringenOhneEigenenZugangFehltDerZugang() {
         Prefs(app).offlineRefine = OfflineRefineRule.SKIP
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertFalse(refineKey(R.id.refine_polish).isEnabled)
+        assertNotNull("KI-Platz ohne Schloss", lock(R.id.refine_slot_1))
         assertEquals(app.getString(R.string.kb_refine_needs_llm), statusText)
     }
 
@@ -144,7 +149,7 @@ class ImeRefineTest {
         // 4-GB-Geraet: kein Textmodell passt, die Regel wirkt wie "Ueberspringen" — kein "tippe zum Laden".
         deviceRam(app, 4)
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertFalse(refineKey(R.id.refine_polish).isEnabled)
+        assertNotNull("KI-Platz ohne Schloss", lock(R.id.refine_slot_1))
         assertEquals(app.getString(R.string.kb_refine_needs_llm), statusText)
     }
 
@@ -153,7 +158,7 @@ class ImeRefineTest {
         deviceRam(app, 6)
         Prefs(app).localLlmModel = TextModelCatalog.GEMMA4_E4B.id
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertFalse(refineKey(R.id.refine_polish).isEnabled)
+        assertNotNull("KI-Platz ohne Schloss", lock(R.id.refine_slot_1))
         assertEquals(app.getString(R.string.kb_refine_needs_local), statusText)
     }
 

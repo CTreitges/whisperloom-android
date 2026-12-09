@@ -45,6 +45,7 @@ class TextRefiner(
         smartFillers: Boolean,
         paragraphs: Boolean = true,
         custom: CustomMode? = null,
+        prompt: Pair<String, String>? = null,
     ): String {
         if (raw.isBlank() || mode == RefineMode.OFF) return raw
         // Eigener Modus ohne Anweisung: nichts raten lassen, Text bleibt (Hinweis beim Aufrufer).
@@ -59,7 +60,7 @@ class TextRefiner(
         }
         if (access.baseUrl.isBlank()) throw ApiNotConfiguredException()
 
-        val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs, custom)
+        val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs, custom, prompt)
         return finish(raw, mode, if (access.provider.isOllama) ollama(systemPrompt, userText) else openAi(systemPrompt, userText))
     }
 
@@ -151,7 +152,8 @@ class TextRefiner(
 
         /**
          * System-Prompt und markiertes Diktat — online wie lokal
-         * ([com.chris.whisperloom.llm.LocalRefiner]) derselbe Auftrag.
+         * ([com.chris.whisperloom.llm.LocalRefiner]) derselbe Auftrag. Ein fertiges [prompt]
+         * (Markieren-Menue) geht unveraendert raus.
          */
         fun messages(
             raw: String,
@@ -160,7 +162,9 @@ class TextRefiner(
             smartFillers: Boolean,
             paragraphs: Boolean,
             custom: CustomMode? = null,
+            prompt: Pair<String, String>? = null,
         ): Pair<String, String> {
+            if (prompt != null) return prompt
             val german = language == "de"
             // Ein Zufalls-Begrenzer je Anfrage fuer System- und Nutzertext (Vertrag V5); fremder Text kann ihn nicht kennen.
             val b = PromptMarkers.newBoundary(raw, custom?.instruction.orEmpty())
