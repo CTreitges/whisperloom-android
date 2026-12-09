@@ -382,6 +382,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_TUTORIAL_SEEN, false)
         set(v) = sp.edit { putBoolean(KEY_TUTORIAL_SEEN, v) }
 
+    /**
+     * Ausgabe der Touren, die zuletzt gesehen oder angeboten wurde (0 = noch nie; additiv zu [tutorialSeen],
+     * WA-TUTORIAL). Liegt sie unter `TutorialOffer.EDITION`, bekommt ein Bestandsnutzer einmal „Neu: Tour ansehen?“.
+     */
+    var tutorialEdition: Int
+        get() = sp.getInt(KEY_TUTORIAL_EDITION, 0)
+        set(v) = sp.edit { putInt(KEY_TUTORIAL_EDITION, v) }
+
     // --- Offline-Erkennung (whisper.cpp, WP3) --------------------------------
 
     /** ModelCatalog-ID (WP3 definiert den Katalog: tiny/base/small/large-v3-turbo). */
@@ -607,6 +615,7 @@ class Prefs(context: Context) {
         private const val KEY_NOTIF_SKIPPED = "setup_skip_notif"
         private const val KEY_KEYBOARD_SKIPPED = "setup_skip_keyboard"
         private const val KEY_TUTORIAL_SEEN = "tutorial_seen"
+        private const val KEY_TUTORIAL_EDITION = "tutorial_edition"
         private const val KEY_OFFLINE_MODEL = "offline_model"
         private const val KEY_OFFLINE_ACCURATE = "offline_accurate"
         private const val KEY_OFFLINE_REFINE = "offline_refine"

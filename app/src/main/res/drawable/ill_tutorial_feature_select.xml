@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tutorial-Illustration Neue Funktionen 3: markierter Text, Menue mit hervorgehobenem WhisperLoom-Eintrag.
+     Flach und schematisch im Stil der Einsteiger-Bilder; nur @color/loom_*-Farben, kein Text
+     (Bildbeschreibung: tut_img_feature_* in strings.xml, WA-TUTORIAL).
+     VectorRaster bewusst ignoriert: Illustration in Seitengroesse, kein Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="320dp"
+    android:height="240dp"
+    android:viewportWidth="320"
+    android:viewportHeight="240"
+    tools:ignore="VectorRaster">
+    <path
+        android:fillColor="@color/loom_surfaceContainerHigh"
+        android:pathData="M97,14 h126 a22,22 0 0 1 22,22 v226 h-170 v-226 a22,22 0 0 1 22,-22 z" />
+    <path
+        android:fillColor="@color/loom_surfaceContainerLow"
+        android:pathData="M97,20 h126 a16,16 0 0 1 16,16 v226 h-158 v-226 a16,16 0 0 1 16,-16 z" />
+    <path
+        android:fillColor="@color/loom_outlineVariant"
+        android:pathData="M157.5,25 a2.5,2.5 0 1 0 5.0,0 a2.5,2.5 0 1 0 -5.0,0 z" />
+    <path
+        android:fillColor="@color/loom_surfaceContainer"
+        android:pathData="M81,34 h158 v24 h-158 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M101.0,43 h48.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-48.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M224,40 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M224,46 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M224,52 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:fillAlpha="0.6"
+        android:pathData="M98.0,74 h122.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-122.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_primaryContainer"
+        android:pathData="M95,86 h104 a3,3 0 0 1 3,3 v8 a3,3 0 0 1 -3,3 h-104 a3,3 0 0 1 -3,-3 v-8 a3,3 0 0 1 3,-3 z" />
+    <path
+        android:fillColor="@color/loom_onPrimaryContainer"
+        android:pathData="M98.0,90 h98.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-98.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:strokeColor="@color/loom_primary"
+        android:strokeWidth="2"
+        android:pathData="M92,86 v16" />
+    <path
+        android:strokeColor="@color/loom_primary"
+        android:strokeWidth="2"
+        android:pathData="M202,86 v16" />
+    <path
+        android:fillColor="@color/loom_primary"
+        android:pathData="M88,104 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+    <path
+        android:fillColor="@color/loom_primary"
+        android:pathData="M198,104 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:fillAlpha="0.6"
+        android:pathData="M98.0,112 h114.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-114.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:fillAlpha="0.6"
+        android:pathData="M98.0,124 h74.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-74.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_surfaceContainerHighest"
+        android:pathData="M132,136 h84 a12,12 0 0 1 12,12 v54 a12,12 0 0 1 -12,12 h-84 a12,12 0 0 1 -12,-12 v-54 a12,12 0 0 1 12,-12 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M137.0,150 h38.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-38.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M137.0,168 h54.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-54.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_primaryContainer"
+        android:pathData="M134,182 h80 a8,8 0 0 1 8,8 v8 a8,8 0 0 1 -8,8 h-80 a8,8 0 0 1 -8,-8 v-8 a8,8 0 0 1 8,-8 z" />
+    <path
+        android:fillColor="@color/loom_primary"
+        android:pathData="M134,194 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 z" />
+    <path
+        android:fillColor="@color/loom_onPrimaryContainer"
+        android:pathData="M155.0,191 h54.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-54.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+</vector>

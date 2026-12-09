@@ -1236,4 +1236,30 @@
     <string name="fix_err_mode_name_missing">Gib dem Modus einen Namen.</string>
     <string name="fix_err_instruction_missing">Schreib die Anweisung an das Textmodell.</string>
     <string name="fix_err_text_empty">Ein leerer Text lässt sich nicht speichern. Schreib etwas oder mach die Änderung rückgängig.</string>
+
+    <!-- WA-TUTORIAL (PR 1): Tour „Neue Funktionen“, Angebot nach dem Update, Tour-Einstieg in der Hilfe -->
+    <string name="tut_offer_title">Neu: Tour ansehen?</string>
+    <string name="tut_offer_body">Eigene Modi, Senden und Verlauf in der Tastatur, das Markieren-Menü und Sprachnachrichten neu verarbeiten – vier kurze Seiten.</string>
+    <string name="tut_offer_open">Tour ansehen</string>
+    <string name="tut_offer_later">Nein, danke</string>
+    <string name="tut_entry_title">Touren</string>
+    <string name="tut_entry_basics">Einsteiger-Tour: Knopf, Tastatur, Sprachnachrichten</string>
+    <string name="tut_entry_features">Neue Funktionen: Modi, Tastatur, Markieren</string>
+    <string name="tut_done_skip_tour">Ohne Tour loslegen</string>
+    <string name="tut_feature_modes_title">Modi und Plätze</string>
+    <string name="tut_feature_modes_body">Die Tastatur zeigt „Aus“, vier Plätze und „Eigene“. Unter Einstellungen › Modi belegst du die Plätze und legst eigene Modi an (Pro-Funktion wie „Prompt“).</string>
+    <string name="tut_feature_keyboard_title">Tastatur: Senden und Verlauf</string>
+    <string name="tut_feature_keyboard_body">Die Eingabe-Taste zeigt, was das Feld tut, etwa Senden oder Suchen, und führt es aus. Die Verlauf-Taste öffnet deine letzten Diktate in der App.</string>
+    <string name="tut_feature_select_title">Markierten Text bearbeiten</string>
+    <string name="tut_feature_select_body">Text markieren und im Menü „Mit WhisperLoom verarbeiten“ wählen (oft unter ⋮). Dann sprichst du eine Anweisung oder wählst einen Modus.</string>
+    <string name="tut_feature_share_title">Sprachnachrichten neu verarbeiten</string>
+    <string name="tut_feature_share_body">Teilst du eine Sprachnachricht, etwa aus WhatsApp, kannst du den Text mit einem anderen Modus neu verarbeiten. Der Ursprungstext bleibt abrufbar.</string>
+    <string name="tut_feature_help_title">Modi, Tastatur und Markieren</string>
+    <string name="tut_feature_help_intro">Eigene Modi auf vier Plätzen, Senden und Verlauf in der Tastatur, das Markieren-Menü und Sprachnachrichten neu verarbeiten.</string>
+    <string name="tut_feature_help_tour">Tour zu den neuen Funktionen ansehen</string>
+    <string name="tut_feature_help_open">Modi öffnen</string>
+    <string name="tut_img_feature_modes">Tastatur mit der Leiste Aus, vier Plätze und Eigene; ein Platz ist hervorgehoben.</string>
+    <string name="tut_img_feature_keyboard">Tastatur mit hervorgehobener Senden-Taste und Verlauf-Taste.</string>
+    <string name="tut_img_feature_select">Markierter Text mit geöffnetem Menü und dem Eintrag WhisperLoom.</string>
+    <string name="tut_img_feature_share">Sprachnachricht als Text mit Chips für Ursprungstext und anderen Modus.</string>
 </resources>

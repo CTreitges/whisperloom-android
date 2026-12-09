@@ -81,6 +81,8 @@ import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.settings.recognitionValue
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
+import com.chris.whisperloom.ui.tutorial.TutorialKind
+import com.chris.whisperloom.ui.tutorial.TutorialOfferCard
 
 /** H — Home (UX-Spec §2.1): Hero-Karte, ReadinessBanner, Status-Karte, Teilen-Hinweis, Fusszeile. */
 @Composable
@@ -109,6 +111,8 @@ fun HomeScreen(nav: NavState) {
         snackbarHost = { SnackbarHost(snack.host) },
     ) { padding ->
         ScrollColumn(padding) {
+            // Bestandsnutzer nach dem Update: einmal "Neu: Tour ansehen?" (WA-TUTORIAL).
+            TutorialOfferCard(prefs.prefs) { nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES)) }
             HeroCard(control, onFix = { nav.push(Screen.Setup(it)) })
 
             val modelInstalled = prefs.offlineModel in status.installedModels

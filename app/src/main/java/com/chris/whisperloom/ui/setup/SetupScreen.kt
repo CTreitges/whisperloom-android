@@ -62,6 +62,7 @@ import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.nav.SetupFacts
 import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.state.LocalAppEnv
+import com.chris.whisperloom.ui.tutorial.TutorialKind
 
 /**
  * W — Einrichtungs-Assistent (UX-Spec §2.2): Rahmen (App-Bar, Fortschritt), Seiten per
@@ -143,6 +144,12 @@ fun SetupScreen(step: Int, nav: NavState) {
                                 nav.replaceAll(Screen.Home, Screen.Tutorial(startBubbleAfter = startBubble))
                             }
                         },
+                        // R15: die Tour ist ein Angebot. Ohne Tour gilt das Einsteiger-Heft als gesehen (Hilfe hat beide Touren).
+                        onSkipTour = if (prefs.tutorialSeen) null else ({
+                            TutorialKind.BASICS.markSeen(prefs.prefs)
+                            if (!prefs.overlaySkipped && env.status.canDrawOverlays) FloatingMicService.start(ctx)
+                            nav.replaceAll(Screen.Home)
+                        }),
                     )
                     else -> {
                         val actions = StepActions(snack) { go(SetupRouter.next(s, facts) ?: Screen.Setup.DONE) }
