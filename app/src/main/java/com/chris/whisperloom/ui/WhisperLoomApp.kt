@@ -202,6 +202,8 @@ fun applyRoute(nav: NavState, route: RouteRequest, facts: SetupFacts) {
         AppNav.ROUTE_REFINE -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Refine)
         // Verlauf-Taste der Tastatur: Zurueck fuehrt wie aus Home dorthin.
         AppNav.ROUTE_HISTORY -> nav.replaceAll(startScreen(facts), Screen.History)
+        // „Bearbeiten …“ in der Liste der eigenen Modi der Tastatur: Zurueck fuehrt in die Einstellungen.
+        AppNav.ROUTE_MODES -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Modes)
         // Pro Widgets aus. "agent" kommt noch aus Intents von 3.7.0.
         AppNav.ROUTE_ADVANCED, AppNav.ROUTE_AGENT -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Advanced)
         // Kein Mikrofon oder Aufnahme-Notification; mit Profil: dessen Server fehlt, der Editor oeffnet sich.

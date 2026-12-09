@@ -22,6 +22,7 @@ import com.chris.whisperloom.AudioRecorder
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.Formats
 import com.chris.whisperloom.OfflineRefineRule
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineDecision
@@ -184,6 +185,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
     private enum class Status {
         HINT, LISTENING, LOCK_ARMED, CANCEL_ARMED, LOCKED, PAUSED, WARNING, DISCARDED,
         TRANSCRIBING, REFINING, ERROR, NEED_PERMISSION, NOT_CONFIGURED, NEEDS_LLM, NEEDS_LOCAL,
+        NEEDS_PRO,
     }
 
     override fun onCreate() {
@@ -251,7 +253,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
             it.setOnClickListener { toggleRefineBar() }
         }
         retryKey?.setOnClickListener { retry() }
-        refineBar?.bind(::pickRefineMode)
+        refineBar?.bind(::pickRefine)
 
         // Nach dem Setzen der Listener, nicht davor: setOnClickListener macht eine View
         // wieder bedienbar. Im Ruhezustand sollen die Ziele weder anklickbar noch im
@@ -623,17 +625,30 @@ class WhisperLoomInputMethodService : InputMethodService() {
             return
         }
         val blocked = refineBlocked()
-        bar.show(prefs.refineMode, blocked == null, prefs.promptLevelEnabled)
+        bar.show(refineLayout(blocked), prefs.customModes)
         refineKey?.isSelected = true
-        // Ohne Zugang bzw. Textmodell sind die KI-Stufen abgeblendet — das braucht eine Erklaerung,
+        // Ohne Zugang bzw. Textmodell sind die KI-Modi gesperrt — das braucht eine Erklaerung,
         // sonst sieht es nach einem Fehler aus.
         if (blocked != null && state == BubbleState.IDLE) showStatus(blocked)
     }
 
-    /** Eine offene Leiste auf den gespeicherten Stand bringen: Stufe, KI-Zugang, Schalter "Prompt". */
+    /** Eine offene Leiste auf den gespeicherten Stand bringen: Plaetze, Modus, KI-Zugang, Freischaltung. */
     private fun refreshRefineBar() {
         val bar = refineBar ?: return
-        if (bar.isShown) bar.show(prefs.refineMode, refineBlocked() == null, prefs.promptLevelEnabled)
+        if (bar.isShown) bar.show(refineLayout(refineBlocked()), prefs.customModes)
+    }
+
+    /** „Aus“ + Plaetze aus `refine.slots` ([Prefs.visibleSlots]) + „Eigene“ (WA-KB-SLOTS). */
+    private fun refineLayout(blocked: Status?): RefineSlots.Layout {
+        val modes = prefs.customModes
+        return RefineSlots.layout(
+            slots = prefs.visibleSlots(),
+            modes = modes,
+            stage = prefs.refineMode,
+            active = CustomModes.active(prefs.customActiveId, modes),
+            proEnabled = prefs.promptLevelEnabled,
+            llmReady = blocked == null,
+        )
     }
 
     private fun closeRefineBar() {
@@ -644,13 +659,46 @@ class WhisperLoomInputMethodService : InputMethodService() {
         if (state == BubbleState.IDLE) showIdleStatus()
     }
 
-    private fun pickRefineMode(mode: RefineMode) {
-        prefs.refineMode = mode
-        refineBar?.select(mode)
+    /**
+     * Wahl in der Modus-Leiste. Die Tastatur schreibt nur `refine.stage` und `refine.customActive`: ein eingebauter
+     * Modus loescht den aktiven eigenen (der gilt sonst vor der Stufe, [Prefs.refinementFor]).
+     */
+    private fun pickRefine(pick: RefineBar.Pick) {
+        when (pick) {
+            is RefineBar.Pick.Stage -> {
+                prefs.refineMode = pick.mode
+                if (prefs.customActiveId.isNotEmpty()) prefs.customActiveId = ""
+                confirmRefine(refineLabel(pick.mode))
+            }
+            is RefineBar.Pick.Custom -> {
+                prefs.customActiveId = pick.mode.id
+                confirmRefine(pick.mode.name)
+            }
+            RefineBar.Pick.NextCustom -> {
+                val modes = prefs.customModes
+                RefineSlots.nextCustom(modes, CustomModes.active(prefs.customActiveId, modes))
+                    ?.let { pickRefine(RefineBar.Pick.Custom(it)) }
+            }
+            // Gesperrt: nichts waehlen, sondern den Weg zur Freischaltung zeigen (Befund R14 aus WA-REVIEW).
+            is RefineBar.Pick.Locked -> when (pick.lock) {
+                RefineSlots.Lock.PRO -> if (state == BubbleState.IDLE) showStatus(Status.NEEDS_PRO)
+                RefineSlots.Lock.LLM -> startActivity(
+                    if (refineBlocked() == Status.NEEDS_LOCAL) AppNav.models(this) else AppNav.llmAccess(this),
+                )
+            }
+            RefineBar.Pick.Edit -> {
+                closeRefineBar()
+                startActivity(AppNav.modes(this))
+            }
+        }
+    }
+
+    private fun confirmRefine(label: String) {
+        refreshRefineBar()
         haptic(BubbleMotion.Haptic.CONTEXT_CLICK)
         // Die naechste Transkription liest die Prefs frisch — die Wahl wirkt sofort.
         if (state == BubbleState.IDLE) {
-            showStatus(Status.HINT, getString(R.string.kb_refine_set, refineLabel(mode)))
+            showStatus(Status.HINT, getString(R.string.kb_refine_set, label))
             main.postDelayed({ if (state == BubbleState.IDLE) showIdleStatus() }, DISCARD_HINT_MS)
         }
     }
@@ -970,6 +1018,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
                 Status.NOT_CONFIGURED -> R.string.kb_not_configured
                 Status.NEEDS_LLM -> R.string.kb_refine_needs_llm
                 Status.NEEDS_LOCAL -> R.string.kb_refine_needs_local
+                Status.NEEDS_PRO -> R.string.kb_slot_locked_pro
             },
         )
         v.setTextColor(
@@ -980,7 +1029,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
                     Status.LOCK_ARMED, Status.REFINING -> R.color.loom_primary
                     Status.CANCEL_ARMED, Status.ERROR -> R.color.loom_error
                     Status.NEED_PERMISSION, Status.NOT_CONFIGURED, Status.NEEDS_LLM, Status.NEEDS_LOCAL,
-                    Status.WARNING -> R.color.loom_warning
+                    Status.NEEDS_PRO, Status.WARNING -> R.color.loom_warning
                 },
             ),
         )
@@ -992,12 +1041,15 @@ class WhisperLoomInputMethodService : InputMethodService() {
             Status.NEEDS_LLM -> v.setOnClickListener { startActivity(AppNav.llmAccess(this)) }
             // Das Textmodell laedt man unter Textverbesserung › Offline-Textverbesserung (Route "models").
             Status.NEEDS_LOCAL -> v.setOnClickListener { startActivity(AppNav.models(this)) }
+            // Gesperrter Platz (WA-KB-SLOTS): freigeschaltet wird wie "Prompt" unter Erweitert.
+            Status.NEEDS_PRO -> v.setOnClickListener { startActivity(AppNav.advanced(this)) }
             // Ausweg waehrend der Textverbesserung: Text sofort ohne KI einfuegen.
             Status.REFINING -> v.setOnClickListener { skipRefine() }
             else -> v.setOnClickListener(null)
         }
         v.isClickable = kind == Status.NEED_PERMISSION || kind == Status.NOT_CONFIGURED ||
-            kind == Status.NEEDS_LLM || kind == Status.NEEDS_LOCAL || kind == Status.REFINING
+            kind == Status.NEEDS_LLM || kind == Status.NEEDS_LOCAL || kind == Status.NEEDS_PRO ||
+            kind == Status.REFINING
     }
 
     private fun reduceMotion() = BubbleAnimators.reduceMotion(this)
