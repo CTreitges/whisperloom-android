@@ -10,8 +10,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.remember
+import com.chris.whisperloom.ui.share.ShareTranscriber
 import com.chris.whisperloom.ui.share.SharePhase
 import com.chris.whisperloom.ui.share.ShareController
+import com.chris.whisperloom.ui.share.ShareModes
 import com.chris.whisperloom.ui.share.ShareScreen
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
 
@@ -37,11 +41,18 @@ class ShareTranscribeActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        controller = ShareController(this, incomingUris(intent))
+        controller = testTranscriber?.let { ShareController(this, incomingUris(intent), transcriber = it) }
+            ?: ShareController(this, incomingUris(intent))
         controller.start()
+        val prefs = Prefs(this)
         setContent {
             WhisperLoomTheme {
+                // Plaetze und eigene Modi frisch beim Zeichnen: im Fenster selbst aendern sie sich nicht.
+                val modes = remember { ShareModes.options(prefs.visibleSlots(), prefs.customModes, prefs.promptLevelEnabled) }
                 ShareScreen(
+                    modes = modes,
+                    onReprocess = { option -> controller.reprocess(ShareModes.refinement(option, prefs)) },
+                    onShowOriginalChange = controller::setShowOriginal,
                     state = controller.state,
                     onClose = ::close,
                     onCopy = ::copyToClipboard,
@@ -111,6 +122,15 @@ class ShareTranscribeActivity : ComponentActivity() {
             val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("whisperloom", text))
         }
+    }
+
+    companion object {
+        /**
+         * Naht fuer Tests: Robolectric dekodiert kein Audio. Ersetzt nur die Erkennung — Teilen-Intent,
+         * Ansicht, Controller und Textverbesserung bleiben echt. null = [SharedAudioTranscriber].
+         */
+        @VisibleForTesting
+        internal var testTranscriber: ShareTranscriber? = null
     }
 
     private fun forward() {

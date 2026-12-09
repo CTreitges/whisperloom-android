@@ -4,9 +4,12 @@ import android.content.Context
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.util.AtomicFile
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Dictation
 import com.chris.whisperloom.Prefs
+import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.Refined
+import com.chris.whisperloom.Refinement
 import com.chris.whisperloom.TranscriptionEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,10 +76,19 @@ object History {
                 val limit = limit(Prefs(app))
                 if (limit <= 0) return false
                 val dir = dir(app)
-                val entry = HistoryEntry(
-                    newId(dir, now), now, source, dictation.language, dictation.durationMs,
-                    dictation.raw, processing, mapOf(processing to version),
-                )
+                val id = newId(dir, now)
+                // Eigener Modus (FOLGE-HISTORY-CUSTOM): die Fassung unter seiner ID mit dem Namen von damals,
+                // nicht als namenloses "Nach Anweisung".
+                val mode = result.refinement.custom
+                val entry = if (mode == null) {
+                    HistoryEntry(id, now, source, dictation.language, dictation.durationMs, dictation.raw, processing, mapOf(processing to version))
+                } else {
+                    HistoryEntry(
+                        id, now, source, dictation.language, dictation.durationMs, dictation.raw, processing, emptyMap(),
+                        custom = listOf(CustomVersion(mode.id, mode.name, version)),
+                        customMode = mode.id,
+                    )
+                }
                 write(dir, entry)
                 trimLocked(dir, limit)
                 // Bei zurueckgestellter Uhr ist die neue Id die aelteste — das Kuerzen kann sie gleich
@@ -181,6 +193,38 @@ object History {
         update(app, id) { current ->
             if (current.versions[processing] == before) {
                 current.copy(versions = current.versions + (processing to version))
+            } else {
+                kept = true
+                current
+            }
+        } ?: return null
+        return Reprocessed(result, kept)
+    }
+
+    /**
+     * Neu verarbeiten mit dem eigenen Modus [mode] (WA-WHATSAPP): wie [reprocess], die Fassung landet aber
+     * unter der Modus-ID mit dem Namen von jetzt ([HistoryEntry.custom]). Rohtext, [HistoryEntry.processing]
+     * und die anderen Fassungen bleiben. Ohne KI bleibt der Eintrag unveraendert.
+     *
+     * @return das Ergebnis; null = der Eintrag ist nicht (mehr) da
+     */
+    fun reprocessCustom(
+        context: Context,
+        id: String,
+        mode: CustomMode,
+        cancelled: () -> Boolean = { false },
+    ): Reprocessed? {
+        val app = context.applicationContext
+        val entry = get(app, id) ?: return null
+        val before = entry.customVersion(mode.id)
+        val refinement = Refinement(RefineMode.INSTRUCT, custom = mode)
+        val result = TranscriptionEngine.refine(app, entry.raw, entry.language, refinement, networkProven = false, cancelled = cancelled)
+        if (cancelled() || !result.refined) return Reprocessed(result)
+        val version = CustomVersion(mode.id, mode.name, HistoryVersion(result.text, clock(), result.model))
+        var kept = false
+        update(app, id) { current ->
+            if (current.customVersion(mode.id) == before) {
+                current.withCustom(version)
             } else {
                 kept = true
                 current

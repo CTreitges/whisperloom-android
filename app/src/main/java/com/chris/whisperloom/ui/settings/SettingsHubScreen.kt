@@ -89,6 +89,12 @@ fun SettingsHubScreen(nav: NavState) {
                 }
             }
             item { HubRow(R.drawable.ic_auto_fix_high, stringResource(R.string.settings_group_refine), refineValue(prefs)) { nav.push(Screen.Refine) } }
+            // Vertrag "Plaetze und eigene Modi", Nachtrag V1: eigene Seite "Modi" statt Unterseite der Textverbesserung.
+            item {
+                val count = prefs.prefs.customModes.size
+                val value = if (count == 0) stringResource(R.string.modes_value_none) else pluralStringResource(R.plurals.modes_value_count, count, count)
+                HubRow(R.drawable.ic_edit_note, stringResource(R.string.modes_title), value) { nav.push(Screen.Modes) }
+            }
             item {
                 HubRow(R.drawable.ic_checklist, stringResource(R.string.settings_group_dictionary), dictionaryValue(prefs), divider = false) {
                     nav.push(Screen.Dictionary)

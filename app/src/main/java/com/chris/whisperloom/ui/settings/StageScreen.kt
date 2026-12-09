@@ -97,7 +97,7 @@ private fun UseCard(prefs: PrefsState, stage: RefineMode, way: RefineWay) {
         titleIconTint = if (dictation) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
     ) {
         Text(stringResource(levelSubtitle(stage, way)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (prefs.refineModeFor(way) == stage) {
+        if (prefs.activeStageFor(way) == stage) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatusIcon(Tone.SUCCESS)
                 Text(stringResource(if (dictation) R.string.stage_active_dictation else R.string.stage_active_share), style = MaterialTheme.typography.bodyLarge)

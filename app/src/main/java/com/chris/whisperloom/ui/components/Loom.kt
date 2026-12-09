@@ -184,7 +184,9 @@ fun PrimaryButton(
             LoomIcon(trailingIcon, null, Modifier.size(24.dp))
         }
     }
-    val m = (if (fillWidth) modifier.fillMaxWidth() else modifier).height(height)
+    // Mindesthoehe statt fester Hoehe: bei 200 % Schrift bricht das Label um, statt abgeschnitten
+    // zu werden (Spec §5.6, WCAG 1.4.4; WA-FIXES R1).
+    val m = (if (fillWidth) modifier.fillMaxWidth() else modifier).heightIn(min = height)
     if (tonal) {
         FilledTonalButton(onClick, m, enabled && !working, CircleShape, colors ?: ButtonDefaults.filledTonalButtonColors(), content = content)
     } else {

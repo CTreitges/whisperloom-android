@@ -28,6 +28,7 @@ import android.widget.Toast
 import androidx.annotation.VisibleForTesting
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
+import com.chris.whisperloom.history.CustomVersion
 import com.chris.whisperloom.history.History
 import com.chris.whisperloom.history.HistoryEntry
 import com.chris.whisperloom.history.HistorySource
@@ -283,9 +284,16 @@ class HistoryPanel(
 
     // --- Eintrag (Muster des Neu-verarbeiten-Fensters) ------------------------
 
-    /** Offener Eintrag: gezeigte Fassung ([shown], null = Ursprungstext), laufende Rechnung ([busy]). */
+    /**
+     * Offener Eintrag: gezeigte Fassung ([shown], null = Ursprungstext, [showRecorded] = Fassung des damaligen eigenen
+     * Modus), laufende Rechnung ([busy]).
+     */
     @VisibleForTesting internal inner class Detail(var entry: HistoryEntry) {
         var shown: Processing? = HistoryText.initial(entry)
+
+        /** Diktat mit eigenem Modus: seine Fassung liegt in `custom`, nicht in `versions` (#78, M5). */
+        val recorded: CustomVersion? get() = recordedText(entry)
+        var showRecorded = shown == null && recorded != null
         var busy: Processing? = null
         var error: String? = null
         var stagesOpen = false
@@ -296,15 +304,19 @@ class HistoryPanel(
         val stages = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
 
         /** Sichtbarer Text: die gezeigte Fassung, sonst der Rohtext. */
-        val visibleText: String get() = shown?.let { entry.versions[it]?.text } ?: entry.raw
+        val visibleText: String get() =
+            recorded?.takeIf { showRecorded }?.version?.text ?: shown?.let { entry.versions[it]?.text } ?: entry.raw
 
         fun render() {
             chips.removeAllViews()
-            chips.addView(chip(ctx.getString(R.string.btn_hist_original), selected = shown == null) { select(null) })
+            chips.addView(chip(ctx.getString(R.string.btn_hist_original), selected = shown == null && !showRecorded) { select(null) })
             val stage = busy ?: shown
+            val mode = recorded
             if (stage != null) {
                 val label = if (busy != null) ctx.getString(R.string.btn_hist_busy) else label(stage)
                 chips.addView(chip(label, selected = shown != null && busy == null) { select(shown ?: HistoryText.initial(entry)) })
+            } else if (mode != null) {
+                chips.addView(chip(mode.name, selected = showRecorded) { selectRecorded() })
             }
             text.text = visibleText
             note.text = error.orEmpty()
@@ -315,6 +327,14 @@ class HistoryPanel(
         fun select(p: Processing?) {
             if (busy != null) return
             shown = p?.takeIf { it in entry.versions }
+            showRecorded = false
+            render()
+        }
+
+        fun selectRecorded() {
+            if (busy != null || recorded == null) return
+            shown = null
+            showRecorded = true
             render()
         }
     }
@@ -380,7 +400,10 @@ class HistoryPanel(
                 val (fresh, error) = outcome
                 if (fresh != null) {
                     d.entry = fresh
-                    if (error == null) d.shown = p.takeIf { it in fresh.versions }
+                    if (error == null) {
+                        d.shown = p.takeIf { it in fresh.versions }
+                        d.showRecorded = false
+                    }
                     // Liste zeigt beim Zurueck die neue Fassung
                     entries = entries?.map { if (it.id == fresh.id) fresh else it }
                 }
@@ -470,8 +493,14 @@ class HistoryPanel(
         private const val HEIGHT_FRACTION = 0.6f
         private const val TOUCH_DP = 48
 
-        /** Text einer Zeile: die damalige Fassung, ohne sie (oder leer) der Rohtext. */
+        /** Text einer Zeile: die damalige Fassung (auch die eines eigenen Modus), ohne sie (oder leer) der Rohtext. */
         fun preview(entry: HistoryEntry): String =
-            entry.versions[entry.processing]?.text?.takeIf { it.isNotBlank() } ?: entry.raw
+            recordedText(entry)?.version?.text
+                ?: entry.versions[entry.processing]?.text?.takeIf { it.isNotBlank() }
+                ?: entry.raw
+
+        /** Fassung des damaligen eigenen Modus, wenn sie Text hat; null = eingebaute Verarbeitung oder leer. */
+        internal fun recordedText(entry: HistoryEntry): CustomVersion? =
+            entry.recordedCustom()?.takeIf { it.version.text.isNotBlank() }
     }
 }

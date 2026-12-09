@@ -77,13 +77,14 @@ private val PRO_WIDGETS_PAGES = listOf(
 private fun pagesOf(kind: TutorialKind) = when (kind) {
     TutorialKind.BASICS -> BASICS_PAGES
     TutorialKind.PRO_WIDGETS -> PRO_WIDGETS_PAGES
+    TutorialKind.FEATURES -> featureTourPages()
 }
 
 /** Seitenzahl eines Heftes (Sprungziele wie [bubbleFirstPage] rechnen damit). */
 internal fun tutorialPageCount(kind: TutorialKind): Int = pagesOf(kind).size
 
 /**
- * T — Tutorial: Seiten im HorizontalPager (Einsteiger 4 + 5 Knopf-Kapitel, Pro Widgets 6), [kind] waehlt das Heft. Laeuft einmal automatisch nach der Einrichtung
+ * T — Tutorial: Seiten im HorizontalPager (Einsteiger 4 + 5 Knopf-Kapitel, Pro Widgets 6, Neue Funktionen 4), [kind] waehlt das Heft. Laeuft einmal automatisch nach der Einrichtung
  * (W9) bzw. beim ersten Start eines bereits eingerichteten Bestandsnutzers; spaeter aus Home
  * ("Mehr" -> Seite 3) und Hilfe ("Tutorial erneut ansehen"). "Ueberspringen" und "Los geht's"
  * setzen das Gesehen-Flag DES HEFTES ([TutorialKind.markSeen]) und rufen [onFinish];

@@ -36,6 +36,8 @@ fun ApiKeyField(
     modifier: Modifier = Modifier,
     optional: Boolean = false,
     label: String? = null,
+    // Pflichtfeld leer abgeschickt oder verlassen (WA-FIXES R6): Anweisung statt Hinweistext, Feld rot.
+    error: String? = null,
 ) {
     val ctx = LocalContext.current
     var visible by rememberSaveable { mutableStateOf(false) }
@@ -54,7 +56,10 @@ fun ApiKeyField(
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        supportingText = { Text(stringResource(if (pasted) R.string.rec_key_pasted else R.string.rec_key_local)) },
+        isError = error != null,
+        supportingText = {
+            Text(error ?: stringResource(if (pasted) R.string.rec_key_pasted else R.string.rec_key_local))
+        },
         trailingIcon = {
             Row {
                 IconButton(onClick = { visible = !visible }) {

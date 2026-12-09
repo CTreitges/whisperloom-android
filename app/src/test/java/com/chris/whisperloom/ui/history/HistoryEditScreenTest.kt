@@ -27,6 +27,7 @@ import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.RouteRequest
 import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
+import com.chris.whisperloom.R
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,6 +79,22 @@ class HistoryEditScreenTest {
         assertEquals("Komme morgen erst um zehn.", version.text)
         assertTrue(version.edited)
         assertEquals("Modell bleibt als Anzeige", "Claude Sonnet 5.5", version.model)
+    }
+
+    @Test fun leererTextNenntAmFeldWarumSpeichernGesperrtIst() {
+        // WA-FIXES Runde 3: ein gesperrter Knopf nennt seinen Grund — hier am Textfeld.
+        val entry = ui.record()
+        bearbeiten(entry.id, Processing.SUMMARIZE)
+        ui.waitFor("Fassung: Zusammenfassen")
+        feld().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        compose.onNodeWithText(ui.ctx.getString(R.string.fix_err_text_empty)).assertDoesNotExist()
+
+        feld().performTextReplacement("")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Speichern").assertIsNotEnabled()
+        feld().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        compose.onNodeWithText(ui.ctx.getString(R.string.fix_err_text_empty)).assertExists()
     }
 
     @Test fun ursprungBearbeitenErzeugtDieFassungBearbeitetUndDerRohtextBleibt() {

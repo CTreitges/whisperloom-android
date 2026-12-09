@@ -1,6 +1,7 @@
 package com.chris.whisperloom.ui.settings
 
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
+import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.agent.VoiceTaskWidget
 import com.chris.whisperloom.sync.ImportPreview
 import com.chris.whisperloom.sync.SettingsSync
@@ -108,13 +110,14 @@ fun SettingsSyncSheet(snack: SnackController, onDismiss: () -> Unit) {
  */
 @Composable
 fun ImportDialog(preview: ImportPreview, onApply: () -> Unit, onDismiss: () -> Unit) {
+    val res = LocalResources.current
     val lines = buildList {
         if (!preview.canApply) {
             addAll(preview.errors)
         } else {
             if (preview.changes.isEmpty()) add(stringResource(R.string.sync_no_changes))
             else add(pluralStringResource(R.plurals.sync_changes, preview.changes.size, preview.changes.size))
-            preview.changes.take(MAX_LINES).forEach { add("• $it") }
+            preview.changes.take(MAX_LINES).forEach { add("• ${syncChangeLabel(res, it)}") }
             val more = preview.changes.size - MAX_LINES
             if (more > 0) add(pluralStringResource(R.plurals.sync_more, more, more))
             addAll(preview.warnings)
@@ -141,6 +144,34 @@ fun ImportDialog(preview: ImportPreview, onApply: () -> Unit, onDismiss: () -> U
         },
     )
 }
+
+/**
+ * Sichtbarer Name eines geaenderten Pfads in der Vorschau (Vertrag "sichtbar ueberall: Modus"): `refine.stage` heisst
+ * „Modus beim Diktat“. Die Pfade in der Datei bleiben, wie sie sind; Pfade ohne eigenen Namen zeigt die Vorschau roh.
+ */
+internal fun syncChangeLabel(res: Resources, path: String): String {
+    MODEL_STAGE_LABELS.entries.firstOrNull { path == "llm.stageModels.${it.key.key}" }?.let { (_, label) ->
+        return res.getString(R.string.text_models_pick_title, res.getString(label))
+    }
+    val id = when (path) {
+        "refine.stage" -> R.string.fix_sync_label_refine_stage
+        "share.stage" -> R.string.fix_sync_label_share_stage
+        "refine.promptEnabled" -> R.string.prompt_enable
+        "refine.customModes" -> R.string.fix_sync_label_custom_modes
+        "refine.customActive" -> R.string.fix_sync_label_custom_active
+        "refine.slots" -> R.string.fix_sync_label_slots
+        else -> return path
+    }
+    return res.getString(id)
+}
+
+/** Namen der Modi mit eigenem Modell (`llm.stageModels.<key>`), wie auf ihren Seiten. */
+private val MODEL_STAGE_LABELS = mapOf(
+    RefineMode.POLISH to R.string.level_smooth,
+    RefineMode.BEAUTIFY to R.string.level_beautify,
+    RefineMode.SUMMARIZE to R.string.level_summarize,
+    RefineMode.PROMPT to R.string.level_prompt,
+)
 
 /** Liest hoechstens [SettingsSync.MAX_FILE_BYTES]; null = nicht lesbar oder zu gross. */
 private fun readText(ctx: Context, uri: Uri): String? = try {

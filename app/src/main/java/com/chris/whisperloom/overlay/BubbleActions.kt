@@ -24,7 +24,8 @@ sealed interface BubbleAction {
  * gilt ein neuer Modus fuer genau dieses Diktat und alle folgenden.
  */
 object BubbleActions {
-    fun of(state: BubbleState, modes: List<RefineMode>, current: RefineMode): List<BubbleAction> {
+    /** @param current die geltende Stufe; null, solange ein eigener Modus laeuft (dann ist keine Stufe aktiv). */
+    fun of(state: BubbleState, modes: List<RefineMode>, current: RefineMode?): List<BubbleAction> {
         val modeActions = if (state == BubbleState.SENDING) emptyList() else modes.map { BubbleAction.SetMode(it, it == current) }
         return modeActions + when (state) {
             BubbleState.IDLE -> listOf(BubbleAction.Hide, BubbleAction.History)

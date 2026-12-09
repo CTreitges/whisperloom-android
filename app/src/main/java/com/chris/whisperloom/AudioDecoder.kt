@@ -13,7 +13,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** Geworfen, wenn eine geteilte Datei kein abspielbares Audio enthaelt. */
-class UnsupportedAudioException(message: String) : RuntimeException(message)
+class UnsupportedAudioException(message: String, val unreadable: Boolean = false) : RuntimeException(message)
 
 /**
  * Ergebnis des Entpackens: die PCM-Datei plus ein grobes Lautstaerke-Profil, an dem
@@ -65,15 +65,15 @@ object AudioDecoder {
             try {
                 extractor.setDataSource(context, uri, null)
             } catch (e: IOException) {
-                throw UnsupportedAudioException("Datei konnte nicht gelesen werden: ${e.message}")
+                throw UnsupportedAudioException("Datei konnte nicht gelesen werden: ${e.message}", unreadable = true)
             }
 
             val track = audioTrack(extractor)
-                ?: throw UnsupportedAudioException("Keine Audiospur in der Datei gefunden")
+                ?: throw UnsupportedAudioException("Keine Audiospur in der Datei gefunden", unreadable = true)
             extractor.selectTrack(track)
             val inputFormat = extractor.getTrackFormat(track)
             val mime = inputFormat.getString(MediaFormat.KEY_MIME)
-                ?: throw UnsupportedAudioException("Unbekanntes Audioformat")
+                ?: throw UnsupportedAudioException("Unbekanntes Audioformat", unreadable = true)
             val totalUs = if (inputFormat.containsKey(MediaFormat.KEY_DURATION)) {
                 inputFormat.getLong(MediaFormat.KEY_DURATION)
             } else {
@@ -83,7 +83,7 @@ object AudioDecoder {
             val codec = try {
                 MediaCodec.createDecoderByType(mime)
             } catch (e: IOException) {
-                throw UnsupportedAudioException("Kein Decoder fuer $mime")
+                throw UnsupportedAudioException("Kein Decoder fuer $mime", unreadable = true)
             }
 
             return try {
@@ -91,9 +91,9 @@ object AudioDecoder {
                 codec.start()
                 drain(codec, extractor, inputFormat, target, totalUs, onProgress, isCancelled)
             } catch (e: IllegalStateException) {
-                throw UnsupportedAudioException("Decoder-Fehler bei $mime: ${e.message}")
+                throw UnsupportedAudioException("Decoder-Fehler bei $mime: ${e.message}", unreadable = true)
             } catch (e: MediaCodec.CodecException) {
-                throw UnsupportedAudioException("Decoder-Fehler bei $mime: ${e.message}")
+                throw UnsupportedAudioException("Decoder-Fehler bei $mime: ${e.message}", unreadable = true)
             } finally {
                 runCatching { codec.stop() }
                 codec.release()

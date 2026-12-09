@@ -167,6 +167,23 @@ class ShareControllerTest {
         assertEquals(2, c.state.results.size)
     }
 
+    /** WA-FIXES R5: unlesbare Datei — Klartext ohne Ausnahme-Text, kein Erneut (ein zweiter Versuch aendert nichts). */
+    @Test fun unlesbareDateiZeigtKlartextUndKeinErneut() {
+        val c = controller(listOf(uriA, uriB), ShareTranscriber { _, uri, _, _ ->
+            if (uri == uriA) {
+                throw UnsupportedAudioException("Datei konnte nicht gelesen werden: Failed to instantiate extractor.", unreadable = true)
+            }
+            throw UnsupportedAudioException("Kaputt b.ogg")
+        })
+        c.start()
+        assertEquals(SharePhase.ALL_FAILED, c.state.phase)
+        assertEquals("Diese Datei lässt sich nicht lesen. Teile sie noch einmal aus der App.", c.state.failure)
+        assertFalse(c.state.files[0].retryable)
+        // Andere Fehler bleiben wiederholbar und behalten ihren Grund.
+        assertEquals("Kaputt b.ogg", c.state.files[1].error)
+        assertTrue(c.state.files[1].retryable)
+    }
+
     @Test fun fehlerOhneMeldungBekommtErsatztext() {
         val c = controller(listOf(uriA), ShareTranscriber { _, _, _, _ -> throw IllegalStateException() })
         c.start()

@@ -35,6 +35,8 @@ import com.chris.whisperloom.ui.components.LoomPickerField
 import com.chris.whisperloom.ui.components.modelLabel
 import com.chris.whisperloom.ui.components.providerLabel
 import com.chris.whisperloom.ui.components.providerShortName
+import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.state.LocalAppEnv
 
 /**
@@ -53,6 +55,20 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
     var showKeySheet by rememberSaveable { mutableStateOf(false) }
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    // Pflichtfelder (WA-FIXES R6): rot nach dem Verlassen oder beim Tipp auf „Zugang pruefen“.
+    // Eigener Server: Adresse und Modell (kein Default, speaches/LocalAI lehnen ein leeres model ab);
+    // Katalog-Anbieter: der Key.
+    val urlField = rememberRequiredField()
+    val keyField = rememberRequiredField()
+    val modelField = rememberRequiredField()
+    val urlMissing = provider.isCustom && prefs.apiBaseUrl.isBlank()
+    val keyMissing = provider.needsKey && !provider.isCustom && prefs.apiKey.isBlank()
+    val modelMissing = provider.isCustom && prefs.apiModel.isBlank()
+    val urlError = urlField.error(urlMissing)
+    val modelError = modelField.error(modelMissing)
+    val modelSupport: @Composable () -> Unit = {
+        Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.model_custom_info))
+    }
     val pro = prefs.serverModelsEnabled
     val server = rememberServerModels(access, ModelKind.STT)
     AutoLoadModels(
@@ -85,40 +101,54 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             OutlinedTextField(
                 value = prefs.apiBaseUrl,
                 onValueChange = { prefs.apiBaseUrl = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(urlField.modifier),
                 label = { Text(stringResource(R.string.rec_base_url)) },
                 placeholder = { Text("https://server:8000/v1") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                isError = problem?.severity == ServerUrlCheck.Severity.ERROR,
+                isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                 supportingText = {
-                    Text(if (problem != null) urlProblemText(problem) else stringResource(R.string.rec_base_url_hint))
+                    Text(
+                        when {
+                            problem != null -> urlProblemText(problem)
+                            urlError -> stringResource(R.string.fix_err_url_invalid)
+                            else -> stringResource(R.string.rec_base_url_hint)
+                        },
+                    )
                 },
             )
         }
 
-        ApiKeyField(value = prefs.apiKey, onValueChange = { prefs.apiKey = it }, optional = provider.isCustom)
+        ApiKeyField(
+            value = prefs.apiKey,
+            onValueChange = { prefs.apiKey = it },
+            modifier = keyField.modifier,
+            optional = provider.isCustom,
+            error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
+        )
 
         if (pro) {
             LoomPickerField(
                 label = stringResource(R.string.rec_model),
                 value = modelLabel(access),
                 onClick = { showPicker = true },
-                isError = provider.isCustom && prefs.apiModel.isBlank(),
-                supportingText = if (provider.isCustom) ({ Text(stringResource(R.string.model_custom_info)) }) else null,
+                isError = provider.isCustom && modelError,
+                supportingText = if (provider.isCustom) modelSupport else null,
             )
-            LoadModelsButton(server, enabled = access.baseUrl.isNotBlank(), snack = snack) { prefs.sttAccess() }
+            // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
+            LoadModelsButton(server, validate = { submitRequired(urlField to urlMissing) }, snack = snack) { prefs.sttAccess() }
         } else if (provider.isCustom) {
             OutlinedTextField(
                 value = prefs.apiModel,
                 onValueChange = { prefs.apiModel = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(modelField.modifier),
                 label = { Text(stringResource(R.string.rec_model)) },
                 placeholder = { Text("whisper-1") },
                 singleLine = true,
                 // Kein Default beim eigenen Server: speaches/LocalAI lehnen ein leeres model mit 422 ab.
-                isError = prefs.apiModel.isBlank(),
-                supportingText = { Text(stringResource(R.string.model_custom_info)) },
+                // Rot erst nach dem Verlassen (WA-FIXES R6).
+                isError = modelError,
+                supportingText = modelSupport,
             )
         } else {
             LoomDropdown(
@@ -138,7 +168,10 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             Text(stringResource(R.string.rec_key_where))
         }
 
-        TestAccessRow(label = stringResource(R.string.rec_test)) {
+        TestAccessRow(
+            label = stringResource(R.string.rec_test),
+            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+        ) {
             AccessTest.stt(prefs.sttAccess(), Vocabulary.prompt(Vocabulary.entries(prefs.apiPrompt)).text, prefs.language)
         }
 
@@ -156,7 +189,10 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 showPicker = false
                 showCustomModel = true
             },
-            onDismiss = { showPicker = false },
+            onDismiss = {
+                showPicker = false
+                modelField.leave()
+            },
             checkListed = provider.id != ProviderCatalog.ELEVENLABS_ID,
         )
     }
@@ -183,8 +219,8 @@ fun PrivacyLine(text: String) {
 /** Klartext zu ServerUrlCheck-Problemen (Spec §6.1 err_url_*). */
 @Composable
 fun urlProblemText(problem: ServerUrlCheck.Problem): String = when (problem.message) {
-    ServerUrlCheck.MSG_INVALID, ServerUrlCheck.MSG_NO_HOST -> stringResource(R.string.err_url_invalid)
-    ServerUrlCheck.MSG_SCHEME -> stringResource(R.string.err_url_scheme)
+    // Als Anweisung, was einzutragen ist (WA-FIXES R6), statt „Ungültige URL“.
+    ServerUrlCheck.MSG_INVALID, ServerUrlCheck.MSG_NO_HOST, ServerUrlCheck.MSG_SCHEME -> stringResource(R.string.fix_err_url_invalid)
     ServerUrlCheck.MSG_HTTPS_REQUIRED -> stringResource(R.string.err_url_https_required)
     ServerUrlCheck.MSG_PUBLIC_HTTP -> stringResource(R.string.err_url_cleartext_public)
     ServerUrlCheck.MSG_V1 -> stringResource(R.string.err_url_v1)

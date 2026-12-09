@@ -291,10 +291,42 @@ class ShareScreenTest {
             onRetryAll = { retried = true },
         )
         compose.onNodeWithText("Transkription fehlgeschlagen").assertIsDisplayed()
-        compose.onNodeWithText("Fehlgeschlagen: Kaputt").assertIsDisplayed()
+        // Der Grund ohne zweites „Fehlgeschlagen:“ (WA-FIXES R5).
+        compose.onNodeWithText("Kaputt").assertIsDisplayed()
         compose.onNodeWithText("Kopieren").assertDoesNotExist()
         compose.onNodeWithText("Erneut").performClick()
         assertTrue(retried)
+    }
+
+    /** WA-FIXES R5: unlesbare Datei — Klartext, Hauptaktion „Schließen“, kein „Erneut“. */
+    @Test fun unlesbareDateiHatSchliessenStattErneut() {
+        var closed = false
+        val text = "Diese Datei lässt sich nicht lesen. Teile sie noch einmal aus der App."
+        show(
+            ShareUiState(phase = SharePhase.ALL_FAILED, files = listOf(ShareFile("a.ogg", error = text, retryable = false)), failure = text),
+            onClose = { closed = true },
+        )
+        compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithText("Erneut").assertDoesNotExist()
+        compose.onNodeWithText("Schließen").performClick()
+        assertTrue(closed)
+    }
+
+    /** WA-FIXES R5: bei mehreren Dateien bekommt die unlesbare keine Erneut-Taste, die andere schon. */
+    @Test fun unlesbareEinzeldateiOhneErneut() {
+        val text = "Diese Datei lässt sich nicht lesen. Teile sie noch einmal aus der App."
+        show(
+            ShareUiState(
+                phase = SharePhase.DONE,
+                files = listOf(
+                    ShareFile("a.ogg", result = transcript("a.ogg", listOf("Hallo."))),
+                    ShareFile("b.ogg", error = text, retryable = false),
+                ),
+            ),
+        )
+        compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithText("Fehlgeschlagen: $text").assertDoesNotExist()
+        compose.onNodeWithText("Erneut").assertDoesNotExist()
     }
 
     @Test fun nichtsErkanntWirdAngezeigt() {

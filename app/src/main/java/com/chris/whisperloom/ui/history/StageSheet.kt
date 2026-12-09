@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.RefineWay
@@ -30,7 +31,16 @@ import com.chris.whisperloom.ui.settings.levelSubtitle
  * Diktat-Einstellungen; die eingestellte Stufe bleibt.
  */
 @Composable
-fun StageSheet(entry: HistoryEntry, loading: List<Processing>, prompt: Boolean, onDismiss: () -> Unit, onPick: (Processing) -> Unit) {
+fun StageSheet(
+    entry: HistoryEntry,
+    loading: List<Processing>,
+    prompt: Boolean,
+    onDismiss: () -> Unit,
+    customModes: List<CustomMode> = emptyList(),
+    customLoading: List<String> = emptyList(),
+    onPickCustom: (CustomMode) -> Unit = {},
+    onPick: (Processing) -> Unit,
+) {
     LoomSheet(title = stringResource(R.string.history_sheet_title), onDismiss = onDismiss) {
         Text(
             stringResource(R.string.history_sheet_hint),
@@ -46,6 +56,27 @@ fun StageSheet(entry: HistoryEntry, loading: List<Processing>, prompt: Boolean, 
             SectionHeader(stringResource(R.string.history_sheet_more), inset = 0.dp)
             stages.filter { it.stage != RefineMode.POLISH }.forEach { p ->
                 StageOption(levelLabel(p.stage!!), stringResource(levelSubtitle(p.stage, RefineWay.DICTATION)), entry, p, loading, onPick)
+            }
+            // Eigene Modi (WA-WHATSAPP), freigeschaltet wie "Prompt".
+            if (prompt && customModes.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.wa_history_custom_section), inset = 0.dp)
+                val existing = stringResource(R.string.history_sheet_existing)
+                customModes.forEach { mode ->
+                    val exists = entry.customVersion(mode.id) != null
+                    LoomRow(
+                        headline = mode.name,
+                        supporting = mode.instruction.lineSequence().firstOrNull().orEmpty(),
+                        supportingMaxLines = 2,
+                        onClick = { onPickCustom(mode) },
+                        enabled = mode.id !in customLoading,
+                        stateDescription = if (exists) existing else null,
+                        trailing = if (exists) {
+                            { LoomIcon(R.drawable.ic_check_circle, null, Modifier.padding(start = 8.dp).size(24.dp), MaterialTheme.colorScheme.primary) }
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
         }
     }

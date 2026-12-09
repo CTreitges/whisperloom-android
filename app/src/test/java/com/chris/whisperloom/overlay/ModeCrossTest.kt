@@ -14,8 +14,8 @@ import kotlin.math.hypot
 /** Modus-Kreuz am schwebenden Knopf (docs/design/bubble-textfeld.md §2/§3), ohne Android. Dichte 1: dp = px. */
 class ModeCrossTest {
 
-    private val four = RefineMode.settings(promptEnabled = false)
-    private val five = RefineMode.settings(promptEnabled = true)
+    private val four = ModeCross.modes(promptEnabled = false)
+    private val five = ModeCross.modes(promptEnabled = true)
 
     private fun layout(cx: Float, cy: Float, modes: List<RefineMode> = four, w: Int = 1000, h: Int = 2000, top: Int = 0) =
         ModeCross.layout(cx, cy, ModeCross.Area(0, top, w, h), modes, density = 1f)
@@ -76,6 +76,16 @@ class ModeCrossTest {
         assertEquals(6, l.targets.size)
         assertNear(500f, 888f, l.at(CrossTarget.Mode(RefineMode.BEAUTIFY)))
         assertNear(612f, 1000f, l.at(CrossTarget.Mode(RefineMode.PROMPT)))
+    }
+
+    /** Entscheidung Christof 09.12.2026: "Nach Anweisung" vorerst nicht im Kreuz, auch mit freigeschaltetem "Prompt". */
+    @Test fun nachAnweisungStehtNichtImKreuz() {
+        assertEquals(
+            listOf(RefineMode.OFF, RefineMode.POLISH, RefineMode.BEAUTIFY, RefineMode.SUMMARIZE),
+            four,
+        )
+        assertEquals(four + RefineMode.PROMPT, five)
+        assertTrue(RefineMode.INSTRUCT in RefineMode.settings(promptEnabled = true))
     }
 
     @Test fun inDerMitteKeineUeberlappung() {

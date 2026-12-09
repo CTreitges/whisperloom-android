@@ -3,13 +3,13 @@ package com.chris.whisperloom.ui.tutorial
 import com.chris.whisperloom.Prefs
 
 /**
- * Welches Tutorial gezeigt wird. Zwei eigenstaendige Hefte mit eigenem Gesehen-Flag:
+ * Welches Tutorial gezeigt wird. Eigenstaendige Hefte mit eigenem Gesehen-Flag:
  * `tutorialSeen` heisst weiterhin "Einsteiger-Tutorial gesehen" und darf seine Bedeutung
  * nicht aendern — sonst bekaeme jeder Bestandsnutzer beim Update das Einsteiger-Tutorial
  * erneut oder gar nicht mehr.
  */
 enum class TutorialKind(val key: String) {
-    /** Nach der Einrichtung: Knopf, Tastatur, Sprachnachrichten, Ergebnis. */
+    /** Nach der Einrichtung: Knopf, Tastatur, Sprachnachrichten, Ergebnis. Bleibt kurz (keine Pflicht-Tour). */
     BASICS("basics"),
 
     /**
@@ -17,17 +17,33 @@ enum class TutorialKind(val key: String) {
      * Schluessel "agent" und Flag `agentTutorialSeen` stammen aus 3.7.0 (Sprachauftrag) und
      * bleiben, damit alte Routen und das Gesehen-Flag weiter gelten.
      */
-    PRO_WIDGETS("agent");
+    PRO_WIDGETS("agent"),
+
+    /**
+     * Neue Funktionen (WA-TUTORIAL): eigene Modi und Plaetze, Tastatur Senden/Verlauf, Markieren-Menue,
+     * Sprachnachrichten neu verarbeiten. Nie automatisch: einmal als "Neu: Tour ansehen?" nach dem Update
+     * ([TutorialOffer]) und jederzeit aus der Hilfe.
+     */
+    FEATURES("features");
 
     fun seen(prefs: Prefs): Boolean = when (this) {
         BASICS -> prefs.tutorialSeen
         PRO_WIDGETS -> prefs.agentTutorialSeen
+        FEATURES -> prefs.tutorialEdition >= TutorialOffer.EDITION
     }
 
+    /**
+     * Gesehen merken. Das Einsteiger-Heft zaehlt auch als aktuelle Ausgabe: wer die Tour gerade zum ersten Mal
+     * gesehen hat, ist kein Bestandsnutzer und bekommt kein "Neu"-Angebot.
+     */
     fun markSeen(prefs: Prefs) {
         when (this) {
-            BASICS -> prefs.tutorialSeen = true
+            BASICS -> {
+                prefs.tutorialSeen = true
+                TutorialOffer.markHandled(prefs)
+            }
             PRO_WIDGETS -> prefs.agentTutorialSeen = true
+            FEATURES -> TutorialOffer.markHandled(prefs)
         }
     }
 

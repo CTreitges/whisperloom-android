@@ -485,7 +485,7 @@ class ModelPickerTest {
 
     /**
      * Hinweis sichtbar, darunter der Knopf [knopf]; ein Feld "Modell" gibt es seit 3.9.1 nicht mehr (Katalog),
-     * gewaehlt wird auf den Seiten der Stufen. Ohne Key: keine Anfrage.
+     * gewaehlt wird auf den Seiten der Modi. Ohne Key: keine Anfrage.
      */
     private fun ollamaCloudHinweisPasstZumKnopf(pro: Boolean, knopf: String) {
         prefs.serverModelsEnabled = pro
@@ -494,7 +494,7 @@ class ModelPickerTest {
         val hinweis = ctx.getString(R.string.text_ollama_cloud_note)
         compose.onNodeWithText(hinweis).assertExists()
         assertTrue(hinweis.contains("Knopf darunter"))
-        assertTrue(hinweis.contains("Seiten der Stufen"))
+        assertTrue(hinweis.contains("Seiten der Modi"))
         compose.onNodeWithTag("dropdown:Modell").assertDoesNotExist()
         compose.onNodeWithTag("picker:Modell").assertDoesNotExist()
         val oben = compose.onNodeWithText(hinweis).fetchSemanticsNode().boundsInRoot

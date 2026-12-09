@@ -73,11 +73,15 @@ object SettingsSync {
         } else if (settings.historyEnabled && settings.historySize < prefs.historySize) {
             warnings += "Der Verlauf wird auf ${settings.historySize} Einträge verkleinert, ältere werden gelöscht."
         }
+        // Vertrag Nachtrag V8: Die Datei darf die Freischaltung mitbringen, aber nie nur als Feldaenderung.
+        if (settings.promptEnabled && !prefs.promptLevelEnabled) {
+            warnings += "Dieser Import schaltet „Nach Anweisung“ frei."
+        }
         val droppedKeys = SyncAccessRules.droppedKeys(prefs, settings)
         if (droppedKeys.isNotEmpty()) {
             warnings += "Gespeicherte Keys werden gelöscht (${droppedKeys.joinToString(", ")}): Die Datei schickt sie an ein neues Ziel. Bei Bedarf neu eingeben."
         }
-        val written = settings.normalized(prefs.engine?.key)
+        val written = guardCustomModes(prefs, settings, warnings).normalized(prefs.engine?.key)
         return ImportPreview(emptyList(), warnings, changes(before, SyncTree.of(written)), written, droppedKeys)
     }
 
@@ -143,6 +147,49 @@ object SettingsSync {
         }
         check("model") { ModelCatalog.find(it) != null }
         check("localLlmModel") { TextModelCatalog.find(it) != null }
+    }
+
+    /**
+     * Vertrag Nachtrag V2 / Konzept §4: Eine Datei tauscht keine Anweisung still aus. Die Vorschau nennt neue und
+     * geaenderte eigene Modi mit Namen und erster Zeile der Anweisung, und der Import macht nie einen davon aktiv
+     * (Warnung, die bisherige Wahl bleibt). Nachtrag V3: Aendert die Datei die Anweisung des bisher aktiven Modus,
+     * bleibt er aktiv, mit Warnung. Nachtrag V6: Entfernt die Datei den aktiven Modus und bringt kein gueltiges
+     * `customActive` mit, gilt der Import, kein eigener Modus ist aktiv, und eine Warnung nennt den entfernten Modus.
+     * (Ein `customActive` der Datei auf eine fehlende id lehnt schon [SyncSettings.validate] ab.)
+     */
+    private fun guardCustomModes(prefs: Prefs, settings: SyncSettings, warnings: MutableList<String>): SyncSettings {
+        val before = prefs.customModes.associateBy { it.id }
+        val touched = settings.customModes.filter { m ->
+            val old = before[m.id]
+            old == null || old.name != m.name || old.instruction != m.instruction || old.model != m.model
+        }
+        touched.forEach { m ->
+            val kind = if (m.id in before) "Geänderter" else "Neuer"
+            warnings += "$kind eigener Modus „${m.name}“: ${m.instruction.lineSequence().first()}"
+        }
+        val touchedIds = touched.map { it.id }.toSet()
+        // Die bisherige Wahl: nur ein Modus, den es vor dem Import schon gab.
+        val previous = prefs.customActiveId.takeIf { it in before }.orEmpty()
+        val previousRemoved = previous.isNotEmpty() && settings.customModes.none { it.id == previous }
+        var active = settings.customActive
+        if (active in touchedIds && active != previous) {
+            val name = settings.customModes.first { it.id == active }.name
+            val keeps = if (previousRemoved) "" else " Die bisherige Wahl bleibt."
+            warnings += "Der Modus „$name“ ist neu oder geändert und wird nicht aktiviert.$keeps"
+            active = previous.takeIf { !previousRemoved }.orEmpty()
+        }
+        // Nachtrag V6: Ohne customActive in der Datei gilt die Wahl des Geraets weiter — zeigt sie auf keinen Modus
+        // der Datei mehr, ist keiner aktiv (nie eine verwaiste id speichern).
+        if (settings.customModes.none { it.id == active }) active = ""
+        if (previousRemoved && active.isEmpty()) {
+            warnings += "Der aktive Modus „${before.getValue(previous).name}“ wurde durch den Import entfernt. Es ist kein eigener Modus aktiv."
+        }
+        // Nachtrag V3: Der bisher aktive Modus bleibt aktiv, auch wenn die Datei ihn aendert, aber nicht still.
+        val kept = settings.customModes.firstOrNull { it.id == active && it.id == previous }
+        if (kept != null && kept.instruction != before.getValue(kept.id).instruction) {
+            warnings += "Anweisung des aktiven Modus „${kept.name}“ wurde durch den Import geändert."
+        }
+        return if (active == settings.customActive) settings else settings.copy(customActive = active)
     }
 
     private fun changes(before: JSONObject, after: JSONObject): List<String> {

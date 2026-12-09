@@ -11,8 +11,12 @@ import androidx.compose.runtime.setValue
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
+import com.chris.whisperloom.RefineMode
+import com.chris.whisperloom.Refinement
 import com.chris.whisperloom.SharedAudioTranscriber
+import com.chris.whisperloom.SharedRefine
 import com.chris.whisperloom.SharedTranscript
+import com.chris.whisperloom.UnsupportedAudioException
 import com.chris.whisperloom.api.ApiNotConfiguredException
 import com.chris.whisperloom.llm.LocalTextEngine
 import com.chris.whisperloom.whisper.OfflineNotAvailableException
@@ -31,6 +35,11 @@ fun interface ShareTranscriber {
     ): SharedTranscript
 }
 
+/** Textverbesserung beim "Neu verarbeiten" — im Betrieb [SharedRefine.run], im Test austauschbar. */
+fun interface ShareRefiner {
+    fun refine(context: Context, prefs: Prefs, t: SharedTranscript, refinement: Refinement, isCancelled: () -> Boolean): SharedRefine.Result
+}
+
 /**
  * Ablauf der Share-Ansicht ohne Compose: Dateien nacheinander auf einem Hintergrund-Thread
  * erkennen, Teilergebnisse sofort in [state] spiegeln, Einzel-Retry, "Alles erneut", Abbruch.
@@ -46,6 +55,11 @@ class ShareController(
     private val nameOf: (Context, Uri) -> String = SharedAudioTranscriber::displayName,
     private val executor: Executor = Executors.newSingleThreadExecutor { r -> Thread(r, "loom-share-io") },
     post: ((() -> Unit) -> Unit)? = null,
+    private val refiner: ShareRefiner = ShareRefiner { ctx, prefs, t, refinement, isCancelled ->
+        // Aus dem Rohtext je Stueck; aeltere Ergebnisse ohne Stuecke nehmen die wortgetreuen Absaetze.
+        val parts = t.parts.ifEmpty { t.paragraphsVerbatim }
+        SharedRefine.run(ctx, prefs, parts, t.language, isCancelled, refinement = refinement, networkProven = false)
+    },
 ) {
     private val app: Context = context.applicationContext
     private val prefs = Prefs(app)
@@ -92,7 +106,55 @@ class ShareController(
 
     /** Angezeigter Stand als Text; Ueberschriften nur bei mehreren Dateien. */
     fun plainText(emptyText: String = ""): String =
-        ShareText.plain(state.results, state.hideFillers, withHeadings = uris.size > 1, emptyText = emptyText)
+        ShareText.plain(state.results, state.hideFillers, withHeadings = uris.size > 1, emptyText = emptyText, original = state.showOriginal)
+
+    /** Chip "Ursprungstext" bzw. die KI-Fassung zeigen; nichts wird neu gerechnet. */
+    fun setShowOriginal(on: Boolean) {
+        state = state.copy(showOriginal = on)
+    }
+
+    /**
+     * "Neu verarbeiten" (WA-WHATSAPP): jede erkannte Datei aus ihrem Rohtext mit [refinement] neu rechnen —
+     * eingebauter Modus oder eigener ([Refinement.custom]); die Erkennung bleibt und ist ueber
+     * [setShowOriginal] jederzeit sichtbar. Bleibt eine Datei ohne KI, behaelt sie ihren bisherigen Text,
+     * der Grund steht in [ShareUiState.reprocessFailed]. Nur im Zustand FERTIG und nicht doppelt.
+     */
+    fun reprocess(refinement: Refinement) {
+        if (state.phase != SharePhase.DONE || state.reprocessing || refinement.mode == RefineMode.OFF) return
+        cancelled = false
+        val run = ++runId
+        state = state.copy(reprocessing = true, reprocessFailed = null)
+        val snapshot = state.files
+        executor.execute {
+            var failed: String? = null
+            for ((index, file) in snapshot.withIndex()) {
+                val t = file.result ?: continue
+                if (cancelled) return@execute
+                val r = try {
+                    refiner.refine(app, prefs, t, refinement, { cancelled })
+                } catch (e: Exception) {
+                    if (cancelled) return@execute
+                    // Nie Text loggen — nur die Art des Fehlers.
+                    Log.w(TAG, "Neu verarbeiten fehlgeschlagen (${e.javaClass.simpleName})")
+                    SharedRefine.Result(refinement.mode, null, e.message ?: e.javaClass.simpleName)
+                }
+                if (r.paragraphs == null) {
+                    failed = failed ?: r.skipped ?: app.getString(R.string.err_unknown, "")
+                    continue
+                }
+                val updated = t.copy(
+                    paragraphsRefined = r.paragraphs,
+                    refineMode = r.mode,
+                    refineSkipped = null,
+                    refineLocalFallback = r.localFallback,
+                    refineCustomName = refinement.custom?.name,
+                )
+                deliver(run) { it.withFile(index) { f -> f.copy(result = updated) } }
+            }
+            val reason = failed
+            deliver(run) { it.copy(reprocessing = false, reprocessFailed = reason, showOriginal = if (reason == null) false else it.showOriginal) }
+        }
+    }
 
     /** Laufende Arbeit abbrechen (Schliessen); Offline-Erkennung und lokale Textverbesserung werden sofort unterbrochen. */
     fun cancel() {
@@ -119,7 +181,7 @@ class ShareController(
         val run = ++runId
         state = state.copy(
             phase = SharePhase.LOADING,
-            files = state.files.mapIndexed { i, f -> if (i in indices) f.copy(result = null, error = null) else f },
+            files = state.files.mapIndexed { i, f -> if (i in indices) f.copy(result = null, error = null, retryable = true) else f },
             progress = ShareProgress(indices.first(), uris.size, 0, 1, app.getString(R.string.share_starting)),
             failure = null,
         )
@@ -152,8 +214,14 @@ class ShareController(
                 } catch (e: Exception) {
                     if (cancelled) return@execute
                     Log.e(TAG, "Geteiltes Audio fehlgeschlagen", e)
-                    val message = e.message ?: app.getString(R.string.err_unknown, e.javaClass.simpleName)
-                    deliver(run) { it.withFile(index) { f -> f.copy(result = null, error = message) } }
+                    // Unlesbare Datei: Klartext mit dem naechsten Schritt, die Ausnahme steht nur im Log (WA-FIXES R5).
+                    val unreadable = e is UnsupportedAudioException && e.unreadable
+                    val message = if (unreadable) {
+                        app.getString(R.string.fix_share_unreadable)
+                    } else {
+                        e.message ?: app.getString(R.string.err_unknown, e.javaClass.simpleName)
+                    }
+                    deliver(run) { it.withFile(index) { f -> f.copy(result = null, error = message, retryable = !unreadable) } }
                 }
             }
             deliver(run) { s ->

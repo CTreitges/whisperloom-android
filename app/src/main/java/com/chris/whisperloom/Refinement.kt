@@ -51,13 +51,23 @@ enum class SummarizeForm(val key: String) {
 /**
  * Was ein Auftrag wirklich an das Sprachmodell gibt: die Prompt-Variante ([mode]), ob die KI ueber
  * Fuellwoerter entscheidet ([smartFillers], nur Glaetten · Ohne Fuellwoerter) und ob Absaetze
- * erwuenscht sind ([paragraphs]; bei Zusammenfassen die Form).
+ * erwuenscht sind ([paragraphs]; bei Zusammenfassen die Form). [custom] = eigener Modus: seine Anweisung statt
+ * der Vorlage, sein Modell statt dem der Stufe; [mode] ist dann [RefineMode.INSTRUCT].
+ * [prompt] = fertiger System-Prompt und Nutzertext (Markieren-Menue, [com.chris.whisperloom.select.RewritePrompt]):
+ * geht statt jeder Vorlage an das Modell; [mode] ist dann [RefineMode.INSTRUCT] (Modell und Nacharbeit).
  */
 data class Refinement(
     val mode: RefineMode,
     val smartFillers: Boolean = false,
     val paragraphs: Boolean = true,
+    val custom: CustomMode? = null,
+    val prompt: Pair<String, String>? = null,
 ) {
+    /** Ohne Text des [prompt] (markierter Fremdtext, Anweisung): ein `Log.d("$refined")` darf ihn nie zeigen. */
+    override fun toString(): String =
+        "Refinement(mode=$mode, smartFillers=$smartFillers, paragraphs=$paragraphs, custom=${custom?.id}, " +
+            "prompt=${prompt?.let { "${it.first.length}+${it.second.length} Zeichen" }})"
+
     companion object {
         val OFF = Refinement(RefineMode.OFF)
 
@@ -85,6 +95,7 @@ data class Refinement(
                 RefineMode.BEAUTIFY -> Refinement(RefineMode.BEAUTIFY, paragraphs = p)
                 RefineMode.SUMMARIZE -> Refinement(RefineMode.SUMMARIZE, paragraphs = form == SummarizeForm.AUTO)
                 RefineMode.PROMPT -> Refinement(RefineMode.PROMPT)
+                RefineMode.INSTRUCT -> Refinement(RefineMode.INSTRUCT)
             }
         }
     }
