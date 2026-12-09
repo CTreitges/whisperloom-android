@@ -1179,4 +1179,17 @@
     <string name="modes_field_instruction">Anweisung an das Textmodell</string>
     <string name="modes_field_model">Textmodell (optional)</string>
     <string name="modes_field_model_hint">Leer = Modell von „Glätten“</string>
+    <!-- WA-WHATSAPP: Sprachnachricht neu verarbeiten, Ursprungstext -->
+    <string name="wa_share_reprocess">Neu verarbeiten</string>
+    <string name="wa_share_reprocess_title">Neu verarbeiten</string>
+    <string name="wa_share_reprocess_hint">Aus dem erkannten Text mit einem anderen Modus: eine Text-Anfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
+    <string name="wa_share_reprocess_slots">Deine Plätze</string>
+    <string name="wa_share_reprocess_custom">Eigene Modi</string>
+    <string name="wa_share_reprocess_locked">Pro-Funktion wie „Prompt“ – unter Erweitert freischalten</string>
+    <string name="wa_share_reprocess_busy">Wird neu verarbeitet …</string>
+    <string name="wa_share_reprocess_failed">Neu verarbeiten ohne Erfolg, der bisherige Text bleibt: %s</string>
+    <string name="wa_share_original">Ursprungstext</string>
+    <string name="wa_share_custom_note">Modus „%s“ · Ursprungstext über den Chip oben</string>
+    <string name="wa_history_custom_section">Eigene Modi</string>
+    <string name="wa_history_custom_note">Eigener Modus „%1$s“ · %2$s</string>
 </resources>
