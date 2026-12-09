@@ -13,6 +13,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.annotation.VisibleForTesting
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.history.HistoryPolicy
 import com.chris.whisperloom.overlay.Box
@@ -130,11 +131,11 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
     /** Momentaufnahme ueber alle Fenster (flagRetrieveInteractiveWindows). */
     private fun currentFocusState(): FieldFocus =
-        focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT), prefs?.bubbleUnknownFields == true)
+        focusOf(windows.map { it.type }, inputFocusLookup(this), prefs?.bubbleUnknownFields == true)
 
     /** Lage des Fokusfelds fuer die Knopf-Position (WA-BTN-POS); nur Rechtecke, kein Inhalt. */
     private fun currentFieldLayout(): FieldLayout? {
-        val focused = resolveInputFocus(findFocus(AccessibilityNodeInfo.FOCUS_INPUT))?.takeIf { it.isEditable } ?: return null
+        val focused = resolveInputFocus(inputFocusLookup(this))?.takeIf { it.isEditable } ?: return null
         val keyboardTop = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             ?.let { w -> Rect().also { w.getBoundsInScreen(it) }.top }
         return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardTop)
@@ -182,6 +183,14 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         fun isRunning(): Boolean = instance != null
 
+        /**
+         * Eingabefokus ueber alle Fenster (`findFocus(FOCUS_INPUT)` der Bedienungshilfe). Naht fuer Tests: Robolectric
+         * bildet diese Abfrage nicht nach; die Entscheidung darueber (Passwort, Wirt, Einfuegen) bleibt echt.
+         */
+        @VisibleForTesting
+        internal var inputFocusLookup: (AccessibilityService) -> AccessibilityNodeInfo? =
+            { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
+
         /** Fuer andere Apps pausieren ([pauseForOtherApps]); false = Bedienungshilfe war schon aus. Nur auf Nutzer-Aktion. */
         fun pause(): Boolean {
             val service = instance ?: return false
@@ -215,6 +224,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
                 field = field,
                 password = node != null && field != null && isPassword(node),
                 keyboardOpen = keyboardOpen,
+                unknownHost = node != null && field != null && !node.isEditable,
             )
         }
 
@@ -328,23 +338,35 @@ class TextInserterAccessibilityService : AccessibilityService() {
         }
 
         /**
-         * Ist das fokussierte Feld ein Passwortfeld? Dann kommt das Diktat nicht in den Verlauf.
-         * Gelesen wird nur diese Eigenschaft, kein Inhalt. false = Dienst aus oder kein Fokusfeld.
+         * Sperre am Diktat-Ende ([passwordFocus]); [startedAtUnknownHost] = der Knopf hing beim Diktat-Start am
+         * unbekannten Feld (K2). Gelesen werden nur Flags, Eingabetyp und Klassenname, kein Inhalt.
+         * [FocusLock.NONE] = Dienst aus oder kein Fokusfeld.
          */
-        fun focusedIsPassword(): Boolean =
+        fun focusLock(startedAtUnknownHost: Boolean): FocusLock =
             instance?.let {
-                passwordFocus(resolveInputFocus(it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)), it.focusedField())
-            } ?: false
+                passwordFocus(resolveInputFocus(inputFocusLookup(it)), it.focusedField(), startedAtUnknownHost)
+            } ?: FocusLock.NONE
 
         /**
-         * Passwort, wenn der Eingabefokus ueber alle Fenster ([anyWindow], wie die Sichtbarkeit ihn sieht —
-         * auch Split-Screen oder WebView-Feld ohne isEditable) oder das Fokusfeld des aktiven Fensters
-         * ([active], Einfuegeziel) eines ist. Ein nicht aufgeloester Wirt, hinter dem ein Passwort liegen kann
-         * (nicht [closedHost]), zaehlt mit. Lieber einmal zu oft gesperrt als ein Diktat im Verlauf.
+         * [FocusLock.PASSWORD], wenn der Eingabefokus ueber alle Fenster ([anyWindow], wie die Sichtbarkeit ihn
+         * sieht — auch Split-Screen oder WebView-Feld ohne isEditable) oder das Fokusfeld des aktiven Fensters
+         * ([active], Einfuegeziel) eines ist.
+         *
+         * Ein nicht aufgeloester Wirt, hinter dem ein Passwort liegen kann (nicht [closedHost]), sperrt nur, wenn das
+         * Diktat am unbekannten Feld begann ([startedAtUnknownHost], K2): Dort ist das Ziel ohnehin kein editierbarer
+         * Knoten. Ein Diktat vom normalen Feld, dessen Fokus waehrend der Transkription auf eine lange Liste, einen
+         * WebView-Wirt oder eine andere App wechselt, geht wie vor #67 in Zwischenablage und Verlauf.
          */
-        internal fun passwordFocus(anyWindow: AccessibilityNodeInfo?, active: AccessibilityNodeInfo?): Boolean =
-            listOfNotNull(anyWindow, active).any(::isPassword) ||
-                (anyWindow != null && !anyWindow.isEditable && !closedHost(anyWindow))
+        internal fun passwordFocus(
+            anyWindow: AccessibilityNodeInfo?,
+            active: AccessibilityNodeInfo?,
+            startedAtUnknownHost: Boolean,
+        ): FocusLock = when {
+            listOfNotNull(anyWindow, active).any(::isPassword) -> FocusLock.PASSWORD
+            startedAtUnknownHost && anyWindow != null && !anyWindow.isEditable && !closedHost(anyWindow) ->
+                FocusLock.UNCLEAR_HOST
+            else -> FocusLock.NONE
+        }
 
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur fuer die Knopf-Position; null = Dienst aus oder kein Feld. */
         fun fieldLayout(): FieldLayout? = instance?.currentFieldLayout()

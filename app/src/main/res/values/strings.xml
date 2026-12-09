@@ -1194,4 +1194,6 @@
     <string name="btn_hist_kept">Die Fassung wurde inzwischen bearbeitet; die Bearbeitung bleibt.</string>
     <string name="btn_hist_action">Verlauf öffnen</string>
     <string name="btn_hist_meta">%1$s · %2$s · %3$s</string>
+    <!-- EXTRA-FOKUS-DIKTAT: Diktat am unbekannten Feld begonnen, Fokus jetzt an einem unklaren Ziel -->
+    <string name="fokus_unclear_blocked">Nicht übernommen: Das Ziel ist unklar. Bitte am Feld neu diktieren</string>
 </resources>
