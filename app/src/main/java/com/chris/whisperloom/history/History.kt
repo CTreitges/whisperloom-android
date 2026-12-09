@@ -76,10 +76,19 @@ object History {
                 val limit = limit(Prefs(app))
                 if (limit <= 0) return false
                 val dir = dir(app)
-                val entry = HistoryEntry(
-                    newId(dir, now), now, source, dictation.language, dictation.durationMs,
-                    dictation.raw, processing, mapOf(processing to version),
-                )
+                val id = newId(dir, now)
+                // Eigener Modus (FOLGE-HISTORY-CUSTOM): die Fassung unter seiner ID mit dem Namen von damals,
+                // nicht als namenloses "Nach Anweisung".
+                val mode = result.refinement.custom
+                val entry = if (mode == null) {
+                    HistoryEntry(id, now, source, dictation.language, dictation.durationMs, dictation.raw, processing, mapOf(processing to version))
+                } else {
+                    HistoryEntry(
+                        id, now, source, dictation.language, dictation.durationMs, dictation.raw, processing, emptyMap(),
+                        custom = listOf(CustomVersion(mode.id, mode.name, version)),
+                        customMode = mode.id,
+                    )
+                }
                 write(dir, entry)
                 trimLocked(dir, limit)
                 // Bei zurueckgestellter Uhr ist die neue Id die aelteste — das Kuerzen kann sie gleich
