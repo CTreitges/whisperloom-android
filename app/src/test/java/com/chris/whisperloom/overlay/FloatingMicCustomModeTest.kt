@@ -127,6 +127,8 @@ class FloatingMicCustomModeTest {
         haltenUndWischen(dx = -1f, dy = 0f)
         fixture.waitFor("Diktat mit Aus nicht gesendet") { clip() != null }
 
+        // "Aus": kein Aufruf des Textmodells mit der Anweisung des eigenen Modus (zuerst, damit ein Rot-Lauf den Abfluss zeigt).
+        assertEquals("Anweisung ging trotz Aus an das Textmodell", 0, mitAnweisung().size)
         // Nach dem Modus-Toast kommt der Kopier-Hinweis (ohne Bedienungshilfe): gezeigt wurde er trotzdem.
         assertTrue(ShadowToast.showedToast(modeToast(RefineMode.OFF)))
         assertEquals(RefineMode.OFF, prefs.refineMode)
@@ -134,9 +136,8 @@ class FloatingMicCustomModeTest {
         assertEquals(RefineMode.OFF, prefs.refinementFor(RefineWay.DICTATION).mode)
         assertNull(prefs.refinementFor(RefineWay.DICTATION).custom)
         assertEquals(RefineRoute.Raw(null), RefinePlan.of(app, prefs, prefs.refinementFor(RefineWay.DICTATION).mode).route)
-        // "Aus": kein Aufruf des Textmodells, schon gar nicht mit der Anweisung des eigenen Modus.
-        assertEquals(emptyList<Pair<String, String>>(), mitAnweisung())
-        assertEquals(emptyList<Pair<String, String>>(), modellAufrufe())
+        // "Aus": ueberhaupt kein Aufruf des Textmodells.
+        assertEquals(0, modellAufrufe().size)
         assertNotEquals("Lokal verbessert.", clip())
         assertEquals(1, fixture.transcriptions.get())
     }
@@ -146,11 +147,11 @@ class FloatingMicCustomModeTest {
         haltenUndWischen(dx = -0.7071f, dy = -0.7071f)
         fixture.waitFor("Diktat mit Glaetten nicht gesendet") { clip() != null }
 
+        assertEquals("Anweisung des eigenen Modus ging statt Glaetten an das Textmodell", 0, mitAnweisung().size)
         assertTrue(ShadowToast.showedToast(modeToast(RefineMode.POLISH)))
         assertEquals("", prefs.customActiveId)
         assertEquals(RefineMode.POLISH, prefs.refinementFor(RefineWay.DICTATION).mode)
         assertTrue("Glaetten lief nicht ueber das Textmodell", modellAufrufe().isNotEmpty())
-        assertEquals("Anweisung des eigenen Modus ging an das Textmodell", emptyList<Pair<String, String>>(), mitAnweisung())
         assertEquals("Lokal verbessert.", clip())
     }
 
