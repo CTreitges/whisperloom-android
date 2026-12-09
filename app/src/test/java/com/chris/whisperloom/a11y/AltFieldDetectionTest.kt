@@ -83,6 +83,7 @@ class AltFieldDetectionTest {
         val focus = TextInserterAccessibilityService.focusOf(listOf(app, ime), webView(input))
         assertEquals(FieldKey(input.windowId, input.hashCode()), focus.field)
         assertFalse(focus.password)
+        assertFalse("aufgeloestes Web-Feld ist kein K2-Wirt", focus.unknownHost)
         assertTrue(focus.keyboardOpen)
     }
 
@@ -115,7 +116,7 @@ class AltFieldDetectionTest {
         // Chromium meldet Passwort manchmal ohne isEditable: Verlauf und Einfuegen bleiben trotzdem gesperrt.
         val pw = Knoten(focused = true, password = true)
         val aufgeloest = TextInserterAccessibilityService.resolveInputFocus(webView(pw))
-        assertTrue(TextInserterAccessibilityService.passwordFocus(aufgeloest, null))
+        assertEquals(FocusLock.PASSWORD, TextInserterAccessibilityService.passwordFocus(aufgeloest, null, startedAtUnknownHost = false))
         assertEquals(InsertResult.BLOCKED, TextInserterAccessibilityService.insertInto(pw, "geheim"))
         val focus = TextInserterAccessibilityService.focusOf(listOf(ime), webView(pw), unknownFields = true)
         assertNull("auch mit Schalter kein Knopf am Web-Passwort", focus.field)
@@ -196,6 +197,7 @@ class AltFieldDetectionTest {
         val focus = TextInserterAccessibilityService.focusOf(listOf(app, ime), editor, unknownFields = true)
         assertEquals(FieldKey(editor.windowId, editor.hashCode()), focus.field)
         assertFalse(focus.password)
+        assertTrue("K2-Wirt fuer das Diktat-Ende gemerkt", focus.unknownHost)
         assertNull("ohne Tastatur kein Feld", TextInserterAccessibilityService.focusOf(listOf(app), editor, unknownFields = true).field)
     }
 
@@ -212,7 +214,7 @@ class AltFieldDetectionTest {
     private fun k2Knopf(wirt: AccessibilityNodeInfo) =
         TextInserterAccessibilityService.focusOf(listOf(app, ime), wirt, unknownFields = true).field
     private fun verlaufGesperrt(wirt: AccessibilityNodeInfo) =
-        TextInserterAccessibilityService.passwordFocus(TextInserterAccessibilityService.resolveInputFocus(wirt), null)
+        TextInserterAccessibilityService.passwordFocus(TextInserterAccessibilityService.resolveInputFocus(wirt), null, startedAtUnknownHost = true) != FocusLock.NONE
 
     @Test fun k2KeinKnopfAmWebWirtMitPasswortHinterDerGrenze() {
         // Die K1-Aufloesung bricht an der Grenze ab; das fokussierte Web-Passwort dahinter bleibt ungesehen.

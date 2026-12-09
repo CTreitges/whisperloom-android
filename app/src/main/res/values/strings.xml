@@ -1181,6 +1181,8 @@
     <string name="btn_hist_kept">Die Fassung wurde inzwischen bearbeitet; die Bearbeitung bleibt.</string>
     <string name="btn_hist_action">Verlauf öffnen</string>
     <string name="btn_hist_meta">%1$s · %2$s · %3$s</string>
+    <!-- EXTRA-FOKUS-DIKTAT: Diktat am unbekannten Feld begonnen, Fokus jetzt an einem unklaren Ziel -->
+    <string name="fokus_unclear_blocked">Nicht übernommen: Das Ziel ist unklar. Bitte am Feld neu diktieren</string>
     <string name="altfield_unknown_switch">Knopf auch an unbekannten Feldern</string>
     <string name="altfield_unknown_sub">Für Apps mit eigenem Editor (z. B. Terminal, Dokumente). Dort erkennt WhisperLoom kein Passwortfeld — der Text kommt deshalb immer in die Zwischenablage, du fügst ihn selbst ein.</string>
     <!-- WA-KASSE-BUILD: Pause für andere Apps (Bedienungshilfe per disableSelf aus, Knopf beendet) -->

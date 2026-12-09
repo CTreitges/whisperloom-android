@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Binder
 import android.os.Build
@@ -42,6 +43,7 @@ import com.chris.whisperloom.RefineSkip
 import com.chris.whisperloom.TranscriptionEngine
 import com.chris.whisperloom.a11y.FieldFocus
 import com.chris.whisperloom.a11y.FieldKey
+import com.chris.whisperloom.a11y.FocusLock
 import com.chris.whisperloom.a11y.InsertResult
 import com.chris.whisperloom.a11y.TextInserterAccessibilityService
 import com.chris.whisperloom.api.ApiNotConfiguredException
@@ -589,13 +591,29 @@ class FloatingMicService : Service() {
 
     private fun onFocus(focus: FieldFocus?) {
         if (historyPanel.isShown) closeHistoryOnChange(focus)
-        focus?.field?.let { focusField = it }
+        focus?.field?.let {
+            focusField = it
+            focusAtUnknownHost = focus.unknownHost
+        }
+        if (focus?.keyboardOpen == true) keyboard = focus.keyboard
         visibility.onFocus(focus)
         updateVisibility()
-        // Anderes Feld bei sichtbarem Knopf: dorthin setzen — nicht mitten in Geste, Aufnahme oder Senden.
-        // Nur beim Feldwechsel, nicht bei jedem Fensterereignis (der Gang durch den Fensterbaum kostet).
+        // Anderes Feld oder neue Lage (Tastatur, Drehen) bei sichtbarem Knopf: neu setzen — nicht mitten in Geste,
+        // Aufnahme oder Senden. Nicht bei jedem Fensterereignis (der Gang durch den Fensterbaum kostet).
         val shown = bubbleView?.visibility == View.VISIBLE
-        if (shown && focusField != placedField && !touching && !busy()) restorePosition()
+        if (shown && placementStale() && !touching && !busy()) restorePosition()
+    }
+
+    /** Feld, Tastatur-Lage oder Display haben sich seit dem letzten Setzen geaendert (EXTRA-DREH-KNOPF). */
+    private fun placementStale() = focusField != placedField || keyboard != placedKeyboard || displayChanged
+
+    /**
+     * Drehen, Mehrfenster, andere Bildschirmgroesse: Feld-Kennung gleich, Lage neu. Die App ordnet erst danach um,
+     * deshalb setzt die naechste Meldung der Bedienungshilfe den Knopf mit frischer Feld- und Tastatur-Lage neu.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        displayChanged = true
     }
 
     /** Zeigt oder versteckt den View nach [visibility]; nie mitten in einer Geste. */
@@ -627,6 +645,19 @@ class FloatingMicService : Service() {
     private var focusField: FieldKey? = null
     private var placedField: FieldKey? = null
 
+    /** [focusField] ist ein unbekanntes Feld (K2); beim Diktat-Start in [recordingAtUnknownHost] gemerkt. */
+    private var focusAtUnknownHost = false
+
+    /** Das laufende Diktat begann am K2-Wirt: nur dann sperrt ein unklarer Wirt am Ende ([FocusLock.UNCLEAR_HOST]). */
+    @Volatile private var recordingAtUnknownHost = false
+
+    /** Zuletzt gemeldete und beim Setzen geltende Tastatur-Lage; eine neue Lage setzt ihn neu. */
+    private var keyboard: Box? = null
+    private var placedKeyboard: Box? = null
+
+    /** Konfiguration (Drehen, Groesse) seit dem letzten Setzen geaendert. */
+    private var displayChanged = false
+
     /**
      * Setzt den Knopf ans Fokusfeld ([BubblePlacement]: darueber, hoch aus dem Feld, nach unten ausweichen,
      * sonst bleiben); ohne Feldlage an die gemerkte Stelle. Die gemerkte Position bleibt unangetastet.
@@ -644,6 +675,8 @@ class FloatingMicService : Service() {
             BubblePlacement.place(layout, w, h, saved, dm.widthPixels, dm.heightPixels).pos
         }
         placedField = focusField
+        placedKeyboard = keyboard
+        displayChanged = false
         lp.x = p.x
         lp.y = p.y
         runCatching { wm.updateViewLayout(bubbleView, lp) }
@@ -780,6 +813,7 @@ class FloatingMicService : Service() {
         renderer?.haptic(BubbleMotion.Haptic.CONFIRM)
         if (recorder.start()) {
             recordingStartedAt = SystemClock.elapsedRealtime()
+            recordingAtUnknownHost = focusAtUnknownHost
             pendingSamples = null
             lengthLimited = prefs.engine == Engine.ONLINE
             longWarned = false
@@ -877,22 +911,24 @@ class FloatingMicService : Service() {
             )
             val text = dictation.text
             val out = if (prefs.trailingSpace && text.isNotEmpty()) "$text " else text
-            // Vor dem Einfuegen, nie aus einem Passwortfeld (Ziel = Fokusfeld der Bedienungshilfe).
-            val password = targetIsPassword()
-            if (!password) History.record(applicationContext, HistorySource.BUBBLE, dictation)
+            // Vor dem Einfuegen, nie aus einem Passwortfeld (Ziel = Fokusfeld der Bedienungshilfe). Ein unklarer
+            // Wirt sperrt nur, wenn das Diktat am K2-Wirt begann (EXTRA-FOKUS-DIKTAT).
+            val lock = targetLock(recordingAtUnknownHost)
+            if (lock == FocusLock.NONE) History.record(applicationContext, HistorySource.BUBBLE, dictation)
             pendingSamples = null
             main.post {
-                // Passwortfeld: weder einfuegen noch in die Zwischenablage (UX-Spec §6.22). Die
+                // Gesperrt: weder einfuegen noch in die Zwischenablage (UX-Spec §6.22). Die
                 // Bedienungshilfe prueft beim Einfuegen selbst noch einmal (Fokus kann wechseln).
                 val result = when {
                     out.isBlank() -> null
-                    password -> InsertResult.BLOCKED
+                    lock != FocusLock.NONE -> InsertResult.BLOCKED
                     else -> TextInserterAccessibilityService.tryInsert(out)
                 }
                 if (result == InsertResult.BLOCKED) {
                     applyState(BubbleState.IDLE)
                     renderer?.haptic(BubbleMotion.Haptic.REJECT)
-                    toast(getString(R.string.float_password_blocked))
+                    val reason = if (lock == FocusLock.UNCLEAR_HOST) R.string.fokus_unclear_blocked else R.string.float_password_blocked
+                    toast(getString(reason))
                     return@post
                 }
                 val copied = result == InsertResult.FAILED
@@ -966,11 +1002,18 @@ class FloatingMicService : Service() {
         private const val STATUS_BAR_FALLBACK_DP = 24
 
         /**
-         * Naht fuer Tests: ist das Zielfeld ein Passwortfeld? Robolectric hat kein aktives Fenster
-         * fuer die Bedienungshilfe. Ohne Bedienungshilfe ist das Ziel unbekannt (false).
+         * Sperre am Diktat-Ende (Argument: Diktat begann am K2-Wirt). Naht fuer Tests ohne Bedienungshilfe;
+         * ohne Bedienungshilfe ist das Ziel unbekannt ([FocusLock.NONE]).
          */
         @VisibleForTesting
-        internal var targetIsPassword: () -> Boolean = TextInserterAccessibilityService::focusedIsPassword
+        internal var targetLock: (Boolean) -> FocusLock = TextInserterAccessibilityService::focusLock
+
+        /**
+         * Gesperrtes Ziel ohne Diktat-Bezug (Verlauf-Panel u. a.): streng wie vor dieser Aenderung, also auch ein
+         * unklarer Wirt sperrt. Setzbare Naht fuer Tests, Standard zeigt auf [targetLock].
+         */
+        @VisibleForTesting
+        internal var targetIsPassword: () -> Boolean = { targetLock(true) != FocusLock.NONE }
 
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur (Tests setzen sie direkt). */
         internal var fieldLayout: () -> FieldLayout? = TextInserterAccessibilityService::fieldLayout
