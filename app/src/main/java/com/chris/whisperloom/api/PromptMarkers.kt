@@ -32,7 +32,7 @@ object PromptMarkers {
 
     /**
      * Entschärft jede Markierung im fremden Text (V4): ein öffnendes Zeichen, danach – Leerraum und Format-Zeichen
-     * (Kategorie Cf) übersprungen – beliebig viele `/` oder `\`, dann ein Marker-Name (Format-Zeichen darin zählen
+     * (Kategorie Cf je Codepoint, auch außerhalb der BMP, V5b) übersprungen – beliebig viele `/` oder `\`, dann ein Marker-Name (Format-Zeichen darin zählen
      * nicht) mit Wortgrenze dahinter. Nur das öffnende Zeichen wird zu [SAFE_OPENER]; sonst bleibt alles gleich.
      */
     fun neutralize(text: String): String {
@@ -59,9 +59,16 @@ object PromptMarkers {
     fun wrap(name: String, boundary: String, content: String): String =
         "<$name-$boundary>\n${neutralize(content)}\n</$name-$boundary>"
 
+    // Alle Prüfungen laufen je Unicode-Codepoint (V5b), damit Format-Zeichen außerhalb der BMP (Tag-Zeichen
+    // U+E0001, U+E0020–U+E007F, als Surrogat-Paar zwei `Char`) genauso übersprungen werden wie solche in der BMP.
+
     private fun isMarkerAfter(text: String, start: Int): Boolean {
         var j = start
-        while (j < text.length && (skippable(text[j]) || text[j] == '/' || text[j] == '\\')) j++
+        while (j < text.length) {
+            val cp = text.codePointAt(j)
+            if (!(skippable(cp) || cp == '/'.code || cp == '\\'.code)) break
+            j += Character.charCount(cp)
+        }
         return NAMES.any { name -> nameEnd(text, j, name)?.let { boundaryAt(text, it) } == true }
     }
 
@@ -69,7 +76,7 @@ object PromptMarkers {
     private fun nameEnd(text: String, start: Int, name: String): Int? {
         var j = start
         for (c in name) {
-            while (j < text.length && isFormat(text[j])) j++
+            j = skipFormat(text, j)
             if (j >= text.length || text[j].lowercaseChar() != c) return null
             j++
         }
@@ -78,12 +85,24 @@ object PromptMarkers {
 
     /** Wortgrenze nach dem Namen: Textende oder kein Buchstabe, keine Ziffer, kein `_` (Format-Zeichen übersprungen). */
     private fun boundaryAt(text: String, end: Int): Boolean {
-        var j = end
-        while (j < text.length && isFormat(text[j])) j++
-        return j >= text.length || !(text[j].isLetterOrDigit() || text[j] == '_')
+        val j = skipFormat(text, end)
+        if (j >= text.length) return true
+        val cp = text.codePointAt(j)
+        return !(Character.isLetterOrDigit(cp) || cp == '_'.code)
     }
 
-    private fun skippable(c: Char) = c.isWhitespace() || isFormat(c)
+    /** Erste Position ab [start], an der kein Format-Zeichen steht. */
+    private fun skipFormat(text: String, start: Int): Int {
+        var j = start
+        while (j < text.length) {
+            val cp = text.codePointAt(j)
+            if (!isFormat(cp)) break
+            j += Character.charCount(cp)
+        }
+        return j
+    }
 
-    private fun isFormat(c: Char) = Character.getType(c) == Character.FORMAT.toInt()
+    private fun skippable(cp: Int) = Character.isWhitespace(cp) || isFormat(cp)
+
+    private fun isFormat(cp: Int) = Character.getType(cp) == Character.FORMAT.toInt()
 }
