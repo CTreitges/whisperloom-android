@@ -129,8 +129,13 @@ class TextInserterAccessibilityService : AccessibilityService() {
     }
 
     /** Momentaufnahme ueber alle Fenster (flagRetrieveInteractiveWindows). */
-    private fun currentFocusState(): FieldFocus =
-        focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT), prefs?.bubbleUnknownFields == true)
+    private fun currentFocusState(): FieldFocus {
+        val all = windows
+        val focused = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        val own = focused != null &&
+            ownWindow(all.firstOrNull { it.id == focused.windowId }?.type, focused.packageName, packageName)
+        return focusOf(all.map { it.type }, focused, prefs?.bubbleUnknownFields == true, own)
+    }
 
     /** Lage des Fokusfelds fuer die Knopf-Position (WA-BTN-POS); nur Rechtecke, kein Inhalt. */
     private fun currentFieldLayout(): FieldLayout? {
@@ -205,10 +210,21 @@ class TextInserterAccessibilityService : AccessibilityService() {
          * Meldung aus den Fenstertypen und dem Eingabefokus: Tastatur offen = ein Fenster vom Typ
          * [AccessibilityWindowInfo.TYPE_INPUT_METHOD]; Passwort nach Knoten oder Eingabetyp.
          */
-        internal fun focusOf(windowTypes: List<Int>, focused: AccessibilityNodeInfo?, unknownFields: Boolean = false): FieldFocus {
+        internal fun focusOf(
+            windowTypes: List<Int>,
+            focused: AccessibilityNodeInfo?,
+            unknownFields: Boolean = false,
+            ownWindow: Boolean = false,
+        ): FieldFocus {
             val keyboardOpen = AccessibilityWindowInfo.TYPE_INPUT_METHOD in windowTypes
+            // Eigene Fenster ([ownWindow]: Verlaufs-Panel, Modus-Kreuz, Knopf) sind nie ein Feld, auch nicht mit K2:
+            // Das Panel nimmt beim Oeffnen den Fokus und schloesse sich sonst als "Feld in anderem Fenster" selbst.
             // Ohne Tastatur zeigt sich der Knopf ohnehin nicht: dann keine Suche im Teilbaum bei jedem Fokuswechsel.
-            val node = if (keyboardOpen) resolveInputFocus(focused) else focused
+            val node = when {
+                ownWindow -> null
+                keyboardOpen -> resolveInputFocus(focused)
+                else -> focused
+            }
             val field = node?.let { fieldKeyOf(it.windowId, it) }
                 ?: node?.takeIf { unknownFields && keyboardOpen }?.let { unknownFieldKeyOf(it) }
             return FieldFocus(
@@ -224,6 +240,16 @@ class TextInserterAccessibilityService : AccessibilityService() {
          * hinter dem ein Web-Passwort liegen kann. Einfuegen geht dort immer ueber die Zwischenablage
          * ([focusedField] nimmt nur editierbare Knoten).
          */
+        /**
+         * Liegt der Eingabefokus in einem eigenen Fenster? [windowType] = Typ seines Fensters (null = nicht in der
+         * Liste), [nodePackage] = Paket des Knotens, [own] = eigenes Paket. Overlays der Bedienungshilfe zaehlen immer,
+         * eigene Fenster sonst nur ausserhalb von App-Fenstern (App-Overlay ohne Bedienungshilfe) — Felder der eigenen
+         * App (Einstellungen, Uebung) bleiben Felder. Gelesen werden nur Fenstertyp und Paketname.
+         */
+        internal fun ownWindow(windowType: Int?, nodePackage: CharSequence?, own: String): Boolean =
+            windowType == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
+                (nodePackage?.toString() == own && windowType != AccessibilityWindowInfo.TYPE_APPLICATION)
+
         private fun unknownFieldKeyOf(node: AccessibilityNodeInfo): FieldKey? =
             node.takeIf(::closedHost)?.let { FieldKey(it.windowId, it.hashCode()) }
 
