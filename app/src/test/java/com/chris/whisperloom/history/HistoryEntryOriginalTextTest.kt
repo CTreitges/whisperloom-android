@@ -138,6 +138,8 @@ class HistoryEntryOriginalTextTest {
     }
 
     @Test fun neuVerarbeitetMitEigenemModusBehaeltUrsprungUndAlleFassungen() {
+        // Vertrag V7: eigene Modi rechnen nur freigeschaltet (wie „Prompt“).
+        prefs.promptLevelEnabled = true
         writeOld()
         val mode = CustomMode("kunde", "Kunden-Mail", "Schreib das als freundliche Kunden-E-Mail.")
         val before = History.get(ctx, id)!!
@@ -178,6 +180,8 @@ class HistoryEntryOriginalTextTest {
     }
 
     @Test fun eingebautesNachAnweisungUndEigenerModusUeberschreibenSichNicht() {
+        // Vertrag V7: „Nach Anweisung“ und eigene Modi rechnen nur freigeschaltet (wie „Prompt“).
+        prefs.promptLevelEnabled = true
         History.record(ctx, HistorySource.KEYBOARD, Dictation("bitte absage an maier", "de", 3_000, Refined(Refinement(RefineMode.INSTRUCT), "Absage.", "m")))
         val entryId = History.list(ctx).single().id
 
