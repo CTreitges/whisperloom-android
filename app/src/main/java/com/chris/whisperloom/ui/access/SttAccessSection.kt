@@ -35,6 +35,7 @@ import com.chris.whisperloom.ui.components.LoomPickerField
 import com.chris.whisperloom.ui.components.modelLabel
 import com.chris.whisperloom.ui.components.providerLabel
 import com.chris.whisperloom.ui.components.providerShortName
+import com.chris.whisperloom.ui.components.rememberRequiredField
 import com.chris.whisperloom.ui.state.LocalAppEnv
 
 /**
@@ -53,6 +54,11 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
     var showKeySheet by rememberSaveable { mutableStateOf(false) }
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    val modelField = rememberRequiredField()
+    val modelError = modelField.error(prefs.apiModel.isBlank())
+    val modelSupport: @Composable () -> Unit = {
+        Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.model_custom_info))
+    }
     val pro = prefs.serverModelsEnabled
     val server = rememberServerModels(access, ModelKind.STT)
     AutoLoadModels(
@@ -104,21 +110,22 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 label = stringResource(R.string.rec_model),
                 value = modelLabel(access),
                 onClick = { showPicker = true },
-                isError = provider.isCustom && prefs.apiModel.isBlank(),
-                supportingText = if (provider.isCustom) ({ Text(stringResource(R.string.model_custom_info)) }) else null,
+                isError = provider.isCustom && modelError,
+                supportingText = if (provider.isCustom) modelSupport else null,
             )
             LoadModelsButton(server, enabled = access.baseUrl.isNotBlank(), snack = snack) { prefs.sttAccess() }
         } else if (provider.isCustom) {
             OutlinedTextField(
                 value = prefs.apiModel,
                 onValueChange = { prefs.apiModel = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(modelField.modifier),
                 label = { Text(stringResource(R.string.rec_model)) },
                 placeholder = { Text("whisper-1") },
                 singleLine = true,
                 // Kein Default beim eigenen Server: speaches/LocalAI lehnen ein leeres model mit 422 ab.
-                isError = prefs.apiModel.isBlank(),
-                supportingText = { Text(stringResource(R.string.model_custom_info)) },
+                // Rot erst nach dem Verlassen (WA-FIXES R6).
+                isError = modelError,
+                supportingText = modelSupport,
             )
         } else {
             LoomDropdown(
@@ -156,7 +163,10 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 showPicker = false
                 showCustomModel = true
             },
-            onDismiss = { showPicker = false },
+            onDismiss = {
+                showPicker = false
+                modelField.leave()
+            },
             checkListed = provider.id != ProviderCatalog.ELEVENLABS_ID,
         )
     }
@@ -183,8 +193,8 @@ fun PrivacyLine(text: String) {
 /** Klartext zu ServerUrlCheck-Problemen (Spec §6.1 err_url_*). */
 @Composable
 fun urlProblemText(problem: ServerUrlCheck.Problem): String = when (problem.message) {
-    ServerUrlCheck.MSG_INVALID, ServerUrlCheck.MSG_NO_HOST -> stringResource(R.string.err_url_invalid)
-    ServerUrlCheck.MSG_SCHEME -> stringResource(R.string.err_url_scheme)
+    // Als Anweisung, was einzutragen ist (WA-FIXES R6), statt „Ungültige URL“.
+    ServerUrlCheck.MSG_INVALID, ServerUrlCheck.MSG_NO_HOST, ServerUrlCheck.MSG_SCHEME -> stringResource(R.string.fix_err_url_invalid)
     ServerUrlCheck.MSG_HTTPS_REQUIRED -> stringResource(R.string.err_url_https_required)
     ServerUrlCheck.MSG_PUBLIC_HTTP -> stringResource(R.string.err_url_cleartext_public)
     ServerUrlCheck.MSG_V1 -> stringResource(R.string.err_url_v1)

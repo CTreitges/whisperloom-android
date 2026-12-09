@@ -700,7 +700,7 @@ class WidgetsScreenTest {
         bearbeiten("Einkauf")
         compose.onNode(adressFeld).performTextInput("bridge.example.de")
         compose.waitForIdle()
-        compose.onNodeWithText("URL muss mit http:// oder https:// beginnen").assertIsDisplayed()
+        compose.onNodeWithText("Gib eine Adresse ein, die mit http:// oder https:// beginnt.").assertIsDisplayed()
     }
 
     @Test fun pruefenBleibtGesperrtSolangeEtwasFehlt() {
@@ -805,7 +805,7 @@ class WidgetsScreenTest {
         } finally {
             server.stop(0)
         }
-        compose.onNodeWithText("Fehler: Server ist keine claude-bridge — Adresse prüfen").assertExists()
+        compose.onNodeWithText("Server ist keine claude-bridge — Adresse prüfen").assertExists()
     }
 
     @Test fun derDatenschutzHinweisStehtDa() {

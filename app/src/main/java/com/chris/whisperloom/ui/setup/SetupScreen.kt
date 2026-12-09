@@ -12,6 +12,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -190,9 +193,15 @@ private fun ProgressRow(step: Int, facts: SetupFacts) {
     }
 }
 
-/** Eine Schritt-Seite: Illustration (max. 140 dp hoch), Titel, Erklaerung, Status-Chip, Inhalt; darunter die Bottom-Bar. */
+/**
+ * Eine Schritt-Seite: Illustration (max. 140 dp hoch), Titel, Erklaerung, Status-Chip, Inhalt; darunter die Bottom-Bar.
+ * Bei offener Tastatur scrollt die Bottom-Bar mit dem Inhalt (WA-FIXES R2): fest unten nahm sie mit der Tastatur bei
+ * grosser Schrift fast den ganzen Platz, das fokussierte Probierfeld lag unsichtbar dahinter (WCAG 2.4.11).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StepPage(ui: StepUi, showBack: Boolean, onBack: () -> Unit) {
+internal fun StepPage(ui: StepUi, showBack: Boolean, onBack: () -> Unit) {
+    val imeOpen = WindowInsets.isImeVisible
     // imePadding aussen: die Bottom-Bar sitzt ueber der Tastatur, und ihr navigationBarsPadding
     // greift dann nicht doppelt (die Tastatur-Insets enthalten die Navigationsleiste schon).
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -216,8 +225,9 @@ private fun StepPage(ui: StepUi, showBack: Boolean, onBack: () -> Unit) {
                 label = "chip",
             ) { StepStateChip(it) }
             ui.content(this)
+            if (imeOpen) SetupBottomBar(ui, showBack, onBack)
         }
-        SetupBottomBar(ui, showBack, onBack)
+        if (!imeOpen) SetupBottomBar(ui, showBack, onBack)
     }
 }
 

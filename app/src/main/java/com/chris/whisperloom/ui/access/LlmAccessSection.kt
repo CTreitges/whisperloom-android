@@ -43,6 +43,7 @@ import com.chris.whisperloom.ui.components.LoomPickerField
 import com.chris.whisperloom.ui.components.modelLabel
 import com.chris.whisperloom.ui.components.providerLabel
 import com.chris.whisperloom.ui.components.providerShortName
+import com.chris.whisperloom.ui.components.rememberRequiredField
 import com.chris.whisperloom.ui.models.offlineRule
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
@@ -71,6 +72,11 @@ fun LlmAccessSection(snack: SnackController) {
     var showKeySheet by rememberSaveable { mutableStateOf(false) }
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    val modelField = rememberRequiredField()
+    val modelError = modelField.error(llm.model.isBlank())
+    val modelSupport: @Composable () -> Unit = {
+        Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.text_llm_model_all))
+    }
     val pro = prefs.serverModelsEnabled
     // Modelle vom Server (Cache je Anbieter und Adresse); Anbieter- oder Adresswechsel = andere Liste.
     val server = rememberServerModels(llm, ModelKind.LLM)
@@ -200,8 +206,8 @@ fun LlmAccessSection(snack: SnackController) {
                 label = stringResource(R.string.text_llm_model),
                 value = modelValue,
                 onClick = { showPicker = true },
-                isError = llm.model.isBlank(),
-                supportingText = { Text(stringResource(R.string.text_llm_model_all)) },
+                isError = modelError,
+                supportingText = modelSupport,
             )
             provider.isOllama && server.ids.isNotEmpty() -> LoomDropdown(
                 label = stringResource(R.string.text_llm_model),
@@ -216,12 +222,12 @@ fun LlmAccessSection(snack: SnackController) {
             else -> OutlinedTextField(
                 value = prefs.llmModel,
                 onValueChange = { prefs.llmModel = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(modelField.modifier),
                 label = { Text(stringResource(R.string.text_llm_model)) },
                 placeholder = { Text(stringResource(R.string.text_llm_model_placeholder)) },
                 singleLine = true,
-                isError = llm.model.isBlank(),
-                supportingText = { Text(stringResource(R.string.text_llm_model_all)) },
+                isError = modelError,
+                supportingText = modelSupport,
             )
         }
 
@@ -255,7 +261,10 @@ fun LlmAccessSection(snack: SnackController) {
                 showPicker = false
                 showCustomModel = true
             },
-            onDismiss = { showPicker = false },
+            onDismiss = {
+                showPicker = false
+                modelField.leave()
+            },
         )
     }
     if (showCustomModel) {

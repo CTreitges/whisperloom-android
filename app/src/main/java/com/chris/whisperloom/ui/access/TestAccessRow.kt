@@ -77,7 +77,8 @@ private fun ResultChip(outcome: AccessTest.Outcome) {
             live = true,
         )
         is AccessTest.Outcome.Failed -> StatusChip(
-            stringResource(R.string.rec_test_fail, failureText(outcome)),
+            // Ohne Vorsatz „Fehler:“ — Zeichen und Farbe des Chips sagen das schon (WA-FIXES R6).
+            failureText(outcome),
             R.drawable.ic_error,
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
@@ -91,7 +92,8 @@ fun failureText(f: AccessTest.Outcome.Failed): String = when (f.kind) {
     AccessTest.Kind.UNAUTHORIZED -> stringResource(if (f.code == 403) R.string.err_403 else R.string.err_401)
     AccessTest.Kind.NO_CREDIT -> stringResource(R.string.err_402)
     AccessTest.Kind.RATE_LIMIT -> stringResource(R.string.err_429)
-    AccessTest.Kind.SERVER -> stringResource(R.string.err_server, f.code)
+    // Ohne Code, mit dem naechsten Schritt (WA-FIXES R6); der Code bleibt in f.code fuer die Diagnose.
+    AccessTest.Kind.SERVER -> stringResource(R.string.fix_err_server)
     AccessTest.Kind.TIMEOUT -> stringResource(R.string.err_timeout)
     AccessTest.Kind.NETWORK -> stringResource(R.string.err_net)
     AccessTest.Kind.NOT_CLAUDE_BRIDGE -> stringResource(R.string.err_not_claude_bridge)
