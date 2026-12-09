@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
@@ -245,10 +247,14 @@ internal fun rememberModeDraft(mode: CustomMode) = ModeDraft(
     rememberSaveable { mutableStateOf(false) },
 )
 
-/** Die drei Felder des Bearbeiten-Dialogs (eigene Funktion, damit sie ohne Dialogfenster testbar sind). */
+/**
+ * Die drei Felder des Bearbeiten-Dialogs (eigene Funktion, damit sie ohne Dialogfenster testbar sind). Scrollt,
+ * weil der Text-Bereich des AlertDialog im Querformat und bei großer Schrift sonst das Feld „Modell“ auf eine
+ * Linie staucht (FOLGE-MODI-UI, WCAG 1.4.10).
+ */
 @Composable
 internal fun ModeEditFields(draft: ModeDraft) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Pflicht: Name und Anweisung — rot erst nach Verlassen oder Speichern, mit Anweisung (WA-FIXES Runde 3).
         val nameError = draft.nameField.error(draft.nameText.isBlank())
         val instructionError = draft.instructionField.error(draft.instructionText.isBlank())

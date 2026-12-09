@@ -1,5 +1,6 @@
 package com.chris.whisperloom.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -8,8 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import com.chris.whisperloom.R
 
 /**
@@ -50,18 +56,30 @@ fun rememberRequiredField(): RequiredField {
 /**
  * Ansage nach einem Absenden mit fehlenden Feldern (WA-FIXES Runde 3, Leitlinie 03): sichtbar unter dem
  * Knopf und als Live-Region, damit TalkBack den Fehler sofort meldet, nicht erst beim Wischen zum Feld.
+ *
+ * Der Live-Region-Knoten ist immer da und wechselt nur seinen Text (FOLGE-MODI-UI): TalkBack spricht
+ * Text-Änderungen einer bestehenden Live-Region; ein erst beim Absenden eingefügter Knoten meldet Compose nur
+ * als Änderung des Elternknotens. Ohne Ansage ist der Knoten leer und belegt keinen Platz.
  */
 @Composable
 fun MissingFieldsNote(visible: Boolean) {
-    if (!visible) return
-    StatusChip(
-        stringResource(R.string.fix_err_fields_missing),
-        R.drawable.ic_error,
-        MaterialTheme.colorScheme.errorContainer,
-        MaterialTheme.colorScheme.onErrorContainer,
-        Modifier.testTag(MISSING_FIELDS_TAG),
-        live = true,
-    )
+    val message = if (visible) stringResource(R.string.fix_err_fields_missing) else null
+    Box(
+        Modifier.clearAndSetSemantics {
+            testTag = MISSING_FIELDS_TAG
+            liveRegion = LiveRegionMode.Polite
+            if (message != null) text = AnnotatedString(message)
+        },
+    ) {
+        if (message != null) {
+            StatusChip(
+                message,
+                R.drawable.ic_error,
+                MaterialTheme.colorScheme.errorContainer,
+                MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
 }
 
 const val MISSING_FIELDS_TAG = "missing-fields"
