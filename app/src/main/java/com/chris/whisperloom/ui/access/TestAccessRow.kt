@@ -30,19 +30,26 @@ import kotlinx.coroutines.withContext
 
 /**
  * FilledTonalButton "Zugang pruefen" + Ergebnis-Chip (AnimatedVisibility, Live-Region).
- * [test] laeuft auf Dispatchers.IO.
+ * [test] laeuft auf Dispatchers.IO. [validate] prueft vorher die Pflichtfelder (markiert fehlende rot,
+ * WA-FIXES R6); false = die Pruefung laeuft nicht.
  */
 @Composable
-fun TestAccessRow(label: String, enabled: Boolean = true, test: () -> AccessTest.Outcome) {
+fun TestAccessRow(
+    label: String,
+    enabled: Boolean = true,
+    validate: () -> Boolean = { true },
+    test: () -> AccessTest.Outcome,
+) {
     var working by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<AccessTest.Outcome?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalButton(
-            onClick = {
-                working = true
+            onClick = onClick@{
                 outcome = null
+                if (!validate()) return@onClick
+                working = true
                 scope.launch {
                     val result = withContext(Dispatchers.IO) { test() }
                     outcome = result

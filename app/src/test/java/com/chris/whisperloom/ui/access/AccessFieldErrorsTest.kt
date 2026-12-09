@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,6 +22,8 @@ import com.chris.whisperloom.R
 import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.nav.SystemStatus
+import com.chris.whisperloom.api.AccessResolver
+import com.chris.whisperloom.ui.settings.LlmAccessScreen
 import com.chris.whisperloom.ui.settings.RecognitionScreen
 import com.chris.whisperloom.ui.state.AppEnv
 import com.chris.whisperloom.ui.state.LocalAppEnv
@@ -86,6 +89,62 @@ class AccessFieldErrorsTest {
         field(R.string.rec_base_url).performScrollTo().performClick()
         compose.waitForIdle()
         field(R.string.rec_model).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        compose.onNodeWithText(modelMissing).assertExists()
+    }
+
+    private fun isError(label: Int) = field(label).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+    private fun isNoError(label: Int) = field(label).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+
+    private fun pressTest(label: Int) {
+        compose.onNodeWithText(ctx.getString(label)).performScrollTo().assertIsEnabled().performClick()
+        compose.waitForIdle()
+    }
+
+    // Nacharbeit Runde 1: Absenden „Zugang pruefen“ markiert leere Pflichtfelder, auch nie angetippte.
+
+    @Test fun zugangPruefenMarkiertLeereAdresseUndModellDesEigenenServers() {
+        show { RecognitionScreen(it) }
+        pressTest(R.string.rec_test)
+        isError(R.string.rec_base_url)
+        isError(R.string.rec_model)
+        compose.onNodeWithText(ctx.getString(R.string.fix_err_url_invalid)).assertExists()
+        compose.onNodeWithText(modelMissing).assertExists()
+    }
+
+    @Test fun zugangPruefenMarkiertLeerenKeyBeimKatalogAnbieter() {
+        prefs.sttProviderId = "groq"
+        prefs.apiKey = ""
+        show { RecognitionScreen(it) }
+        compose.onNodeWithText(ctx.getString(R.string.fix_err_key_missing)).assertDoesNotExist()
+        pressTest(R.string.rec_test)
+        isError(R.string.rec_api_key)
+        compose.onNodeWithText(ctx.getString(R.string.fix_err_key_missing)).assertExists()
+    }
+
+    @Test fun kiZugangEigenerServerIstBeimOeffnenNichtRotUndBeimPruefenRotMitAnweisung() {
+        prefs.llmProviderId = "custom"
+        prefs.llmUrl = ""
+        prefs.llmModel = ""
+        show { LlmAccessScreen(it) }
+        isNoError(R.string.rec_base_url)
+        isNoError(R.string.text_llm_model)
+        pressTest(R.string.text_test)
+        isError(R.string.rec_base_url)
+        isError(R.string.text_llm_model)
+        compose.onNodeWithText(ctx.getString(R.string.fix_err_url_invalid)).assertExists()
+        compose.onNodeWithText(modelMissing).assertExists()
+    }
+
+    @Test fun kiZugangWieErkennungOhneModellIstNichtStillGesperrt() {
+        // Together „wie Erkennung“: ohne eingetragenes Textmodell (RefineBlock.NO_MODEL) war der Knopf gesperrt.
+        prefs.sttProviderId = "together"
+        prefs.apiKey = "test-key"
+        prefs.llmProviderId = AccessResolver.LLM_SAME
+        prefs.llmModel = ""
+        show { LlmAccessScreen(it) }
+        isNoError(R.string.text_llm_model)
+        pressTest(R.string.text_test)
+        isError(R.string.text_llm_model)
         compose.onNodeWithText(modelMissing).assertExists()
     }
 

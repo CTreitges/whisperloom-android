@@ -728,7 +728,11 @@ class MainFlowTest {
         prefs.refineMode = RefineMode.POLISH
         screen(env()) { LlmAccessScreen(it) }
         compose.onNodeWithText("bietet keine Textverbesserung", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Zugang prüfen").assertIsNotEnabled() // ohne Modell ginge die Pruefung ins Leere
+        // Ohne Modell ginge die Pruefung ins Leere: der Knopf ist nicht still gesperrt, sondern nennt
+        // beim Tipp das fehlende Feld (WA-FIXES R6, Nacharbeit 1).
+        compose.onNodeWithText("Zugang prüfen").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Trag die Modell-ID ein.").assertExists()
         compose.onNode(hasSetTextAction() and hasText("Modell")).performTextInput("meta-llama/Llama-3.3-70B-Instruct-Turbo")
         compose.waitForIdle()
         assertEquals("meta-llama/Llama-3.3-70B-Instruct-Turbo", Prefs(ctx).llmModel)

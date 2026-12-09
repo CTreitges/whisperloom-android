@@ -44,6 +44,7 @@ import com.chris.whisperloom.ui.components.modelLabel
 import com.chris.whisperloom.ui.components.providerLabel
 import com.chris.whisperloom.ui.components.providerShortName
 import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.models.offlineRule
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
@@ -72,8 +73,20 @@ fun LlmAccessSection(snack: SnackController) {
     var showKeySheet by rememberSaveable { mutableStateOf(false) }
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    // Anbieter mit Katalog: das Modell waehlt seit 3.9.1 jede Stufe ("Standard" = Empfehlung je Stufe) —
+    // hier gibt es keins mehr. Ohne Katalog (eigener Server, Ollama lokal, Together/DeepInfra "wie
+    // Erkennung") ist das Modell des Zugangs Pflicht und der Standard aller Stufen.
+    val catalog = provider.llmModels.isNotEmpty()
+    // Pflichtfelder (WA-FIXES R6): rot nach dem Verlassen oder beim Tipp auf „Zugang pruefen“, nicht
+    // schon beim Oeffnen. Adresse und Key nur im eigenen Zugang (sonst gelten die der Erkennung).
+    val urlField = rememberRequiredField()
+    val keyField = rememberRequiredField()
     val modelField = rememberRequiredField()
-    val modelError = modelField.error(llm.model.isBlank())
+    val urlMissing = useOwn && provider.needsUrl && prefs.llmUrl.isBlank()
+    val keyMissing = useOwn && provider.needsKey && prefs.llmKey.isBlank()
+    val modelMissing = !noLlmWithoutOwn && !catalog && llm.model.isBlank()
+    val urlError = urlField.error(urlMissing)
+    val modelError = modelField.error(modelMissing)
     val modelSupport: @Composable () -> Unit = {
         Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.text_llm_model_all))
     }
@@ -84,10 +97,6 @@ fun LlmAccessSection(snack: SnackController) {
     // also kein Picker, sondern das freie Feld wie ohne Pro.
     val pickable = pro && provider.hasLlm
     val loadable = !noLlmWithoutOwn && (pickable || provider.isOllama)
-    // Anbieter mit Katalog: das Modell waehlt seit 3.9.1 jede Stufe ("Standard" = Empfehlung je Stufe) —
-    // hier gibt es keins mehr. Ohne Katalog (eigener Server, Ollama lokal, Together/DeepInfra "wie
-    // Erkennung") ist das Modell des Zugangs Pflicht und der Standard aller Stufen.
-    val catalog = provider.llmModels.isNotEmpty()
     val modelValue = if (llm.model.isBlank()) "" else modelLabel(llm)
 
     // Lokal gibt es kein Default-Modell: das erste gefundene uebernehmen.
@@ -161,17 +170,18 @@ fun LlmAccessSection(snack: SnackController) {
                     OutlinedTextField(
                         value = prefs.llmUrl,
                         onValueChange = { prefs.llmUrl = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().then(urlField.modifier),
                         label = { Text(stringResource(if (provider.isOllama) R.string.text_ollama_url else R.string.rec_base_url)) },
                         placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "http://server:11434/v1") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         // Leer = Pflichtfeld offen: ohne URL ginge die Anfrage an "/chat/completions".
-                        isError = prefs.llmUrl.isBlank() || problem?.severity == ServerUrlCheck.Severity.ERROR,
+                        isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                         supportingText = {
                             Text(
                                 when {
                                     problem != null -> urlProblemText(problem)
+                                    urlError -> stringResource(R.string.fix_err_url_invalid)
                                     provider.isOllama -> stringResource(R.string.text_ollama_url_hint)
                                     else -> stringResource(R.string.rec_base_url_hint)
                                 },
@@ -179,7 +189,13 @@ fun LlmAccessSection(snack: SnackController) {
                         },
                     )
                 }
-                ApiKeyField(value = prefs.llmKey, onValueChange = { prefs.llmKey = it }, optional = !provider.needsKey)
+                ApiKeyField(
+                    value = prefs.llmKey,
+                    onValueChange = { prefs.llmKey = it },
+                    modifier = keyField.modifier,
+                    optional = !provider.needsKey,
+                    error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
+                )
                 ProviderNote(provider)
                 TextButton(onClick = { showKeySheet = true }) {
                     LoomIcon(R.drawable.ic_help, null, Modifier.size(18.dp))
@@ -217,7 +233,7 @@ fun LlmAccessSection(snack: SnackController) {
                 onSelect = { prefs.llmModel = it },
                 extraOption = stringResource(R.string.text_model_custom),
                 onExtra = { showCustomModel = true },
-                supportingText = { Text(stringResource(R.string.text_llm_model_all)) },
+                supportingText = modelSupport,
             )
             else -> OutlinedTextField(
                 value = prefs.llmModel,
@@ -244,8 +260,14 @@ fun LlmAccessSection(snack: SnackController) {
             ) { prefs.llmAccess() }
         }
 
-        // Ohne Modell (Together/DeepInfra "wie Erkennung") ginge die Pruefung ins Leere.
-        TestAccessRow(label = stringResource(R.string.text_test), enabled = !noLlmWithoutOwn && llm.refineBlock == null) {
+        // Ohne Modell (eigener Server, Together/DeepInfra "wie Erkennung") ginge die Pruefung ins Leere:
+        // der Knopf bleibt aktiv und markiert das leere Feld mit Anweisung, statt still gesperrt zu sein
+        // (WA-FIXES R6). Gesperrt nur, wo es gar keinen Textzugang gibt (Offline, ElevenLabs).
+        TestAccessRow(
+            label = stringResource(R.string.text_test),
+            enabled = !noLlmWithoutOwn && llm.refineBlock.let { it == null || it == RefineBlock.NO_MODEL },
+            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+        ) {
             AccessTest.llm(prefs.llmAccess(), prefs.language, prefs.prefs.modelCache::rememberNoTemperature)
         }
     }

@@ -1210,4 +1210,5 @@
     <string name="fix_err_url_invalid">Gib eine Adresse ein, die mit http:// oder https:// beginnt.</string>
     <string name="fix_err_server">Der Server meldet einen Fehler. Versuch es gleich noch einmal oder prüfe Adresse und Modell.</string>
     <string name="fix_err_model_missing">Trag die Modell-ID ein.</string>
+    <string name="fix_err_key_missing">Trag den API-Key ein.</string>
 </resources>

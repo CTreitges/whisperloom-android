@@ -36,6 +36,7 @@ import com.chris.whisperloom.ui.components.modelLabel
 import com.chris.whisperloom.ui.components.providerLabel
 import com.chris.whisperloom.ui.components.providerShortName
 import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.state.LocalAppEnv
 
 /**
@@ -54,8 +55,17 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
     var showKeySheet by rememberSaveable { mutableStateOf(false) }
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    // Pflichtfelder (WA-FIXES R6): rot nach dem Verlassen oder beim Tipp auf „Zugang pruefen“.
+    // Eigener Server: Adresse und Modell (kein Default, speaches/LocalAI lehnen ein leeres model ab);
+    // Katalog-Anbieter: der Key.
+    val urlField = rememberRequiredField()
+    val keyField = rememberRequiredField()
     val modelField = rememberRequiredField()
-    val modelError = modelField.error(prefs.apiModel.isBlank())
+    val urlMissing = provider.isCustom && prefs.apiBaseUrl.isBlank()
+    val keyMissing = provider.needsKey && !provider.isCustom && prefs.apiKey.isBlank()
+    val modelMissing = provider.isCustom && prefs.apiModel.isBlank()
+    val urlError = urlField.error(urlMissing)
+    val modelError = modelField.error(modelMissing)
     val modelSupport: @Composable () -> Unit = {
         Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.model_custom_info))
     }
@@ -91,19 +101,31 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             OutlinedTextField(
                 value = prefs.apiBaseUrl,
                 onValueChange = { prefs.apiBaseUrl = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(urlField.modifier),
                 label = { Text(stringResource(R.string.rec_base_url)) },
                 placeholder = { Text("https://server:8000/v1") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                isError = problem?.severity == ServerUrlCheck.Severity.ERROR,
+                isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                 supportingText = {
-                    Text(if (problem != null) urlProblemText(problem) else stringResource(R.string.rec_base_url_hint))
+                    Text(
+                        when {
+                            problem != null -> urlProblemText(problem)
+                            urlError -> stringResource(R.string.fix_err_url_invalid)
+                            else -> stringResource(R.string.rec_base_url_hint)
+                        },
+                    )
                 },
             )
         }
 
-        ApiKeyField(value = prefs.apiKey, onValueChange = { prefs.apiKey = it }, optional = provider.isCustom)
+        ApiKeyField(
+            value = prefs.apiKey,
+            onValueChange = { prefs.apiKey = it },
+            modifier = keyField.modifier,
+            optional = provider.isCustom,
+            error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
+        )
 
         if (pro) {
             LoomPickerField(
@@ -145,7 +167,10 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             Text(stringResource(R.string.rec_key_where))
         }
 
-        TestAccessRow(label = stringResource(R.string.rec_test)) {
+        TestAccessRow(
+            label = stringResource(R.string.rec_test),
+            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+        ) {
             AccessTest.stt(prefs.sttAccess(), Vocabulary.prompt(Vocabulary.entries(prefs.apiPrompt)).text, prefs.language)
         }
 
