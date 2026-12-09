@@ -52,6 +52,12 @@ data class ShareUiState(
     val hideFillers: Boolean = true,
     /** FEHLER GESAMT: Grund der ersten Datei. */
     val failure: String? = null,
+    /** Chip "Ursprungstext": die Erkennung statt der KI-Fassung zeigen (und kopieren/teilen). */
+    val showOriginal: Boolean = false,
+    /** "Neu verarbeiten" rechnet gerade. */
+    val reprocessing: Boolean = false,
+    /** Warum das letzte "Neu verarbeiten" ohne KI blieb; der bisherige Text blieb stehen. null = kein Fehler. */
+    val reprocessFailed: String? = null,
 ) {
     val results: List<SharedTranscript> get() = files.mapNotNull { it.result }
     val hasErrors: Boolean get() = files.any { it.error != null }
@@ -62,6 +68,12 @@ data class ShareUiState(
 
     /** Die fuer geteilte Audios eingestellte KI-Stufe dieses Laufs; OFF = keine. */
     val refineMode: RefineMode get() = results.firstOrNull { it.refineMode != RefineMode.OFF }?.refineMode ?: RefineMode.OFF
+
+    /** Name des eigenen Modus der KI-Fassung (nach "Neu verarbeiten"); null = eingebaute Stufe. */
+    val refineCustomName: String? get() = results.firstOrNull { it.refineMode != RefineMode.OFF }?.refineCustomName
+
+    /** Es gibt eine KI-Fassung — dann lohnt der Umschalter zwischen ihr und dem Ursprungstext. */
+    val hasRefined: Boolean get() = results.any { it.paragraphsRefined != null }
 
     /** Grund, falls die Textverbesserung bei einer Datei gescheitert ist (der erste). */
     val refineSkipped: String? get() = results.firstNotNullOfOrNull { it.refineSkipped }
