@@ -257,6 +257,12 @@ data class SharedTranscript(
     val refineSkipped: String? = null,
     /** Online gescheitert, das lokale Textmodell hat verbessert (nur Hinweis, kein Fehler). */
     val refineLocalFallback: Boolean = false,
+    /** Rohtext je Stueck — die Grundlage fuers "Neu verarbeiten" im Teilen-Fenster (WA-WHATSAPP). */
+    val parts: List<String> = emptyList(),
+    /** Wirksame Sprache der Erkennung; der Prompt beim Neu-Verarbeiten haengt davon ab. */
+    val language: String = "auto",
+    /** Name des eigenen Modus der KI-Fassung; null = eingebaute Stufe ([refineMode]). */
+    val refineCustomName: String? = null,
 )
 
 /**
@@ -347,6 +353,8 @@ object SharedAudioTranscriber {
                 refineMode = refined.mode,
                 refineSkipped = refined.skipped,
                 refineLocalFallback = refined.localFallback,
+                parts = parts.toList(),
+                language = language,
             )
         } finally {
             temp.delete()

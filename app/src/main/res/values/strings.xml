@@ -1179,4 +1179,36 @@
     <string name="modes_field_instruction">Anweisung an das Textmodell</string>
     <string name="modes_field_model">Textmodell (optional)</string>
     <string name="modes_field_model_hint">Leer = Modell von „Glätten“</string>
+
+    <!-- Markieren-Menü (WA-SELECT): Drei-Punkte-Menü „Mit WhisperLoom verarbeiten“ -->
+    <string name="select_label">Mit WhisperLoom verarbeiten</string>
+    <string name="select_speak">Anweisung sprechen</string>
+    <string name="select_speak_sub">Sag, was mit dem markierten Text passieren soll</string>
+    <string name="select_listening">Ich höre zu … Sprich deine Anweisung.</string>
+    <string name="select_done">Fertig</string>
+    <string name="select_cancel">Abbrechen</string>
+    <string name="select_working">Wird verarbeitet …</string>
+    <string name="select_modes">Oder einen Modus wählen</string>
+    <string name="select_locked_row">Gesperrt – wie „Prompt“ freischalten</string>
+    <string name="select_locked">Freischaltung fehlt: unter Einstellungen › Erweitert die Stufe „Prompt“ anbieten. Der Text bleibt unverändert.</string>
+    <string name="select_no_instruction">Keine Anweisung erkannt – der Text bleibt unverändert.</string>
+    <string name="select_failed">Nicht verarbeitet – der Text bleibt unverändert.</string>
+    <string name="select_no_mic">Mikrofon nicht erlaubt – der Text bleibt unverändert.</string>
+    <string name="select_readonly">Das Feld ist schreibgeschützt. Kopiere das Ergebnis und füge es selbst ein.</string>
+    <string name="select_copy">Kopieren</string>
+    <string name="select_close">Schließen</string>
+    <string name="select_interrupted">Unterbrochen – der Text bleibt unverändert.</string>
+    <!-- WA-WHATSAPP: Sprachnachricht neu verarbeiten, Ursprungstext -->
+    <string name="wa_share_reprocess">Neu verarbeiten</string>
+    <string name="wa_share_reprocess_title">Neu verarbeiten</string>
+    <string name="wa_share_reprocess_hint">Aus dem erkannten Text mit einem anderen Modus: eine Text-Anfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
+    <string name="wa_share_reprocess_slots">Deine Plätze</string>
+    <string name="wa_share_reprocess_custom">Eigene Modi</string>
+    <string name="wa_share_reprocess_locked">Pro-Funktion wie „Prompt“ – unter Erweitert freischalten</string>
+    <string name="wa_share_reprocess_busy">Wird neu verarbeitet …</string>
+    <string name="wa_share_reprocess_failed">Neu verarbeiten ohne Erfolg, der bisherige Text bleibt: %s</string>
+    <string name="wa_share_original">Ursprungstext</string>
+    <string name="wa_share_custom_note">Modus „%s“ · Ursprungstext über den Chip oben</string>
+    <string name="wa_history_custom_section">Eigene Modi</string>
+    <string name="wa_history_custom_note">Eigener Modus „%1$s“ · %2$s</string>
 </resources>

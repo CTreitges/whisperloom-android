@@ -29,6 +29,9 @@ object SharedRefine {
      * eigenen Zugang gilt wie "Aus": so gewollt, kein Hinweis.
      *
      * @param onStart vor der ersten Rechnung; `local` = das lokale Textmodell rechnet (Fortschrittszeile).
+     * @param refinement die Verarbeitung; ab Werk die eingestellte Stufe fuer geteilte Audios, beim
+     *   "Neu verarbeiten" im Teilen-Fenster die gewaehlte (auch ein eigener Modus, WA-WHATSAPP).
+     * @param networkProven das Netz hat die Erkennung gerade getragen — beim Neu-Verarbeiten nicht.
      */
     fun run(
         context: Context,
@@ -37,10 +40,12 @@ object SharedRefine {
         language: String,
         isCancelled: () -> Boolean = { false },
         onStart: (local: Boolean) -> Unit = {},
+        refinement: Refinement = prefs.refinementFor(RefineWay.SHARE),
+        networkProven: Boolean = prefs.engine != Engine.OFFLINE,
     ): Result {
-        val mode = prefs.refinementFor(RefineWay.SHARE).mode
+        val mode = refinement.mode
         if (mode == RefineMode.OFF) return Result(mode, null, null)
-        val plan = RefinePlan.of(context, prefs, mode)
+        val plan = RefinePlan.of(context, prefs, mode, networkProven, refinement.custom?.model.orEmpty())
         val route = plan.route
         if (route is RefineRoute.Raw) {
             val hint = route.hint ?: return Result(RefineMode.OFF, null, null)
@@ -49,7 +54,7 @@ object SharedRefine {
         // Hinweise von plan.refine: online gescheitert und lokal verbessert — oder mit dem Fallback verbessert,
         // das zeigt die Ansicht nicht eigens (der Text ist ja verbessert).
         var localFallback = false
-        val result = run(prefs, parts, language, isCancelled, { onStart(route == RefineRoute.Local) }) { raw, refinement ->
+        val result = run(prefs, parts, language, isCancelled, { onStart(route == RefineRoute.Local) }, refinement) { raw, refinement ->
             plan.refine(raw, language, refinement, onNote = { if (it == RefinePlan.MSG_ONLINE_FAILED_LOCAL) localFallback = true }, cancelled = isCancelled)
         }
         return if (result.paragraphs != null) result.copy(localFallback = localFallback) else result
@@ -74,9 +79,9 @@ object SharedRefine {
         language: String,
         isCancelled: () -> Boolean = { false },
         onStart: () -> Unit = {},
+        refinement: Refinement = prefs.refinementFor(RefineWay.SHARE),
         refine: (raw: String, refinement: Refinement) -> String,
     ): Result {
-        val refinement = prefs.refinementFor(RefineWay.SHARE)
         val mode = refinement.mode
         if (mode == RefineMode.OFF) return Result(mode, null, null)
         onStart()

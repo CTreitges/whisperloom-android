@@ -26,8 +26,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
@@ -75,7 +78,11 @@ fun ShareScreen(
     onHideFillersChange: (Boolean) -> Unit,
     onOpenSetup: () -> Unit,
     onOpenRefine: () -> Unit,
+    modes: List<ShareModeOption> = emptyList(),
+    onReprocess: (ShareModeOption) -> Unit = {},
+    onShowOriginalChange: (Boolean) -> Unit = {},
 ) {
+    var showSheet by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val copiedText = stringResource(R.string.share_copied)
@@ -119,6 +126,14 @@ fun ShareScreen(
                 TranscriptActionBar {
                     ActionBarButton(R.drawable.ic_content_copy, stringResource(R.string.share_copy), copy)
                     ActionBarButton(R.drawable.ic_share, stringResource(R.string.share_forward), onShare, primary = true)
+                    if (modes.isNotEmpty()) {
+                        ActionBarButton(
+                            R.drawable.ic_refresh,
+                            stringResource(R.string.wa_share_reprocess),
+                            { showSheet = true },
+                            enabled = !state.reprocessing && state.results.isNotEmpty(),
+                        )
+                    }
                     if (state.hasErrors) {
                         IconButton(onClick = onRetryAll, modifier = Modifier.size(56.dp)) {
                             Icon(
@@ -135,7 +150,14 @@ fun ShareScreen(
             SharePhase.NO_FILE -> NoFileCard(padding, onClose)
             SharePhase.NOT_CONFIGURED -> NotConfiguredCard(padding, onOpenSetup, onClose)
             SharePhase.ALL_FAILED -> AllFailedCard(padding, state.failure, onRetryAll, onClose)
-            SharePhase.LOADING, SharePhase.DONE -> TranscriptContent(state, padding, onRetryFile, onHideFillersChange, onOpenRefine)
+            SharePhase.LOADING, SharePhase.DONE -> TranscriptContent(state, padding, onRetryFile, onHideFillersChange, onOpenRefine, onShowOriginalChange)
+        }
+    }
+
+    if (showSheet && done) {
+        ReprocessSheet(modes, onDismiss = { showSheet = false }) { option ->
+            showSheet = false
+            onReprocess(option)
         }
     }
 }
@@ -149,8 +171,10 @@ private fun TranscriptContent(
     onRetryFile: (Int) -> Unit,
     onHideFillersChange: (Boolean) -> Unit,
     onOpenRefine: () -> Unit,
+    onShowOriginalChange: (Boolean) -> Unit,
 ) {
     val loading = state.phase == SharePhase.LOADING
+    val done = state.phase == SharePhase.DONE
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -163,12 +187,17 @@ private fun TranscriptContent(
             // Waehrend der Ausblend-Animation ist progress schon null — dann ein leerer Platzhalter.
             ProgressBlock(state.progress ?: ShareProgress(0, state.files.size, 0, 1, ""))
         }
+        // Ursprungstext und KI-Fassung umschalten (WA-WHATSAPP) — nur wenn es eine KI-Fassung gibt.
+        if (done && (state.hasRefined || state.reprocessing)) {
+            OriginChips(state.showOriginal, refineLabel(state), state.reprocessing, onShowOriginalChange)
+        }
         TranscriptList(state, onRetryFile, Modifier.weight(1f))
-        if (state.phase == SharePhase.DONE) {
-            RefineNote(state, onOpenRefine)
+        if (done) {
+            state.reprocessFailed?.let { TranscriptNote(stringResource(R.string.wa_share_reprocess_failed, it), error = true) }
+            if (!state.showOriginal) RefineNote(state, onOpenRefine)
             // Zeigt jede Datei ihre KI-Fassung, gibt es nichts umzuschalten — die Stufe waehlt
-            // man in den Einstellungen, nicht hier.
-            if (state.hasUnrefined) FillerToggleBar(state.hideFillers, onHideFillersChange)
+            // man in den Einstellungen, nicht hier. Beim Ursprungstext gilt der Schalter wieder.
+            if (state.hasUnrefined || state.showOriginal) FillerToggleBar(state.hideFillers, onHideFillersChange)
         }
     }
 }
@@ -179,10 +208,24 @@ private fun TranscriptContent(
  * teilweise gescheitert — dann mit Anzahl, sonst saehe die KI-Fassung der anderen Dateien wie
  * gescheitert aus. Bei "Aus" nichts.
  */
+/** Name der KI-Fassung: der eigene Modus oder die eingebaute Stufe. */
+@Composable
+private fun refineLabel(state: ShareUiState): String = when {
+    !state.hasRefined -> stringResource(R.string.wa_share_reprocess_busy)
+    else -> state.refineCustomName ?: levelLabel(state.refineMode)
+}
+
 @Composable
 private fun RefineNote(state: ShareUiState, onOpenRefine: () -> Unit) {
     val mode = state.refineMode
     if (mode == RefineMode.OFF) return
+    // Eigener Modus nach "Neu verarbeiten": der Link fuehrte zur Stufe der Einstellungen, die hier nicht gilt.
+    state.refineCustomName?.let { name ->
+        if (state.refineSkipped == null) {
+            TranscriptNote(stringResource(R.string.wa_share_custom_note, name))
+            return
+        }
+    }
     val skipped = state.refineSkipped
     val failures = state.refineFailures
     if (skipped == null && !state.refineLocalFallback) {
@@ -282,7 +325,7 @@ private fun TranscriptList(state: ShareUiState, onRetryFile: (Int) -> Unit, modi
             }
             val result = file.result
             when {
-                result != null -> transcriptParagraphs("t$index", ShareText.paragraphs(result, state.hideFillers), nothing)
+                result != null -> transcriptParagraphs("t$index", ShareText.paragraphs(result, state.hideFillers, state.showOriginal), nothing)
                 file.error != null -> item(key = "f$index") {
                     DisableSelection {
                         ErrorCard(
