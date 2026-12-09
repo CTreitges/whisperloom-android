@@ -33,7 +33,8 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
-        prefs = Prefs(this).also { it.observe(onPrefsChange) }
+        // Verbunden heisst: der Nutzer hat die Bedienungshilfe (wieder) eingeschaltet — eine Pause ist vorbei.
+        prefs = Prefs(this).also { it.kassePaused = false; it.observe(onPrefsChange) }
         syncBubble()
         FloatingMicService.overlayConnected() // laeuft der Knopf schon, holt er sein Fenster mit diesem Token nach (K3)
         report()
@@ -46,6 +47,20 @@ class TextInserterAccessibilityService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         release()
         return super.onUnbind(intent)
+    }
+
+    // --- Pause fuer andere Apps (WA-KASSE-BUILD, [KassePause]) --------------------
+
+    /**
+     * Erst den Knopf beenden — Bindung loesen und Dienst stoppen, ohne ein Recht zu entziehen —, dann die
+     * Bedienungshilfe per disableSelf() aus. Android streicht sie aus `enabled_accessibility_services`; fremde Apps
+     * sehen keinen aktiven Dienst mehr, WhisperLoom bekommt keine Ereignisse mehr. Das Overlay-Recht bleibt erteilt.
+     */
+    private fun pauseForOtherApps() {
+        Prefs(this).kassePaused = true
+        release()
+        stopService(Intent(this, FloatingMicService::class.java))
+        disableSelf()
     }
 
     // --- Schwebender Knopf (WA-BTN-SETTING) ------------------------------------
@@ -158,6 +173,13 @@ class TextInserterAccessibilityService : AccessibilityService() {
         private var instance: TextInserterAccessibilityService? = null
 
         fun isRunning(): Boolean = instance != null
+
+        /** Fuer andere Apps pausieren ([pauseForOtherApps]); false = Bedienungshilfe war schon aus. Nur auf Nutzer-Aktion. */
+        fun pause(): Boolean {
+            val service = instance ?: return false
+            service.pauseForOtherApps()
+            return true
+        }
 
         /**
          * WindowManager der verbundenen Bedienungshilfe fuer das Overlay des Knopfs (TYPE_ACCESSIBILITY_OVERLAY,
