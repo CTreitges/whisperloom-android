@@ -129,15 +129,23 @@ class TextInserterAccessibilityService : AccessibilityService() {
     }
 
     /** Momentaufnahme ueber alle Fenster (flagRetrieveInteractiveWindows). */
-    private fun currentFocusState(): FieldFocus =
-        focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT), prefs?.bubbleUnknownFields == true)
+    private fun currentFocusState(): FieldFocus {
+        val all = windows
+        return focusOf(
+            all.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT), prefs?.bubbleUnknownFields == true,
+            keyboardBox(all),
+        )
+    }
+
+    /** Lage des Tastatur-Fensters (nur das Rechteck); null = keine Tastatur offen. */
+    private fun keyboardBox(all: List<AccessibilityWindowInfo>): Box? =
+        all.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.let { w -> Rect().also { w.getBoundsInScreen(it) }.let { Box(it.left, it.top, it.right, it.bottom) } }
 
     /** Lage des Fokusfelds fuer die Knopf-Position (WA-BTN-POS); nur Rechtecke, kein Inhalt. */
     private fun currentFieldLayout(): FieldLayout? {
         val focused = resolveInputFocus(findFocus(AccessibilityNodeInfo.FOCUS_INPUT))?.takeIf { it.isEditable } ?: return null
-        val keyboardTop = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
-            ?.let { w -> Rect().also { w.getBoundsInScreen(it) }.top }
-        return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardTop)
+        return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardBox(windows))
     }
 
     override fun onInterrupt() { /* nicht benoetigt */ }
@@ -197,9 +205,15 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /**
          * Meldung aus den Fenstertypen und dem Eingabefokus: Tastatur offen = ein Fenster vom Typ
-         * [AccessibilityWindowInfo.TYPE_INPUT_METHOD]; Passwort nach Knoten oder Eingabetyp.
+         * [AccessibilityWindowInfo.TYPE_INPUT_METHOD]; Passwort nach Knoten oder Eingabetyp. [keyboard] = Lage des
+         * Tastatur-Fensters, damit der Knopf bei neuer Tastatur-Lage im selben Feld neu gesetzt wird.
          */
-        internal fun focusOf(windowTypes: List<Int>, focused: AccessibilityNodeInfo?, unknownFields: Boolean = false): FieldFocus {
+        internal fun focusOf(
+            windowTypes: List<Int>,
+            focused: AccessibilityNodeInfo?,
+            unknownFields: Boolean = false,
+            keyboard: Box? = null,
+        ): FieldFocus {
             val keyboardOpen = AccessibilityWindowInfo.TYPE_INPUT_METHOD in windowTypes
             // Ohne Tastatur zeigt sich der Knopf ohnehin nicht: dann keine Suche im Teilbaum bei jedem Fokuswechsel.
             val node = if (keyboardOpen) resolveInputFocus(focused) else focused
@@ -209,6 +223,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
                 field = field,
                 password = node != null && field != null && isPassword(node),
                 keyboardOpen = keyboardOpen,
+                keyboard = keyboard.takeIf { keyboardOpen },
             )
         }
 

@@ -10,9 +10,10 @@ data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
 
 /**
  * Lage am Bildschirm, wie die Bedienungshilfe sie meldet — nur Rechtecke, nie Inhalt: das Fokusfeld,
- * die uebrigen sichtbaren editierbaren Felder seines Fensters und die Oberkante der Tastatur (null = zu).
+ * die uebrigen sichtbaren editierbaren Felder seines Fensters und das Fenster der Tastatur (null = zu), so wie die
+ * Bedienungshilfe es meldet: angedockt unten oder schwebend (z. B. Gboards Leiste bei Hardware-Tastatur oder Maus).
  */
-data class FieldLayout(val field: Box, val others: List<Box>, val keyboardTop: Int?)
+data class FieldLayout(val field: Box, val others: List<Box>, val keyboard: Box?)
 
 /** Ergebnis von [BubblePlacement.place]: Zielposition des Knopf-Fensters und warum. */
 data class Placement(val pos: BubblePos, val reason: Reason) {
@@ -39,7 +40,8 @@ data class Placement(val pos: BubblePos, val reason: Reason) {
  * 3. Haengt er im Feld, rutscht er nach oben, bis er knapp darueber steht.
  * 4. Liegt dann ein Feld (oder weiter das Fokusfeld) im Weg, weicht er nach unten aus — bis er frei steht,
  *    im dichten Formular ohne freien Platz bis zur Tastatur direkt unter das Fokusfeld.
- * Immer gilt: ganz im Bildschirm und nie unter der offenen Tastatur. Passt nach unten nichts mehr,
+ * Immer gilt: ganz im Bildschirm und nie unter der offenen, unten angedockten Tastatur. Eine schwebende Tastatur ist
+ * kein Boden, sondern nur ein Hindernis wie ein Feld (EXTRA-DREH-KNOPF). Passt nach unten nichts mehr,
  * bleibt er ueber dem Fokusfeld stehen — das Feld, in das diktiert wird, verdeckt er nie.
  *
  * Die gemerkte Position (`Prefs.floatX/floatY`) aendert diese Rechnung nie; gespeichert wird nur,
@@ -54,7 +56,7 @@ object BubblePlacement {
 
     /**
      * @param width/height Groesse des Knopf-Fensters (das ganze Fenster nimmt Beruehrungen an).
-     * @param keyboardTop Oberkante der Tastatur; null = Tastatur zu.
+     * Die Tastatur steht in [FieldLayout.keyboard]; null = zu.
      */
     fun place(
         layout: FieldLayout,
@@ -65,7 +67,9 @@ object BubblePlacement {
         screenH: Int,
     ): Placement {
         val field = layout.field
-        val usableBottom = (layout.keyboardTop ?: screenH).coerceIn(0, screenH)
+        val keyboard = layout.keyboard
+        val dockedTop = keyboard?.takeIf { isDocked(it, screenH) }?.top
+        val usableBottom = (dockedTop ?: screenH).coerceIn(0, screenH)
         fun fit(x: Int, y: Int) = BubblePosition.clamp(x, y, width, height, screenW, usableBottom)
         fun box(p: BubblePos) = Box(p.x, p.y, p.x + width, p.y + height)
 
@@ -83,7 +87,7 @@ object BubblePlacement {
             if (reason == Placement.Reason.KEPT) reason = Placement.Reason.SLID_UP
         }
 
-        val blockers = layout.others + field
+        val blockers = layout.others + field + listOfNotNull(keyboard?.takeIf { dockedTop == null })
         if (blockers.none { box(pos).overlaps(it) }) return Placement(pos, reason)
 
         val down = dodgeDown(pos, width, height, blockers, usableBottom)
@@ -95,6 +99,12 @@ object BubblePlacement {
         }
         return Placement(pos, reason)
     }
+
+    /**
+     * Unten angedockt = der Abstand unter der Tastatur ist kleiner als sie hoch ist (nur Navigationsleiste darunter).
+     * Schwebende Leisten und Tastaturen mitten im Bild sind es nicht: ihre Oberkante ist kein Boden fuer den Knopf.
+     */
+    fun isDocked(keyboard: Box, screenH: Int): Boolean = screenH - keyboard.bottom < keyboard.bottom - keyboard.top
 
     /** Schiebt den Knopf unter jedes ueberlappende Feld, bis er frei steht; null = unten kein Platz. */
     private fun dodgeDown(start: BubblePos, width: Int, height: Int, blockers: List<Box>, usableBottom: Int): BubblePos? {
