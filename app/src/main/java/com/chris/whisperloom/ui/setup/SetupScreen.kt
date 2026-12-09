@@ -149,7 +149,12 @@ fun SetupScreen(step: Int, nav: NavState) {
                         // R15: die Tour ist ein Angebot. Ohne Tour gilt das Einsteiger-Heft als gesehen (Hilfe hat beide Touren).
                         onSkipTour = if (prefs.tutorialSeen) null else ({
                             TutorialKind.BASICS.markSeen(prefs.prefs)
-                            if (!prefs.overlaySkipped && env.status.canDrawOverlays) FloatingMicService.start(ctx)
+                            // Wie onFinish: der Knopf ist eine Einstellung, die App startet keinen Dienst selbst,
+                            // und ohne Bedienungshilfe bleibt er aus (Regel 7d56784).
+                            val startBubble = HomeStatus.startsAfterSetup(
+                                prefs.overlaySkipped, env.status.micGranted, env.status.canDrawOverlays, env.status.a11yRunning,
+                            )
+                            if (startBubble) prefs.bubbleEnabled = true
                             nav.replaceAll(Screen.Home)
                         }),
                     )

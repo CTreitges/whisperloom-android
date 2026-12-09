@@ -463,8 +463,8 @@ class FloatingMicService : Service() {
 
     private lateinit var crossWindow: ModeCrossWindow
 
-    /** Modi im Kreuz und in den TalkBack-Aktionen: "Prompt" nur, wenn eingeschaltet. */
-    private fun crossModes() = RefineMode.settings(prefs.promptLevelEnabled)
+    /** Modi im Kreuz und in den TalkBack-Aktionen ([ModeCross.modes]). */
+    private fun crossModes() = ModeCross.modes(prefs.promptLevelEnabled)
 
     private fun canRecord() =
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&

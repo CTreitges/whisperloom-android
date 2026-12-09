@@ -194,6 +194,8 @@ class ModeCrossWindow(
             RefineMode.BEAUTIFY -> R.string.kb_level_beautify
             RefineMode.SUMMARIZE -> R.string.kb_level_summarize
             RefineMode.PROMPT -> R.string.kb_level_prompt
+            // Steht nicht im Kreuz (Entscheidung Christof 09.12.), der Zweig haelt das when vollstaendig.
+            RefineMode.INSTRUCT -> R.string.modes_level_instruct_short
         }
     }
 }

@@ -59,6 +59,14 @@ object ModeCross {
     /** Fingerweg, ab dem das Kreuz voll deckend ist — vor der Einrast-Schwelle, damit man liest, bevor etwas einrastet. */
     const val FULL_ALPHA_DP = 32f
 
+    /**
+     * Ziele im Kreuz und in den TalkBack-Aktionen: "Prompt" nur, wenn eingeschaltet. "Nach Anweisung" steht
+     * vorerst nicht im Kreuz (Entscheidung Christof 09.12.2026: im kleinen Querformat ueberlappen 7 Ziele);
+     * erreichbar bleibt es ueber Tastatur, Plaetze und Markieren-Menue.
+     */
+    fun modes(promptEnabled: Boolean): List<RefineMode> =
+        RefineMode.settings(promptEnabled).filter { it != RefineMode.INSTRUCT }
+
     /** Effektivpegel je 20-ms-Rahmen (≈ −36 dBFS), ab dem der Rahmen als Sprache zaehlt. */
     const val SPEECH_RMS = 0.015f
 

@@ -15,6 +15,7 @@ import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.llm.OfflineRefineFixture
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -231,7 +232,10 @@ class FloatingMicModeTest {
         starten()
         val info = bubble.createAccessibilityNodeInfo()
         val labels = info.actionList.mapNotNull { it.label?.toString() }
-        for (mode in RefineMode.settings(promptEnabled = true)) {
+        // "Nach Anweisung" vorerst nicht am Knopf (Entscheidung Christof 09.12.2026), auch freigeschaltet.
+        val instruct = app.getString(R.string.cd_bubble_action_mode, app.getString(ModeCrossWindow.labelRes(RefineMode.INSTRUCT)))
+        assertFalse("$instruct in $labels", instruct in labels)
+        for (mode in ModeCross.modes(promptEnabled = true)) {
             val name = app.getString(ModeCrossWindow.labelRes(mode))
             val label = if (mode == RefineMode.POLISH) {
                 app.getString(R.string.cd_bubble_action_mode_active, name)
