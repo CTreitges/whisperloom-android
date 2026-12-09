@@ -1250,11 +1250,11 @@
     <string name="tut2_done_with_tour">Mit kurzer Tour loslegen</string>
     <string name="tut_feature_modes_title">Modi und Plätze</string>
     <!-- FOLGE-TUTORIAL-TEXT: Tour-Texte nennen die Freischaltung (SelectionProcessor.locked, ModeSlot.needsPro). -->
-    <string name="tut_feature_modes_body">Die Tastatur zeigt „Aus“, vier Plätze und „Eigene“, belegt unter Einstellungen › Modi. „Nach Anweisung“ und eigene Modi schaltest du unter Einstellungen › Pro-Funktionen frei.</string>
+    <string name="tut_feature_modes_body">Tastatur: „Aus“, vier Plätze, „Eigene“; belegt unter Einstellungen › Modi. „Nach Anweisung“ und eigene Modi freischalten: Einstellungen › Pro-Funktionen › Modus „Prompt“ anbieten.</string>
     <string name="tut_feature_keyboard_title">Tastatur: Senden und Verlauf</string>
     <string name="tut_feature_keyboard_body">Die Eingabe-Taste zeigt, was das Feld tut, etwa Senden oder Suchen, und führt es aus. Die Verlauf-Taste öffnet deine letzten Diktate in der App.</string>
     <string name="tut_feature_select_title">Markierten Text bearbeiten</string>
-    <string name="tut_feature_select_body">Text markieren, im Menü „Mit WhisperLoom verarbeiten“ (oft unter ⋮) einen Modus wählen. Anweisung sprechen: Pro-Funktion, unter Einstellungen › Pro-Funktionen freischalten.</string>
+    <string name="tut_feature_select_body">Text markieren, im Menü „Mit WhisperLoom verarbeiten“ (oft unter ⋮) einen Modus wählen. Anweisung sprechen freischalten: Einstellungen › Pro-Funktionen › Modus „Prompt“ anbieten.</string>
     <string name="tut_feature_share_title">Sprachnachrichten neu verarbeiten</string>
     <string name="tut_feature_share_body">Teilst du eine Sprachnachricht, etwa aus WhatsApp, kannst du den Text mit einem anderen Modus neu verarbeiten. Der Ursprungstext bleibt abrufbar.</string>
     <string name="tut_feature_help_title">Modi, Tastatur und Markieren</string>

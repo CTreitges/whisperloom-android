@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.Prefs
+import com.chris.whisperloom.ProFeature
+import com.chris.whisperloom.R
 import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.nav.SystemStatus
@@ -76,18 +78,37 @@ class TutorialTextUnlockTest {
         return nav
     }
 
+    /**
+     * Echter Weg zum Schalter, der "Anweisung", "Nach Anweisung" und eigene Modi freischaltet (`promptLevelEnabled`):
+     * Gruppe "Pro-Funktionen" (`settings_group_advanced`) und Schalter-Titel von [ProFeature.PROMPT] — aus den
+     * sichtbaren Texten der Einstellungen, damit ein umbenannter Schalter den Tour-Text rot macht (Pruefer review-1).
+     */
+    private fun switchPath(): String =
+        "Einstellungen › ${ctx.getString(R.string.settings_group_advanced)} › ${ctx.getString(ProFeature.PROMPT.title)}"
+
     @Test fun markierenSeiteNenntFreischaltungFuerAnweisung() {
         featureTourAt(FeatureChapter.SELECT.ordinal)
         compose.onNodeWithText("Markierten Text bearbeiten").assertIsDisplayed()
-        compose.onNodeWithText("Anweisung sprechen: Pro-Funktion", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Einstellungen › Pro-Funktionen", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Anweisung sprechen freischalten", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(switchPath(), substring = true).assertIsDisplayed()
     }
 
     @Test fun modiSeiteNenntFreischaltungFuerNachAnweisungUndEigeneModi() {
         featureTourAt(FeatureChapter.MODES.ordinal)
         compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
-        compose.onNodeWithText("„Nach Anweisung“ und eigene Modi", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Einstellungen › Pro-Funktionen", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("„Nach Anweisung“ und eigene Modi freischalten", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(switchPath(), substring = true).assertIsDisplayed()
+    }
+
+    @Test fun jederTourTextMitFreischaltungNenntDenSchalter() {
+        // Klasse: jeder Text der Tour "Neue Funktionen" (Kapitel, Hilfe-Kurztext, Angebot), der eine Freischaltung
+        // erwaehnt, nennt den echten Schalter samt Weg.
+        val texte = FeatureChapter.entries.associate { it.name to ctx.getString(it.body) } +
+            listOf(R.string.tut_feature_help_intro, R.string.tut_offer_body).associateWith { ctx.getString(it) }
+                .mapKeys { ctx.resources.getResourceEntryName(it.key) }
+        val ohneSchalter = texte.filterValues { (it.contains("freischalt") || it.contains("Pro-Funktion")) && !it.contains(switchPath()) }
+        assertEquals(emptyMap<String, String>(), ohneSchalter)
+        assertEquals("Kapitel MODES und SELECT erwaehnen die Freischaltung", true, listOf(FeatureChapter.MODES, FeatureChapter.SELECT).all { texte.getValue(it.name).contains(switchPath()) })
     }
 
     @Test fun neueTourTexteSagenModusNichtStufe() {
