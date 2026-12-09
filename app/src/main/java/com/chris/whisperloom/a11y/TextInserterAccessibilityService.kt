@@ -35,7 +35,17 @@ class TextInserterAccessibilityService : AccessibilityService() {
         instance = this
         prefs = Prefs(this).also { it.observe(onPrefsChange) }
         syncBubble()
+        FloatingMicService.overlayConnected() // laeuft der Knopf schon, holt er sein Fenster mit diesem Token nach (K3)
         report()
+    }
+
+    /**
+     * Android loest die Verbindung (Bedienungshilfe aus, Update): ab hier ist ihr Fenster-Token ungueltig, der Knopf
+     * darf ihren WindowManager nicht mehr bekommen (K3, BadTokenException beim Neu-Binden).
+     */
+    override fun onUnbind(intent: Intent?): Boolean {
+        release()
+        return super.onUnbind(intent)
     }
 
     // --- Schwebender Knopf (WA-BTN-SETTING) ------------------------------------
@@ -58,7 +68,8 @@ class TextInserterAccessibilityService : AccessibilityService() {
      * Ohne Einstellung laeuft nie ein Overlay ([bubbleWanted]).
      */
     private fun syncBubble() {
-        val want = bubbleWanted(prefs?.bubbleEnabled == true, Settings.canDrawOverlays(this))
+        // Nach onUnbind (instance geloest) bindet ein spaetes Ereignis den Knopf nicht wieder an das alte Token.
+        val want = instance === this && bubbleWanted(prefs?.bubbleEnabled == true, Settings.canDrawOverlays(this))
         if (want && !bubbleBound) {
             bubbleBound = bindService(Intent(this, FloatingMicService::class.java), bubbleConnection, BIND_AUTO_CREATE)
         } else if (!want && bubbleBound) {
@@ -101,6 +112,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
     override fun onInterrupt() { /* nicht benoetigt */ }
 
     override fun onDestroy() {
+        release()
+        super.onDestroy()
+    }
+
+    /** Instanz und Knopf-Bindung loesen; doppelt aufrufbar (onUnbind, dann onDestroy). */
+    private fun release() {
         if (instance === this) {
             instance = null
             FloatingMicService.focusChanged(null) // Bedienungshilfe aus: kein Knopf mehr
@@ -110,7 +127,6 @@ class TextInserterAccessibilityService : AccessibilityService() {
             runCatching { unbindService(bubbleConnection) }
             bubbleBound = false
         }
-        super.onDestroy()
     }
 
     /** Fuegt [text] an der Cursor-Position des Fokusfelds ein. */
