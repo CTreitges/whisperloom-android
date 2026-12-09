@@ -27,19 +27,19 @@ internal enum class BubbleChapter(
     @param:DrawableRes val icon: Int,
 ) {
     /** Knopf ist eine Einstellung, keine Benachrichtigung (WA-BTN-SETTING). */
-    SETTING(R.drawable.ill_tutorial_bubble_switch, R.string.tut_bubble_setting_img, R.string.tut_bubble_setting_title, R.string.tut_bubble_setting_body, R.drawable.ic_settings),
+    SETTING(R.drawable.ill_tutorial_bubble_switch, R.string.tut_img_bubble_switch, R.string.tut_bubble_setting_title, R.string.tut_bubble_setting_body, R.drawable.ic_settings),
 
     /** Rechts ueber dem Feld, nach unten ausweichen, gezogener Platz bleibt (WA-BTN-POS). */
-    POSITION(R.drawable.ill_tutorial_bubble_place, R.string.tut_bubble_position_img, R.string.tut_bubble_position_title, R.string.tut_bubble_position_body, R.drawable.ic_restart_alt),
+    POSITION(R.drawable.ill_tutorial_bubble_place, R.string.tut_img_bubble_place, R.string.tut_bubble_position_title, R.string.tut_bubble_position_body, R.drawable.ic_restart_alt),
 
     /** Web-Felder von selbst, eigene Editoren hinter dem Schalter, nie Passwortfelder (WA-ALTFIELD-FIX). */
-    FIELDS(R.drawable.ill_tutorial_bubble_fields, R.string.tut_bubble_fields_img, R.string.tut_bubble_fields_title, R.string.tut_bubble_fields_body, R.drawable.ic_language),
+    FIELDS(R.drawable.ill_tutorial_bubble_fields, R.string.tut_img_bubble_fields, R.string.tut_bubble_fields_title, R.string.tut_bubble_fields_body, R.drawable.ic_language),
 
     /** Doppeltipp aus der Ruhe oeffnet den Verlauf; schliesst beim App-Wechsel (WA-BTN-HISTORY). */
-    HISTORY(R.drawable.ill_tutorial_bubble_history, R.string.tut_bubble_history_img, R.string.tut_bubble_history_title, R.string.tut_bubble_history_body, R.drawable.ic_history),
+    HISTORY(R.drawable.ill_tutorial_bubble_history, R.string.tut_img_bubble_history, R.string.tut_bubble_history_title, R.string.tut_bubble_history_body, R.drawable.ic_history),
 
     /** Pause fuer andere Apps: Schalter und Kachel, wieder ein ueber Kachel oder Kurzbefehl (WA-KASSE-BUILD). */
-    PAUSE(R.drawable.ill_tutorial_bubble_pause, R.string.tut_bubble_pause_img, R.string.tut_bubble_pause_title, R.string.tut_bubble_pause_body, R.drawable.ic_pause),
+    PAUSE(R.drawable.ill_tutorial_bubble_pause, R.string.tut_img_bubble_pause, R.string.tut_bubble_pause_title, R.string.tut_bubble_pause_body, R.drawable.ic_pause),
 }
 
 /** Tour-Seiten der Knopf-Kapitel, in Kapitel-Reihenfolge. */

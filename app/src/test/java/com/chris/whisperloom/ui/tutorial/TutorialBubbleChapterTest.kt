@@ -57,10 +57,10 @@ class TutorialBubbleChapterTest {
 
     private val kapitel = listOf(
         Kapitel("Knopf ein- und ausschalten", "„Knopf am Textfeld zeigen“", "Einstellungsseite mit drei Zeilen"),
-        Kapitel("Wo der Knopf steht", "„Position zurücksetzen“", "Handy mit eingeschaltetem Schalter oben"),
-        Kapitel("Auch in Browser und Web-Apps", "„Knopf auch an unbekannten Feldern“", "Handy mit Browser-Adresszeile"),
+        Kapitel("Wo der Knopf steht", "„Position zurücksetzen“", "Textfeld mit dem Knopf rechts darüber"),
+        Kapitel("Auch in Browser und Web-Apps", "„Knopf auch an unbekannten Feldern“", "Browser mit Web-Textfeld"),
         Kapitel("Verlauf im Knopf", "Das Fenster schließt beim Wechsel in eine andere App.", "Knopf mit zwei Tipp-Ringen"),
-        Kapitel("Pause für Banking-Apps", "„WhisperLoom pausieren“", "Schnelleinstellungen mit einer hervorgehobenen Kachel"),
+        Kapitel("Pause für Banking-Apps", "„WhisperLoom pausieren“", "Kachel mit Pause-Zeichen"),
     )
 
     private fun env(status: SystemStatus = SystemStatus()) = AppEnv(PrefsState(Prefs(ctx)), status) { status }
@@ -108,10 +108,10 @@ class TutorialBubbleChapterTest {
     @Test fun seite1ErklaertHaltenModusKreuzUndAusblenden() {
         show { TutorialScreen(onFinish = {}) }
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        text("erscheint am Textfeld").assertIsDisplayed()
-        text("Gedrückt halten, sprechen, loslassen sendet.").assertIsDisplayed()
-        text("Modus-Kreuz").assertIsDisplayed()
-        text("„Ausblenden“").assertIsDisplayed()
+        text("Erscheint am Textfeld.").assertIsDisplayed()
+        text("Halten: sprechen, loslassen sendet.").assertIsDisplayed()
+        text("Halten und wischen: Modus-Kreuz").assertIsDisplayed()
+        text("Auf „Ausblenden“ ziehen").assertIsDisplayed()
         // Bild mit Kreuz (R12): Bogen aus Modus-Pillen und ✕.
         compose.onNodeWithContentDescription("Bogen aus Modus-Pillen", substring = true).assertIsDisplayed()
     }
@@ -148,9 +148,9 @@ class TutorialBubbleChapterTest {
     @Test fun hilfeSoFunktioniertsNenntHaltenKreuzUndAusblenden() {
         show { HelpScreen(1, it) }
         text("nur am Textfeld").assertIsDisplayed()
-        text("halten = sprechen, loslassen sendet").assertIsDisplayed()
+        text("halten = sprechen;").assertIsDisplayed()
         text("halten und wischen = Modus-Kreuz").assertIsDisplayed()
-        text("unten auf „Ausblenden“").assertIsDisplayed()
+        text("auf „Ausblenden“ ziehen").assertIsDisplayed()
         compose.onNodeWithContentDescription("Bogen aus Modus-Pillen", substring = true).assertIsDisplayed()
     }
 
