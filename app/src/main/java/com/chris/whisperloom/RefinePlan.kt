@@ -98,7 +98,7 @@ internal class RefinePlan(
             val timeout = if (second != null) FALLBACK_CONNECT_TIMEOUT_MS else connectTimeoutMs(route)
             try {
                 return TextRefiner(access, timeout, ::temperatureRejected)
-                    .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom)
+                    .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom, refinement.prompt)
             } catch (e: Exception) {
                 if (second == null || cancelled()) throw e
                 Log.w(TAG, "KI-Zugang gescheitert, versuche Fallback ${second.provider.name}: ${e.message}", e)
@@ -108,7 +108,7 @@ internal class RefinePlan(
         }
         val text = try {
             TextRefiner(requireNotNull(second), connectTimeoutMs(route), ::fallbackTemperatureRejected)
-                .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom)
+                .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom, refinement.prompt)
         } catch (e: Exception) {
             val first = firstError ?: throw RuntimeException(fallbackFailed(e), e)
             throw RuntimeException("${first.message ?: first.javaClass.simpleName} · ${fallbackFailed(e)}", first)
@@ -148,7 +148,7 @@ internal class RefinePlan(
         cancelled: () -> Boolean,
     ): String = try {
         LocalRefiner(localModelId, cancelled)
-            .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom)
+            .refine(raw, language, refinement.mode, refinement.smartFillers, refinement.paragraphs, refinement.custom, refinement.prompt)
     } catch (e: RefineRejectedException) {
         throw e
     } catch (e: Exception) {
@@ -206,7 +206,8 @@ internal class RefinePlan(
         ): RefinePlan {
             val access = prefs.llmAccess(mode, model)
             val engine = prefs.engine
-            val stageActive = mode != RefineMode.OFF
+            // Vertrag V7: gesperrtes „Nach Anweisung“ (Verlauf, feste Verarbeitung, jeder Weg) rechnet nie — wie "aus".
+            val stageActive = mode != RefineMode.OFF && prefs.unlocks(mode)
             // Bei Offline-Erkennung zaehlt "wie Erkennung" nie (RefineBlock.OFFLINE): bereit ist dann
             // nur ein eigener, vollstaendiger Zugang.
             val ownOnlineReady = SetupState.llmReady(access)

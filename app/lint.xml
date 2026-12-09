@@ -16,6 +16,10 @@
          Emulator) wuerde die APK vergroessern, ohne dass es dort Nutzer gibt. -->
     <issue id="ChromeOsAbiSupport" severity="ignore" />
 
+    <!-- Die App ist deutsch; res/values-en waechst je Issue additiv (erst Markieren-Menue select_*). Fehlende
+         englische Texte fallen auf res/values zurueck — das ist gewollt, bis die App ganz uebersetzt ist. -->
+    <issue id="MissingTranslation" severity="ignore" />
+
     <!-- Plattform-ExifInterface laeuft nur auf Android 8.x (ab 9 dreht ImageDecoder selbst);
          androidx.exifinterface waere eine neue Abhaengigkeit fuer zwei Android-Versionen. -->
     <issue id="ExifInterface">

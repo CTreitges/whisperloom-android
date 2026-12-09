@@ -29,10 +29,11 @@ class LocalRefiner(private val modelId: String, private val cancelled: () -> Boo
         smartFillers: Boolean,
         paragraphs: Boolean = true,
         custom: com.chris.whisperloom.CustomMode? = null,
+        prompt: Pair<String, String>? = null,
     ): String {
         if (raw.isBlank() || mode == RefineMode.OFF) return raw
         TextRefiner.requireInstruction(custom)
-        val (system, user) = TextRefiner.messages(raw, language, mode, smartFillers, paragraphs, custom)
+        val (system, user) = TextRefiner.messages(raw, language, mode, smartFillers, paragraphs, custom, prompt)
         // Vor dem Laden und ohne Warten: ein zu langes Diktat kaeme nur abgeschnitten zurueck.
         if (!LocalTextModel.fits(system, user)) throw RefineRejectedException(MSG_TOO_LONG)
         return TextRefiner.finish(raw, mode, LocalTextEngine.generate(modelId, system, user, cancelled))
