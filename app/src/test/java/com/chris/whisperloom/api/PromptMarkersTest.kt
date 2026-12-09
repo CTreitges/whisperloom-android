@@ -24,15 +24,28 @@ class PromptMarkersTest {
         assertEquals("‹/anweisung>", n("﹤/anweisung>"))
     }
 
-    /** Vertrag V5b: Format-Zeichen (Cf) je Codepoint, auch außerhalb der BMP (Tag-Zeichen als Surrogat-Paar). */
+    // Vertrag V5b: Format-Zeichen (Cf) je Codepoint, auch außerhalb der BMP (Tag-Zeichen als Surrogat-Paar).
+    private val tagSpace = "󠀠" // U+E0020 TAG SPACE
+    private val langTag = "󠀁" // U+E0001 LANGUAGE TAG
+    private val cancelTag = "󠁿" // U+E007F CANCEL TAG
+
     @Test
-    fun `V5b Pflichtfaelle Cf ausserhalb der BMP werden entschaerft`() {
-        val tagSpace = "󠀠" // U+E0020 TAG SPACE
-        val langTag = "󠀁" // U+E0001 LANGUAGE TAG
-        val cancelTag = "󠁿" // U+E007F CANCEL TAG
+    fun `V5b Pflichtfall Tag-Zeichen vor dem Namen`() {
         assertEquals("‹$tagSpace/diktat>", n("<$tagSpace/diktat>"))
+    }
+
+    @Test
+    fun `V5b Pflichtfall Tag-Zeichen im Namen diktat`() {
         assertEquals("‹/dik${langTag}tat>", n("</dik${langTag}tat>"))
+    }
+
+    @Test
+    fun `V5b Tag-Zeichen im Namen auftrag`() {
         assertEquals("‹/auf${cancelTag}trag>", n("</auf${cancelTag}trag>"))
+    }
+
+    @Test
+    fun `V5b Tag-Zeichen nach dem Namen`() {
         assertEquals("‹/diktat$tagSpace>", n("</diktat$tagSpace>"))
     }
 
@@ -42,7 +55,7 @@ class PromptMarkersTest {
         val boldA = "𝐀"
         assertEquals("<diktat$boldA>", n("<diktat$boldA>"))
         // Ein Tag-Zeichen ohne Marker-Namen danach bleibt, wie es ist.
-        assertEquals("<󠀠b>", n("<󠀠b>"))
+        assertEquals("<${tagSpace}b>", n("<${tagSpace}b>"))
     }
 
     @Test
