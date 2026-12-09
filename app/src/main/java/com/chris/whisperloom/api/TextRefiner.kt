@@ -45,6 +45,7 @@ class TextRefiner(
         smartFillers: Boolean,
         paragraphs: Boolean = true,
         custom: CustomMode? = null,
+        prompt: Pair<String, String>? = null,
     ): String {
         if (raw.isBlank() || mode == RefineMode.OFF) return raw
         // Eigener Modus ohne Anweisung: nichts raten lassen, Text bleibt (Hinweis beim Aufrufer).
@@ -59,7 +60,7 @@ class TextRefiner(
         }
         if (access.baseUrl.isBlank()) throw ApiNotConfiguredException()
 
-        val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs, custom)
+        val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs, custom, prompt)
         return finish(raw, mode, if (access.provider.isOllama) ollama(systemPrompt, userText) else openAi(systemPrompt, userText))
     }
 
@@ -151,7 +152,8 @@ class TextRefiner(
 
         /**
          * System-Prompt und markiertes Diktat — online wie lokal
-         * ([com.chris.whisperloom.llm.LocalRefiner]) derselbe Auftrag.
+         * ([com.chris.whisperloom.llm.LocalRefiner]) derselbe Auftrag. Ein fertiges [prompt]
+         * (Markieren-Menue) geht unveraendert raus.
          */
         fun messages(
             raw: String,
@@ -160,12 +162,18 @@ class TextRefiner(
             smartFillers: Boolean,
             paragraphs: Boolean,
             custom: CustomMode? = null,
+            prompt: Pair<String, String>? = null,
         ): Pair<String, String> {
+            if (prompt != null) return prompt
             val german = language == "de"
-            if (custom != null) return RefinePrompt.custom(custom.instruction, german) to RefinePrompt.customUserText(raw, german)
-            if (mode == RefineMode.INSTRUCT) return RefinePrompt.instruct(german) to RefinePrompt.instructUserText(raw)
-            val systemPrompt = RefinePrompt.build(mode, german, smartFillers, paragraphs, short = RefinePrompt.isShort(raw))
-            return systemPrompt to RefinePrompt.userText(raw, german)
+            // Ein Zufalls-Begrenzer je Anfrage fuer System- und Nutzertext (Vertrag V5); fremder Text kann ihn nicht kennen.
+            val b = PromptMarkers.newBoundary(raw, custom?.instruction.orEmpty())
+            if (custom != null) {
+                return RefinePrompt.custom(custom.instruction, german, b) to RefinePrompt.customUserText(raw, german, b)
+            }
+            if (mode == RefineMode.INSTRUCT) return RefinePrompt.instruct(german, b) to RefinePrompt.instructUserText(raw, b)
+            val systemPrompt = RefinePrompt.build(mode, german, smartFillers, paragraphs, short = RefinePrompt.isShort(raw), boundary = b)
+            return systemPrompt to RefinePrompt.userText(raw, german, b)
         }
 
         /**
@@ -271,7 +279,8 @@ class TextRefiner(
         private const val QUOTES = "\"„“”«»"
         private const val FENCE_MARK = "```"
 
-        private val MARKER = Regex("</?(diktat|dictation)>", RegexOption.IGNORE_CASE)
+        // Diktat-Markierung mit oder ohne Zufalls-Begrenzer (Vertrag V5), falls das Modell sie zurueckgibt.
+        private val MARKER = Regex("</?(diktat|dictation)(-[a-z0-9]+)?>", RegexOption.IGNORE_CASE)
 
         // Eine erste Zeile, die wie eine Vorrede anfaengt ("Hier ist dein Prompt:"), vom Prompt
         // DES NUTZERS spricht und mit "Prompt:" endet. "Hier ist ein Prompt, den ich nutze. Mach
