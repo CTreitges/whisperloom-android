@@ -162,7 +162,8 @@ fun StatusCard(
 fun ErrorCard(
     message: String,
     retryLabel: String,
-    onRetry: () -> Unit,
+    /** null = ein neuer Versuch aendert nichts (unlesbare Datei): keine Erneut-Taste. */
+    onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
     retryEnabled: Boolean = true,
 ) {
@@ -185,7 +186,7 @@ fun ErrorCard(
                 modifier = Modifier.size(24.dp),
             )
             Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRetry, enabled = retryEnabled) { Text(retryLabel) }
+            if (onRetry != null) TextButton(onClick = onRetry, enabled = retryEnabled) { Text(retryLabel) }
         }
     }
 }

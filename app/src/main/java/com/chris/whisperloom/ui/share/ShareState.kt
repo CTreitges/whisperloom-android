@@ -11,6 +11,8 @@ data class ShareFile(
     val name: String,
     val result: SharedTranscript? = null,
     val error: String? = null,
+    /** false = ein neuer Versuch aendert nichts (Datei unlesbar, WA-FIXES R5): kein „Erneut“, Hauptaktion „Schließen“. */
+    val retryable: Boolean = true,
 )
 
 /**
