@@ -151,9 +151,10 @@ class SettingsSyncTest {
         val prefs = Prefs(ctx)
         val preview = importOk(prefs, fixture("settings-v1-provisioning.json"))
 
-        // Neben dem Hinweis auf secrets/policy nur Ziel-Warnungen (Audit B1: die Datei setzt neue Zugaenge).
+        // Neben dem Hinweis auf secrets/policy nur Ziel-Warnungen (Audit B1: die Datei setzt neue Zugaenge) und der
+        // Hinweis auf den gemerkten Abschnitt desktop (Audit B17/s5).
         val (secrets, rest) = preview.warnings.partition { "secrets" in it }
-        assertTrue(preview.warnings.toString(), secrets.size == 1 && rest.all { it.startsWith("Neues Ziel") })
+        assertTrue(preview.warnings.toString(), secrets.size == 1 && rest.all { it.startsWith("Neues Ziel") || "„desktop“" in it })
         assertTrue(preview.warnings.none { it.contains("test-key-not-real") })
         assertEquals("", prefs.apiKey)
         assertEquals("", prefs.llmKey)
