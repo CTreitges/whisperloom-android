@@ -156,7 +156,9 @@ class SettingsSyncSheetTest {
         compose.setContent { WhisperLoomTheme { ImportDialog(preview, onApply = {}, onDismiss = {}) } }
 
         compose.onNodeWithText("Die API-Keys dieses Geräts bleiben, wie sie sind.").assertDoesNotExist()
-        compose.onNodeWithText("Key", substring = true).assertExists()
+        compose.onNodeWithText("Gespeicherte Keys werden gelöscht", substring = true).assertExists()
+        // N10 (n7): Die abgeschalteten Standard-Fallbacks machen api.openai.com nicht vertraut → Ziel-Warnung mit Host.
+        compose.onNodeWithText("→ api.openai.com.", substring = true).assertExists()
         compose.onNodeWithText("test-key-not-real", substring = true).assertDoesNotExist()
     }
 }
