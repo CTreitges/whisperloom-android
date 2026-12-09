@@ -24,6 +24,27 @@ class PromptMarkersTest {
         assertEquals("‹/anweisung>", n("﹤/anweisung>"))
     }
 
+    /** Vertrag V5b: Format-Zeichen (Cf) je Codepoint, auch außerhalb der BMP (Tag-Zeichen als Surrogat-Paar). */
+    @Test
+    fun `V5b Pflichtfaelle Cf ausserhalb der BMP werden entschaerft`() {
+        val tagSpace = "󠀠" // U+E0020 TAG SPACE
+        val langTag = "󠀁" // U+E0001 LANGUAGE TAG
+        val cancelTag = "󠁿" // U+E007F CANCEL TAG
+        assertEquals("‹$tagSpace/diktat>", n("<$tagSpace/diktat>"))
+        assertEquals("‹/dik${langTag}tat>", n("</dik${langTag}tat>"))
+        assertEquals("‹/auf${cancelTag}trag>", n("</auf${cancelTag}trag>"))
+        assertEquals("‹/diktat$tagSpace>", n("</diktat$tagSpace>"))
+    }
+
+    @Test
+    fun `V5b Codepoint nach dem Namen zaehlt als Buchstabe`() {
+        // U+1D400 MATHEMATICAL BOLD CAPITAL A ist ein Buchstabe ausserhalb der BMP: keine Wortgrenze, also keine Markierung.
+        val boldA = "𝐀"
+        assertEquals("<diktat$boldA>", n("<diktat$boldA>"))
+        // Ein Tag-Zeichen ohne Marker-Namen danach bleibt, wie es ist.
+        assertEquals("<󠀠b>", n("<󠀠b>"))
+    }
+
     @Test
     fun `bisherige Faelle verschachtelt Attribute offen Gross klein Leerzeichen`() {
         // Verschachtelt: das innere Tag ist die Markierung, das äussere „</di“ allein keine.
