@@ -1174,4 +1174,6 @@
     <string name="kasse_tile_label">WhisperLoom</string>
     <string name="kasse_tile_active">Aktiv — tippen pausiert</string>
     <string name="kasse_tile_paused">Pausiert</string>
+    <!-- EXTRA-FOKUS-DIKTAT: Diktat am unbekannten Feld begonnen, Fokus jetzt an einem unklaren Ziel -->
+    <string name="fokus_unclear_blocked">Nicht übernommen: Das Ziel ist unklar. Bitte am Feld neu diktieren</string>
 </resources>

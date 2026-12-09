@@ -9,6 +9,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.R
+import com.chris.whisperloom.a11y.FocusLock
 import com.chris.whisperloom.a11y.TextInserterAccessibilityService
 import com.chris.whisperloom.history.History
 import com.chris.whisperloom.history.HistorySource
@@ -45,7 +46,7 @@ class FloatingMicHistoryTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val fixture = OfflineRefineFixture(app)
-    private val originalTarget = FloatingMicService.targetIsPassword
+    private val originalTarget = FloatingMicService.targetLock
     private lateinit var controller: ServiceController<FloatingMicService>
     private lateinit var bubble: View
 
@@ -59,7 +60,7 @@ class FloatingMicHistoryTest {
     }
 
     @After fun abbau() {
-        FloatingMicService.targetIsPassword = originalTarget
+        FloatingMicService.targetLock = originalTarget
         fixture.tearDown()
         controller.destroy()
         History.clear(app)
@@ -104,7 +105,7 @@ class FloatingMicHistoryTest {
      * Verlauf — nur ein Hinweis. Bis CTR-274 wurde hier trotzdem eingefuegt.
      */
     @Test fun ausDemPasswortfeldNicht() {
-        FloatingMicService.targetIsPassword = { true }
+        FloatingMicService.targetLock = { FocusLock.PASSWORD }
         val blocked = app.getString(R.string.float_password_blocked)
         bubble.performClick()
         fixture.awaitRecorded()
@@ -134,6 +135,6 @@ class FloatingMicHistoryTest {
     }
 
     @Test fun ohneBedienungshilfeIstDasZielUnbekannt() {
-        assertFalse(TextInserterAccessibilityService.focusedIsPassword())
+        assertEquals(FocusLock.NONE, TextInserterAccessibilityService.focusLock(startedAtUnknownHost = true))
     }
 }
