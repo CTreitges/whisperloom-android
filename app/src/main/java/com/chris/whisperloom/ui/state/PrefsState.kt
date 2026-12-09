@@ -90,6 +90,7 @@ class PrefsState(val prefs: Prefs) {
     // Schwebender Knopf
     var bubbleEnabled: Boolean by pref({ prefs.bubbleEnabled }) { prefs.bubbleEnabled = it }
     var holdToTalk: Boolean by pref({ prefs.holdToTalk }) { prefs.holdToTalk = it }
+    var bubbleUnknownFields: Boolean by pref({ prefs.bubbleUnknownFields }) { prefs.bubbleUnknownFields = it }
 
     // Assistent-Flags
     var welcomeSeen: Boolean by pref({ prefs.welcomeSeen }) { prefs.welcomeSeen = it }

@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
+import com.chris.whisperloom.a11y.KassePause
+import com.chris.whisperloom.a11y.TextInserterAccessibilityService
 import com.chris.whisperloom.ime.DictationGesture
 import com.chris.whisperloom.ui.components.DetailScaffold
 import com.chris.whisperloom.ui.components.DisclosureKind
@@ -88,6 +90,13 @@ fun ButtonKeyboardScreen(nav: NavState) {
                     checked = prefs.holdToTalk,
                     onCheckedChange = { prefs.holdToTalk = it },
                 )
+                // Erweiterte Feld-Erkennung (WA-ALTFIELD-FIX, K2): eigene Editoren; Ergebnis immer per Zwischenablage.
+                SwitchRow(
+                    headline = stringResource(R.string.altfield_unknown_switch),
+                    supporting = stringResource(R.string.altfield_unknown_sub),
+                    checked = prefs.bubbleUnknownFields,
+                    onCheckedChange = { prefs.bubbleUnknownFields = it },
+                )
                 LoomRow(
                     headline = stringResource(R.string.button_reset_pos),
                     supporting = stringResource(R.string.button_reset_pos_sub),
@@ -106,6 +115,31 @@ fun ButtonKeyboardScreen(nav: NavState) {
                     onClick = {
                         if (status.a11yRunning) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
                     },
+                )
+            }
+
+            // Pause fuer andere Apps (WA-KASSE-BUILD, KassePause): an = Bedienungshilfe per disableSelf() aus und Knopf
+            // beendet; aus = zur Bedienungshilfen-Einstellung, denn einschalten kann nur der Nutzer selbst.
+            SectionCard(title = stringResource(R.string.kasse_card_title), gap = 4.dp) {
+                val paused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
+                val alreadyOff = stringResource(R.string.kasse_already_off)
+                SwitchRow(
+                    headline = stringResource(R.string.kasse_switch),
+                    supporting = stringResource(if (paused) R.string.kasse_paused_hint else R.string.kasse_switch_sub),
+                    checked = paused,
+                    onCheckedChange = { on ->
+                        if (!on) {
+                            openOrSnack(ctx, SystemIntents.accessibility(), snack)
+                        } else if (!TextInserterAccessibilityService.pause()) {
+                            snack.show(alreadyOff)
+                        }
+                        env.refreshStatus()
+                    },
+                )
+                Text(
+                    stringResource(R.string.kasse_limits),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
