@@ -8,16 +8,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.test.performTextReplacement
 import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.ui.history.HistoryUi
 import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.Screen
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +27,11 @@ import org.robolectric.annotation.Config
  * WA-FIXES G2: Die Seite „Modi“ verlor beim Drehen (MainActivity ohne configChanges) den offenen Dialog
  * „Bearbeiten“/„Löschen“ samt getippter Eingabe. [StateRestorationTester] baut die Composition wie nach einer
  * Rotation aus dem gespeicherten Zustand neu auf.
+ *
+ * Ein Textfeld in einem AlertDialog wird unter Robolectric nie „idle“ (AppNotIdleException, Probe im Lauf
+ * WA-FIXES logs/05 mit einem nackten AlertDialog + OutlinedTextField). Die Eingaben werden daher an den echten
+ * Feldern [ModeEditFields] mit dem echten Zustand [rememberModeDraft] ohne Dialogfenster geprueft; der Weg mit
+ * Dialog und Drehen ist im Emulator belegt (Bild WA-FIXES-G2-nachher).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-xxhdpi")
@@ -48,73 +51,70 @@ class ModesScreenRestoreTest {
 
     @After fun tearDown() = ui.tearDown()
 
-    private fun show(): StateRestorationTester {
+    private fun showScreen(): StateRestorationTester {
         val env = ui.env()
         val nav = NavState(listOf(Screen.Home, Screen.Modes))
         val restore = StateRestorationTester(compose)
         restore.setContent { ui.Themed(env) { ModesScreen(nav) } }
         compose.waitForIdle()
-        compose.mainClock.autoAdvance = false
         return restore
     }
 
-    /**
-     * Der Bearbeiten-Dialog wird unter Robolectric nie „idle“ (AppNotIdleException, auch ohne Fokus): die Uhr
-     * laeuft daher von Hand ([settle]) wie in WidgetsScreenTest. Text kommt ueber die SetText-Semantik.
-     */
-    private fun settle() = compose.mainClock.advanceTimeBy(1_000)
-
-    private fun SemanticsNodeInteraction.setText(text: String) {
-        performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(text)) }
-        settle()
+    /** Die Felder des Bearbeiten-Dialogs mit ihrem Zustand; [onDraft] bekommt den jeweils aktuellen Entwurf. */
+    private fun showFields(mode: CustomMode, onDraft: (ModeDraft) -> Unit = {}): StateRestorationTester {
+        val env = ui.env()
+        val restore = StateRestorationTester(compose)
+        restore.setContent {
+            ui.Themed(env) {
+                val draft = rememberModeDraft(mode)
+                onDraft(draft)
+                ModeEditFields(draft)
+            }
+        }
+        compose.waitForIdle()
+        return restore
     }
 
-    @Test fun bearbeitenDialogUndEingabeUeberstehenDasDrehen() {
-        val restore = show()
-        compose.onNodeWithContentDescription("Brief bearbeiten").performClick()
-        settle()
-        compose.onNodeWithTag("mode-name").setText("Brief förmlich")
-        compose.onNodeWithTag("mode-instruction").setText("Schreib einen förmlichen Brief")
-        compose.onNodeWithTag("mode-model").setText("qwen3:8b")
+    @Test fun bearbeitenEingabenUeberstehenDasDrehen() {
+        var draft: ModeDraft? = null
+        val restore = showFields(brief) { draft = it }
+        compose.onNodeWithTag("mode-name").performTextReplacement("Brief förmlich")
+        compose.onNodeWithTag("mode-instruction").performTextReplacement("Schreib einen förmlichen Brief")
+        compose.onNodeWithTag("mode-model").performTextReplacement("qwen3:8b")
 
         restore.emulateSavedInstanceStateRestore()
-        settle()
 
-        compose.onNodeWithText("Modus bearbeiten").assertExists()
         compose.onNodeWithTag("mode-name").assert(hasText("Brief förmlich"))
         compose.onNodeWithTag("mode-instruction").assert(hasText("Schreib einen förmlichen Brief"))
         compose.onNodeWithTag("mode-model").assert(hasText("qwen3:8b"))
-
-        // Der wiederhergestellte Dialog speichert noch auf den richtigen Modus.
-        compose.onNodeWithTag("mode-save").performClick()
-        settle()
-        assertEquals(listOf(CustomMode("brief", "Brief förmlich", "Schreib einen förmlichen Brief", "qwen3:8b")), ui.prefs.customModes)
+        // Der wiederhergestellte Entwurf speichert auf den richtigen Modus.
+        assertEquals(
+            CustomMode("brief", "Brief förmlich", "Schreib einen förmlichen Brief", "qwen3:8b"),
+            draft!!.applyTo(brief),
+        )
     }
 
     @Test fun neuerModusUeberstehtDasDrehen() {
-        val restore = show()
-        compose.onNodeWithTag(MODES_ADD_TAG).performClick()
-        settle()
-        compose.onNodeWithTag("mode-name").setText("Mail")
+        var draft: ModeDraft? = null
+        val restore = showFields(CustomMode("", "", "")) { draft = it }
+        compose.onNodeWithTag("mode-name").performTextReplacement("Mail")
 
         restore.emulateSavedInstanceStateRestore()
-        settle()
 
         compose.onNodeWithTag("mode-name").assert(hasText("Mail"))
+        assertTrue("Ohne Anweisung noch nicht speicherbar", !draft!!.complete)
     }
 
     @Test fun loeschenDialogUeberstehtDasDrehen() {
-        val restore = show()
+        val restore = showScreen()
         compose.onNodeWithContentDescription("Brief löschen").performClick()
-        settle()
         compose.onNodeWithText("Modus löschen?").assertExists()
 
         restore.emulateSavedInstanceStateRestore()
-        settle()
 
         compose.onNodeWithText("Modus löschen?").assertExists()
         compose.onNodeWithText("Löschen").performClick()
-        settle()
+        compose.waitForIdle()
         assertEquals(emptyList<CustomMode>(), ui.prefs.customModes)
     }
 }

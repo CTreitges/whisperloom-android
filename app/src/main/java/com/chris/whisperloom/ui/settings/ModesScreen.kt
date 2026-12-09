@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,46 +199,73 @@ private fun ModeRow(
     }
 }
 
+/**
+ * Eingaben des Bearbeiten-Dialogs. Sie ueberstehen das Drehen wie der offene Dialog selbst (WA-FIXES G2):
+ * MainActivity hat keine configChanges, ein `remember` verlor die getippten Texte.
+ */
+internal class ModeDraft(
+    private val name: MutableState<String>,
+    private val instruction: MutableState<String>,
+    private val model: MutableState<String>,
+) {
+    var nameText by name
+    var instructionText by instruction
+    var modelText by model
+
+    val complete: Boolean get() = nameText.isNotBlank() && instructionText.isNotBlank()
+
+    fun applyTo(mode: CustomMode) =
+        mode.copy(name = nameText.trim(), instruction = instructionText.trim(), model = modelText.trim())
+}
+
+@Composable
+internal fun rememberModeDraft(mode: CustomMode) = ModeDraft(
+    rememberSaveable { mutableStateOf(mode.name) },
+    rememberSaveable { mutableStateOf(mode.instruction) },
+    rememberSaveable { mutableStateOf(mode.model) },
+)
+
+/** Die drei Felder des Bearbeiten-Dialogs (eigene Funktion, damit sie ohne Dialogfenster testbar sind). */
+@Composable
+internal fun ModeEditFields(draft: ModeDraft) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = draft.nameText,
+            onValueChange = { draft.nameText = it },
+            label = { Text(stringResource(R.string.modes_field_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("mode-name"),
+        )
+        OutlinedTextField(
+            value = draft.instructionText,
+            onValueChange = { draft.instructionText = it },
+            label = { Text(stringResource(R.string.modes_field_instruction)) },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth().testTag("mode-instruction"),
+        )
+        OutlinedTextField(
+            value = draft.modelText,
+            onValueChange = { draft.modelText = it },
+            label = { Text(stringResource(R.string.modes_field_model)) },
+            supportingText = { Text(stringResource(R.string.modes_field_model_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("mode-model"),
+        )
+    }
+}
+
 @Composable
 private fun ModeEditDialog(mode: CustomMode, onSave: (CustomMode) -> Unit, onDismiss: () -> Unit) {
-    // Getippte Eingaben ueberstehen das Drehen wie der offene Dialog selbst (WA-FIXES G2).
-    var name by rememberSaveable { mutableStateOf(mode.name) }
-    var instruction by rememberSaveable { mutableStateOf(mode.instruction) }
-    var model by rememberSaveable { mutableStateOf(mode.model) }
+    val draft = rememberModeDraft(mode)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         title = { Text(stringResource(if (mode.id.isEmpty()) R.string.modes_add else R.string.modes_edit_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.modes_field_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("mode-name"),
-                )
-                OutlinedTextField(
-                    value = instruction,
-                    onValueChange = { instruction = it },
-                    label = { Text(stringResource(R.string.modes_field_instruction)) },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth().testTag("mode-instruction"),
-                )
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = { model = it },
-                    label = { Text(stringResource(R.string.modes_field_model)) },
-                    supportingText = { Text(stringResource(R.string.modes_field_model_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("mode-model"),
-                )
-            }
-        },
+        text = { ModeEditFields(draft) },
         confirmButton = {
             Button(
-                onClick = { onSave(mode.copy(name = name.trim(), instruction = instruction.trim(), model = model.trim())) },
-                enabled = name.isNotBlank() && instruction.isNotBlank(),
+                onClick = { onSave(draft.applyTo(mode)) },
+                enabled = draft.complete,
                 modifier = Modifier.testTag("mode-save"),
             ) { Text(stringResource(R.string.modes_save)) }
         },
