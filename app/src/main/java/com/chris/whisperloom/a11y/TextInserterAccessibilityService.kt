@@ -214,11 +214,33 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /**
          * Unbekanntes Feld (K2, eigener Editor ohne editierbaren Knoten) — nur mit dem Schalter
-         * "Knopf auch an unbekannten Feldern" und nie, wenn der Knoten sich als Passwort meldet. Einfuegen geht dort
-         * immer ueber die Zwischenablage ([focusedField] nimmt nur editierbare Knoten).
+         * "Knopf auch an unbekannten Feldern" und nur an einem [closedHost]: nie am Passwort und nie an einem Wirt,
+         * hinter dem ein Web-Passwort liegen kann. Einfuegen geht dort immer ueber die Zwischenablage
+         * ([focusedField] nimmt nur editierbare Knoten).
          */
         private fun unknownFieldKeyOf(node: AccessibilityNodeInfo): FieldKey? =
-            node.takeUnless(::isPassword)?.let { FieldKey(it.windowId, it.hashCode()) }
+            node.takeIf(::closedHost)?.let { FieldKey(it.windowId, it.hashCode()) }
+
+        /** Klassenname des Chromium-Wurzelknotens fuer Web-Inhalt (WebView und Chrome). */
+        private const val WEB_VIEW_CLASS = "android.webkit.WebView"
+
+        /**
+         * Ist der nicht aufgeloeste Fokus [host] samt Teilbaum ohne Passwortfeld und ohne Web-Inhalt? Nur dann darf er
+         * als unbekanntes Feld (K2) gelten. Bricht die Suche an [MAX_FOCUS_NODES] ab, gilt der Wirt als unklar: Ein
+         * Web-Passwort hinter der Grenze oder ohne isFocused bekommt so nie den Knopf. Gelesen werden nur Flags,
+         * Eingabetyp und Klassenname, nie Text.
+         */
+        internal fun closedHost(host: AccessibilityNodeInfo): Boolean {
+            val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(host) }
+            var seen = 0
+            while (queue.isNotEmpty()) {
+                if (seen++ >= MAX_FOCUS_NODES) return false
+                val node = queue.removeFirst()
+                if (isPassword(node) || node.className?.toString() == WEB_VIEW_CLASS) return false
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+            }
+            return true
+        }
 
         /** Obergrenze fuer die Suche nach dem fokussierten Web-Feld unter seinem Wirt (K1). */
         internal const val MAX_FOCUS_NODES = 400
@@ -311,10 +333,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
         /**
          * Passwort, wenn der Eingabefokus ueber alle Fenster ([anyWindow], wie die Sichtbarkeit ihn sieht —
          * auch Split-Screen oder WebView-Feld ohne isEditable) oder das Fokusfeld des aktiven Fensters
-         * ([active], Einfuegeziel) eines ist. Lieber einmal zu oft gesperrt als ein Diktat im Verlauf.
+         * ([active], Einfuegeziel) eines ist. Ein nicht aufgeloester Wirt, hinter dem ein Passwort liegen kann
+         * (nicht [closedHost]), zaehlt mit. Lieber einmal zu oft gesperrt als ein Diktat im Verlauf.
          */
         internal fun passwordFocus(anyWindow: AccessibilityNodeInfo?, active: AccessibilityNodeInfo?): Boolean =
-            listOfNotNull(anyWindow, active).any(::isPassword)
+            listOfNotNull(anyWindow, active).any(::isPassword) ||
+                (anyWindow != null && !anyWindow.isEditable && !closedHost(anyWindow))
 
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur fuer die Knopf-Position; null = Dienst aus oder kein Feld. */
         fun fieldLayout(): FieldLayout? = instance?.currentFieldLayout()
