@@ -203,9 +203,20 @@ internal object SyncAccessRules {
         return "${access.provider.id}|${origin(url) ?: url.lowercase()}"
     }
 
-    /** Schema, Host und Port in Kleinbuchstaben; null = leer oder keine lesbare Adresse. */
+    /**
+     * Schema, Host und Port in Kleinbuchstaben; ein ausgeschriebener Standard-Port (443 bzw. 80) zaehlt wie keiner
+     * (Pruefrunde 1: sonst Fehlwarnung „api.openai.com → api.openai.com:443“). null = leer oder keine lesbare Adresse.
+     */
     private fun origin(url: String): String? {
-        val uri = runCatching { URI(url.trim()) }.getOrNull()
-        return if (uri?.host != null) "${uri.scheme.orEmpty()}://${uri.host}:${uri.port}".lowercase() else null
+        val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+        val host = uri.host ?: return null
+        val scheme = uri.scheme.orEmpty().lowercase()
+        val port = when {
+            uri.port != -1 -> uri.port
+            scheme == "https" -> 443
+            scheme == "http" -> 80
+            else -> -1
+        }
+        return "$scheme://${host.lowercase()}:$port"
     }
 }

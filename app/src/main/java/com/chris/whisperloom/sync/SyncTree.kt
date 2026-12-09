@@ -122,13 +122,13 @@ internal object SyncTree {
     }
 
     /**
-     * Der gemerkte Rest des letzten Imports; ein kaputter Eintrag zaehlt als leer. Schluessel mit Punkt (aus einem
+     * Der gemerkte Rest des letzten Imports; ein kaputter Eintrag zaehlt als leer. Schluessel mit Punkt oder leer (aus einem
      * Import vor dem Fix B17) fallen weg, sonst verdeckten sie im Export und in der Vorschau echte Felder.
      */
     fun carry(prefs: Prefs): JSONObject =
         prefs.syncCarry.takeIf { it.isNotEmpty() }?.let {
             try {
-                SyncJson.withoutDottedKeys(JSONObject(it))
+                SyncJson.withoutBadKeys(JSONObject(it))
             } catch (_: JSONException) {
                 null
             }

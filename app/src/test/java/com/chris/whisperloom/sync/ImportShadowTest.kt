@@ -170,10 +170,44 @@ class ImportShadowTest {
         assertTrue(SettingsSync.preview(prefs, """{"history":{"size":100}}""").canApply)
     }
 
+    /**
+     * Pruefrunde 1 (kritisch): Ein leerer Schluessel auf oberster Ebene verschwindet im Pfad und trifft auf ein echtes
+     * Feld. Die Vorschau muss ablehnen, nie eine Ausnahme werfen (sonst stuerzt die App im Import-Dialog ab).
+     */
+    @Test fun r1LeererSchluesselWirdAbgelehntStattAusnahme() {
+        val prefs = Prefs(ctx)
+        val model = prefs.apiModel
+        listOf(
+            """{"":{"stt":{"model":"x"}},"stt":{"model":"y"}}""",
+            """{"":{"a":1},"a":2}""",
+            """{"llm":{"":{"x":1}}}""",
+            """{"":1}""",
+        ).forEach { json ->
+            val preview = runCatching { SettingsSync.preview(prefs, json) }
+                .getOrElse { throw AssertionError("Vorschau warf ${it.javaClass.simpleName} für $json", it) }
+            assertFalse(json, preview.canApply)
+            assertTrue(json + preview.errors, preview.errors.single().endsWith("leerer Schlüssel ist nicht erlaubt."))
+        }
+        assertEquals("nichts übernommen", model, Prefs(ctx).apiModel)
+    }
+
+    /** Pruefrunde 1 (relevant): ein gemerkter Rest mit leerem Schluessel blockierte jeden Import und blieb im Export. */
+    @Test fun r1GemerkterRestMitLeeremSchluesselFaelltBeimLadenWeg() {
+        val prefs = Prefs(ctx)
+        prefs.syncCarry = """{"":{"history":{"size":10}},"future":{"":2,"a":1}}"""
+        assertEquals("""{"future":{"a":1}}""", SyncTree.carry(prefs).toString())
+        val preview = SettingsSync.preview(prefs, """{"history":{"size":100}}""")
+        assertTrue(preview.errors.toString(), preview.canApply)
+        val export = SettingsSync.export(prefs)
+        // Kein leerer Schluessel ("": …) im Export; leere Werte ("baseUrl": "") sind normal.
+        assertFalse(export, "\"\":" in export)
+        assertFalse(export, JSONObject(export).has(""))
+    }
+
     /** Der blinde Fleck von `assertVorschauStimmt` (SettingsSyncTest): leaves ueberschrieb kollidierende Pfade still. */
     @Test fun leavesMeldetPfadKollision() {
         val e = assertThrows(SyncFormatException::class.java) { SyncJson.leaves(JSONObject("""{"a":{"b":1},"a.b":2}""")) }
-        assertEquals("a.b: Pfad doppelt (Schlüssel mit Punkt).", e.message)
+        assertEquals("a.b: Pfad doppelt (Schlüssel mit Punkt oder leerer Schlüssel).", e.message)
         assertEquals(mapOf("a.b" to "1", "c" to "2"), SyncJson.leaves(JSONObject("""{"a":{"b":1},"c":2}""")))
     }
 }

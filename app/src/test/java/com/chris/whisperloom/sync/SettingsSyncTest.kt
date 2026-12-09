@@ -155,6 +155,8 @@ class SettingsSyncTest {
         // Hinweis auf den gemerkten Abschnitt desktop (Audit B17/s5).
         val (secrets, rest) = preview.warnings.partition { "secrets" in it }
         assertTrue(preview.warnings.toString(), secrets.size == 1 && rest.all { it.startsWith("Neues Ziel") || "„desktop“" in it })
+        // Die Fixture stellt die Erkennung auf Groq: genau dieses neue Ziel muss genannt sein.
+        assertTrue(preview.warnings.toString(), rest.any { it.startsWith("Neues Ziel für Erkennung (Groq)") && "→ api.groq.com." in it })
         assertTrue(preview.warnings.none { it.contains("test-key-not-real") })
         assertEquals("", prefs.apiKey)
         assertEquals("", prefs.llmKey)

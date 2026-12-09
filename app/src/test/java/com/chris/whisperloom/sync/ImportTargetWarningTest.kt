@@ -178,6 +178,20 @@ class ImportTargetWarningTest {
         assertEquals(100, after.historySize)
     }
 
+    /** Pruefrunde 1: Standard-Port ausgeschrieben ist dasselbe Ziel, keine Fehlwarnung „api.openai.com → api.openai.com:443“. */
+    @Test fun r1StandardPortIstKeinNeuesZiel() {
+        listOf(
+            """{"stt":{"providerId":"openai","baseUrl":"https://api.openai.com:443/v1"}}""",
+            """{"stt":{"providerId":"openai","baseUrl":"https://API.openai.com/v1/"}}""",
+        ).forEach { json ->
+            val preview = SettingsSync.preview(openAi(), json)
+            assertTrue(json + preview.warnings, preview.warnings.none { "Neues Ziel" in it })
+        }
+        // Ein anderer Port bleibt ein neues Ziel.
+        val other = SettingsSync.preview(openAi(), """{"stt":{"providerId":"openai","baseUrl":"https://api.openai.com:8443/v1"}}""")
+        assertTrue(other.warnings.toString(), other.warnings.any { "→ api.openai.com:8443." in it })
+    }
+
     @Test fun anbieterWechselImKatalogWarntWieAmDesktop() {
         val preview = SettingsSync.preview(openAi(), """{"stt":{"providerId":"groq"}}""")
         assertTrue(preview.warnings.toString(), preview.warnings.any { it.startsWith("Neues Ziel für Erkennung (Groq): api.openai.com → api.groq.com") })

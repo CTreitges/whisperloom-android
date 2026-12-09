@@ -39,23 +39,27 @@ object SettingsSync {
 
     fun export(prefs: Prefs): String = SyncJson.write(SyncTree.of(prefs)) + "\n"
 
-    fun preview(prefs: Prefs, json: String): ImportPreview {
-        val incoming = try {
-            SyncJson.parseObject(json).also { migrate(it) }
-        } catch (e: SyncFormatException) {
-            return ImportPreview(listOf(e.message.orEmpty()), emptyList(), emptyList(), null)
-        }
+    /**
+     * Prueft [json] gegen den Stand von [prefs]. Wirft nie: Jede Formatverletzung (auch eine Pfad-Kollision aus
+     * [SyncJson.leaves], Pruefrunde 1) wird eine abgelehnte Vorschau — der Import-Dialog ruft das in einer Coroutine auf.
+     */
+    fun preview(prefs: Prefs, json: String): ImportPreview = try {
+        checkedPreview(prefs, json)
+    } catch (e: SyncFormatException) {
+        ImportPreview(listOf(e.message.orEmpty()), emptyList(), emptyList(), null)
+    }
+
+    private fun checkedPreview(prefs: Prefs, json: String): ImportPreview {
+        val incoming = SyncJson.parseObject(json).also { migrate(it) }
         provisioningError(incoming)?.let { return ImportPreview(listOf(it), emptyList(), emptyList(), null) }
         val warnings = mutableListOf<String>()
         if (incoming.has(SyncTree.SECRETS) || incoming.has(SyncTree.POLICY)) {
             warnings += "Keys und Richtlinie (secrets, policy) gelten nur für WhisperLoom Desktop und werden hier ignoriert."
         }
         listOf(SyncTree.SECRETS, SyncTree.POLICY, SyncTree.SCHEMA_VERSION).forEach { incoming.remove(it) }
-        // Audit B17: "llm.baseUrl" als eigener Schluessel traegt denselben Pfad wie llm.baseUrl und verdeckte die Zeile
-        // der Vorschau. Das Format kennt Punkte nur in policy.levels (oben schon entfernt).
-        SyncJson.dottedKey(incoming)?.let {
-            return ImportPreview(listOf("$it: Schlüssel mit Punkt sind nicht erlaubt."), warnings, emptyList(), null)
-        }
+        // Audit B17: "llm.baseUrl" als eigener Schluessel (oder "" mit llm darunter) traegt denselben Pfad wie
+        // llm.baseUrl und verdeckte die Zeile der Vorschau. Das Format kennt Punkte nur in policy.levels (oben entfernt).
+        SyncJson.badKeyError(incoming)?.let { return ImportPreview(listOf(it), warnings, emptyList(), null) }
         // V9: ausdruecklich "" in der Datei beendet einen aktiven eigenen Modus (fehlt das Feld, gilt V6).
         val endsCustomMode = incoming.optJSONObject("refine")?.opt("customActive") == ""
 
@@ -97,11 +101,7 @@ object SettingsSync {
             warnings += "Gespeicherte Keys werden gelöscht (${droppedKeys.joinToString(", ")}): Die Datei schickt sie an ein neues Ziel. Bei Bedarf neu eingeben."
         }
         val written = guardCustomModes(prefs, settings, endsCustomMode, warnings).normalized(prefs.engine?.key)
-        val changed = try {
-            changes(before, SyncTree.of(written))
-        } catch (e: SyncFormatException) {
-            return ImportPreview(listOf(e.message.orEmpty()), warnings, emptyList(), null)
-        }
+        val changed = changes(before, SyncTree.of(written))
         // Audit B17/s5: Der Abschnitt desktop gilt hier nicht, wird aber gemerkt und exportiert — nicht still.
         if (changed.any { it.startsWith(SyncTree.DESKTOP + ".") }) {
             warnings += "Der Abschnitt „desktop“ gilt nur für WhisperLoom Desktop. Er wird hier nicht angewendet, aber gemerkt und beim Export wieder ausgegeben."

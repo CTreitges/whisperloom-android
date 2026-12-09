@@ -124,7 +124,7 @@ internal object SyncJson {
         for (key in obj.keys()) {
             val path = if (prefix.isEmpty()) key else "$prefix.$key"
             val value = obj.get(key)
-            if (path in into) throw SyncFormatException("$path: Pfad doppelt (Schlüssel mit Punkt).")
+            if (path in into) throw SyncFormatException("$path: Pfad doppelt (Schlüssel mit Punkt oder leerer Schlüssel).")
             // Leere Objekte sind kein Blatt: {} → {"polish": "x"} ist genau eine Aenderung.
             if (value is JSONObject) leaves(value, path, into) else into[path] = write(value)
         }
@@ -132,24 +132,26 @@ internal object SyncJson {
     }
 
     /**
-     * Pfad des ersten Schluessels mit Punkt in einem Objekt (Listen zaehlen nicht, sie sind ein Blatt), sonst null.
-     * Audit B17: Ein solcher Schluessel traegt denselben Pfad wie ein echtes verschachteltes Feld.
+     * Meldung zum ersten Schluessel mit Punkt oder leerem Schluessel in einem Objekt (Listen zaehlen nicht, sie sind
+     * ein Blatt), sonst null. Audit B17: Ein solcher Schluessel traegt denselben Pfad wie ein echtes verschachteltes
+     * Feld — `"llm.baseUrl"` ebenso wie `"": {"llm": …}` (Pruefrunde 1: der leere Teil verschwindet im Pfad).
      */
-    fun dottedKey(obj: JSONObject, prefix: String = ""): String? {
+    fun badKeyError(obj: JSONObject, prefix: String = ""): String? {
         for (key in obj.keys()) {
-            val path = if (prefix.isEmpty()) key else "$prefix.$key"
-            if ('.' in key) return path
-            (obj.opt(key) as? JSONObject)?.let { child -> dottedKey(child, path)?.let { return it } }
+            val path = if (prefix.isEmpty()) key.ifEmpty { "\"\"" } else "$prefix.${key.ifEmpty { "\"\"" }}"
+            if (key.isEmpty()) return "$path: leerer Schlüssel ist nicht erlaubt."
+            if ('.' in key) return "$path: Schlüssel mit Punkt sind nicht erlaubt."
+            (obj.opt(key) as? JSONObject)?.let { child -> badKeyError(child, path)?.let { return it } }
         }
         return null
     }
 
-    /** Kopie ohne Schluessel mit Punkt (fuer gemerkte Reste aus Importen vor dem Fix B17). */
-    fun withoutDottedKeys(obj: JSONObject): JSONObject = JSONObject().also { c ->
+    /** Kopie ohne Schluessel mit Punkt und ohne leere Schluessel (gemerkte Reste aus Importen vor dem Fix B17). */
+    fun withoutBadKeys(obj: JSONObject): JSONObject = JSONObject().also { c ->
         obj.keys().forEach { key ->
-            if ('.' in key) return@forEach
+            if (key.isEmpty() || '.' in key) return@forEach
             val value = obj.get(key)
-            c.put(key, if (value is JSONObject) withoutDottedKeys(value) else copy(value))
+            c.put(key, if (value is JSONObject) withoutBadKeys(value) else copy(value))
         }
     }
 
