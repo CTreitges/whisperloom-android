@@ -2,11 +2,14 @@ package com.chris.whisperloom.overlay
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
@@ -27,6 +30,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import com.chris.whisperloom.AppNav
 import com.chris.whisperloom.AudioRecorder
@@ -188,6 +192,7 @@ class FloatingMicService : Service() {
             toast(getString(R.string.float_no_overlay))
             return
         }
+        registerHistoryClose()
         prefs.observe(onPrefsChange)
         instance = this
         attachBubble()
@@ -206,6 +211,9 @@ class FloatingMicService : Service() {
         }
         cancelTarget = CancelTarget(this, wm, windowType)
         crossWindow = ModeCrossWindow(this, wm, windowType)
+        // Verlaufs-Fenster auf demselben WindowManager wie der Knopf; ein frueheres Panel gibt seinen Faden frei.
+        if (::historyPanel.isInitialized) historyPanel.release()
+        historyPanel = HistoryPanel(this, wm, windowType)
     }
 
     /** Knopf-Fenster anlegen; lehnt Android das Fenster ab, bleibt der Knopf aus, bis die Bedienungshilfe neu verbindet. */
@@ -231,6 +239,7 @@ class FloatingMicService : Service() {
     private fun removeWindows() {
         cancelTarget.hide()
         crossWindow.hide()
+        historyPanel.hide()
         renderer?.release()
         renderer = null
         runCatching { bubbleView?.let { wm.removeView(it) } }
@@ -346,7 +355,7 @@ class FloatingMicService : Service() {
                     crossMoved = false
                     touching = true
                     updateAlpha()
-                    gesture.down(idle = state == BubbleState.IDLE)
+                    gesture.down(idle = state == BubbleState.IDLE, time = e.eventTime)
                     main.removeCallbacks(holdStart) // nie zwei Halte-Zeiten (verlorenes UP/CANCEL)
                     main.postDelayed(holdStart, holdTimeout())
                 }
@@ -376,9 +385,10 @@ class FloatingMicService : Service() {
                     main.removeCallbacks(holdStart)
                     touching = false
                     crossWindow.hide()
-                    when (gesture.up()) {
+                    when (gesture.up(e.eventTime)) {
                         // Halten ohne Aufnahme und nach Bewegung im Kreuz: nur schliessen (umentschieden).
                         BubbleGesture.Release.TAP -> if (!crossMoved) onTap()
+                        BubbleGesture.Release.HISTORY -> onDoubleTap()
                         // Kurz nach dem Start losgelassen = langsamer Tipp: weiter aufnehmen statt
                         // einen fast leeren Clip zu senden, den die Erkennung mit Erfundenem fuellt.
                         BubbleGesture.Release.SEND -> releaseHeld(e)
@@ -540,6 +550,7 @@ class FloatingMicService : Service() {
                 )
                 BubbleAction.Hide -> getString(R.string.cd_hide)
                 BubbleAction.Discard -> getString(R.string.cd_bubble_action_discard)
+                BubbleAction.History -> getString(R.string.btn_hist_action)
             }
             actionIds += ViewCompat.addAccessibilityAction(view, label) { _, _ ->
                 when (action) {
@@ -549,6 +560,7 @@ class FloatingMicService : Service() {
                         hideUntilNextField()
                     }
                     BubbleAction.Discard -> if (canDiscard()) discard()
+                    BubbleAction.History -> if (state == BubbleState.IDLE) openHistory()
                 }
                 true
             }
@@ -571,11 +583,13 @@ class FloatingMicService : Service() {
      * Android 15 nicht wieder starten. Keine Frist, kein "Einblenden": zurueck kommt er am naechsten Feld.
      */
     private fun hideUntilNextField() {
+        historyPanel.hide()
         visibility.hide()
         updateVisibility()
     }
 
     private fun onFocus(focus: FieldFocus?) {
+        if (historyPanel.isShown) closeHistoryOnChange(focus)
         focus?.field?.let {
             focusField = it
             focusAtUnknownHost = focus.unknownHost
@@ -643,6 +657,82 @@ class FloatingMicService : Service() {
         lp.x = p.x
         lp.y = p.y
         runCatching { wm.updateViewLayout(bubbleView, lp) }
+    }
+
+    // --- Verlauf im Knopf (WA-BTN-HISTORY) -------------------------------------
+
+    private lateinit var historyPanel: HistoryPanel
+
+    /** Panel des Verlaufs (Tests: offen, Liste, Eintrag). */
+    @VisibleForTesting internal val history: HistoryPanel get() = historyPanel
+
+    /**
+     * Doppeltipp aus der Ruhe: Der erste Tipp hat eine Aufnahme gestartet (hoechstens 2 × 300 ms, ohne
+     * Diktat) — still verwerfen, ohne "Diktat verworfen". Nimmt der Knopf nicht mehr auf (Mikrofon tot),
+     * gilt der Druck als normaler Tipp.
+     */
+    private fun onDoubleTap() {
+        if (state != BubbleState.RECORDING) {
+            onTap()
+            return
+        }
+        // Synchron wie discard(): ein sofortiger neuer Tipp darf keinen halb freigegebenen Recorder sehen.
+        recorder.cancel()
+        pendingSamples = null
+        applyState(BubbleState.IDLE)
+        openHistory()
+    }
+
+    /** Nie ueber einem Passwortfeld und nie auf dem Sperrbildschirm (Verlauf bleibt privat). */
+    private fun openHistory() {
+        if (targetIsPassword() || deviceLocked()) {
+            renderer?.haptic(BubbleMotion.Haptic.REJECT)
+            return
+        }
+        renderer?.haptic(BubbleMotion.Haptic.CONFIRM)
+        historyOpenedIn = focusField
+        historyOpenedApp = foregroundApp()
+        historyPanel.show()
+    }
+
+    /** App beim Oeffnen des Panels ([HistoryPanelGuard.leftApp]: eine andere App vorn schliesst). */
+    private var historyOpenedApp: String? = null
+
+    /**
+     * Jede Meldung der Bedienungshilfe (Fokus, Fensterwechsel, Fensterzustand) prueft das offene Panel: Feld,
+     * Sperre und App im Vordergrund. War beim Oeffnen noch keine App bekannt, gilt die erste fremde Meldung.
+     */
+    private fun closeHistoryOnChange(focus: FieldFocus?) {
+        val app = foregroundApp()
+        if (HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked()) ||
+            HistoryPanelGuard.leftApp(app, historyOpenedApp, packageName)
+        ) {
+            historyPanel.hide()
+        } else if (historyOpenedApp == null && app != packageName) {
+            historyOpenedApp = app
+        }
+    }
+
+    private fun deviceLocked(): Boolean =
+        (getSystemService(KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
+
+    /** Fokusfeld beim Oeffnen des Panels ([HistoryPanelGuard]: Feld in anderem Fenster schliesst). */
+    private var historyOpenedIn: FieldKey? = null
+
+    /** Bildschirm aus (Power-Taste, Zeitlimit; danach Sperre) und Home/Uebersicht/Assistent schliessen das Panel. */
+    private val closeHistory = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = historyPanel.hide()
+    }
+    private var closeHistoryRegistered = false
+
+    private fun registerHistoryClose() {
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            // Ab Android 12 nur fuer das Senden durch Apps gesperrt; das System sendet es bei Home und Uebersicht weiter.
+            @Suppress("DEPRECATION")
+            addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+        }
+        ContextCompat.registerReceiver(this, closeHistory, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        closeHistoryRegistered = true
     }
 
     private fun onTap() = when (state) {
@@ -868,7 +958,9 @@ class FloatingMicService : Service() {
         main.removeCallbacks(tick)
         main.removeCallbacks(clearCopiedHint)
         main.removeCallbacks(holdStart)
+        if (closeHistoryRegistered) runCatching { unregisterReceiver(closeHistory) }
         removeWindows()
+        historyPanel.release()
         if (recorder.hasSession) recorder.cancel()
         io.shutdown()
         super.onDestroy()
@@ -902,6 +994,9 @@ class FloatingMicService : Service() {
 
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur (Tests setzen sie direkt). */
         internal var fieldLayout: () -> FieldLayout? = TextInserterAccessibilityService::fieldLayout
+
+        /** Paket der App im Vordergrund fuer das Verlaufs-Fenster (null = Bedienungshilfe aus oder unbekannt). */
+        internal var foregroundApp: () -> String? = TextInserterAccessibilityService::foregroundApp
 
         private val _running = MutableStateFlow(false)
 
