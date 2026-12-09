@@ -73,6 +73,10 @@ object SettingsSync {
         } else if (settings.historyEnabled && settings.historySize < prefs.historySize) {
             warnings += "Der Verlauf wird auf ${settings.historySize} Einträge verkleinert, ältere werden gelöscht."
         }
+        // Vertrag Nachtrag V8: Die Datei darf die Freischaltung mitbringen, aber nie nur als Feldaenderung.
+        if (settings.promptEnabled && !prefs.promptLevelEnabled) {
+            warnings += "Dieser Import schaltet „Nach Anweisung“ frei."
+        }
         val droppedKeys = SyncAccessRules.droppedKeys(prefs, settings)
         if (droppedKeys.isNotEmpty()) {
             warnings += "Gespeicherte Keys werden gelöscht (${droppedKeys.joinToString(", ")}): Die Datei schickt sie an ein neues Ziel. Bei Bedarf neu eingeben."

@@ -197,6 +197,54 @@ class CustomModesImportV6Test {
         assertEquals(listOf("custom:kurz", "beautify", CustomModes.DEFAULT_SLOTS[2], "instruct"), after.slotKeys)
     }
 
+    // --- Nachtrag V8: Import darf die Freischaltung mitbringen, mit eigener Warnung --------------
+
+    private val unlockWarning = "Dieser Import schaltet „Nach Anweisung“ frei."
+
+    private fun unlockFile(extra: JSONObject.() -> Unit = {}) =
+        JSONObject().put("schemaVersion", 1).put("refine", JSONObject().put("promptEnabled", true).apply(extra)).toString()
+
+    @Test fun v8ImportSchaltetFreiMitEigenerWarnung() {
+        val prefs = device()
+        prefs.promptLevelEnabled = false
+
+        val preview = import(unlockFile { put("stage", "instruct") }, prefs)
+
+        assertTrue(preview.warnings.toString(), unlockWarning in preview.warnings)
+        assertTrue("übernommen: freigeschaltet", Prefs(ctx).promptLevelEnabled)
+        assertEquals(RefineMode.INSTRUCT, Prefs(ctx).refineMode)
+    }
+
+    @Test fun v8VorschauDialogZeigtFreischaltWarnung() {
+        val prefs = device()
+        prefs.promptLevelEnabled = false
+        val preview = SettingsSync.preview(prefs, unlockFile())
+        compose.setContent { WhisperLoomTheme { ImportDialog(preview, onApply = {}, onDismiss = {}) } }
+        compose.onNodeWithText(unlockWarning).assertExists()
+        // Ohne Bestätigung der Vorschau keine Übernahme.
+        assertFalse(Prefs(ctx).promptLevelEnabled)
+    }
+
+    @Test fun v8SchonFreigeschaltetOderBleibtAusKeineWarnung() {
+        val prefs = device()
+        prefs.promptLevelEnabled = true
+        assertTrue(SettingsSync.preview(prefs, unlockFile()).warnings.none { "frei" in it })
+        prefs.promptLevelEnabled = false
+        val off = JSONObject().put("refine", JSONObject().put("promptEnabled", false)).toString()
+        assertTrue(SettingsSync.preview(prefs, off).warnings.none { "frei" in it })
+    }
+
+    @Test fun v8FreischaltungAktiviertTrotzdemKeinenNeuenModusV2() {
+        val prefs = device()
+        prefs.promptLevelEnabled = false
+        val preview = import(
+            unlockFile { put("customModes", CustomModes.toJson(listOf(mail, kurz, fremd))).put("customActive", "fremd") },
+            prefs,
+        )
+        assertTrue(unlockWarning in preview.warnings)
+        assertEquals("bisherige Wahl bleibt", "mail", Prefs(ctx).customActiveId)
+    }
+
     // --- Nachtrag V7: „Nach Anweisung“ nur freigeschaltet, auf jedem Weg ------------------------
     // Echter Weg History/TranscriptionEngine → RefinePlan → TextRefiner → HTTP an einen lokalen JDK-HttpServer.
 
