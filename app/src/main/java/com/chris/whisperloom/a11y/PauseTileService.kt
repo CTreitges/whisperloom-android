@@ -1,5 +1,6 @@
 package com.chris.whisperloom.a11y
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -48,6 +49,8 @@ class PauseTileService : TileService() {
         tile.updateTile()
     }
 
+    // Unter API 34 gibt es nur die Intent-Variante; ab 34 nimmt der Zweig unten die PendingIntent-Variante.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openAndCollapse(intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

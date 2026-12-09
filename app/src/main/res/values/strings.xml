@@ -1167,8 +1167,8 @@
     <string name="kasse_card_title">Pause für andere Apps</string>
     <string name="kasse_switch">WhisperLoom pausieren</string>
     <string name="kasse_switch_sub">Für Apps, die neben einer Bedienungshilfe nicht starten (z. B. Banking, Krankenkasse). Schaltet Bedienungshilfe und Knopf aus. Diktat-Tastatur und Teilen laufen weiter.</string>
-    <string name="kasse_paused_hint">Pausiert — der Knopf fehlt. Wieder einschalten: Bedienungshilfen-Kurzbefehl (z. B. beide Lautstärketasten halten), Kachel „WhisperLoom“ in den Schnelleinstellungen oder hier antippen und WhisperLoom unter Bedienungshilfen einschalten.</string>
-    <string name="kasse_limits">Die Pause entzieht kein Recht: „Über anderen Apps einblenden“ bleibt erteilt. Ist die WhisperLoom-Tastatur gerade aktiv, läuft WhisperLoom weiter. Startet die App trotzdem nicht, wechsle kurz die Tastatur oder entziehe das Recht.</string>
+    <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: Bedienungshilfen-Kurzbefehl (beide Lautstärketasten halten), Kachel „WhisperLoom“ oder hier antippen.</string>
+    <string name="kasse_limits">Kein Recht wird entzogen: „Über anderen Apps einblenden“ bleibt. Ist die WhisperLoom-Tastatur aktiv, läuft WhisperLoom weiter. Startet die App nicht, wechsle kurz die Tastatur.</string>
     <string name="kasse_already_off">Die Bedienungshilfe ist schon aus.</string>
     <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl.</string>
     <string name="kasse_tile_label">WhisperLoom</string>
