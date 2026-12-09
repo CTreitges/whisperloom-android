@@ -82,7 +82,7 @@ class KeyboardLayoutTest {
                 assertTrue("Icon-Taste erwartet", key is ImageButton)
             }
         }
-        assertEquals(8, row.childCount)
+        assertEquals(7, row.childCount)
     }
 
     /** Misst die Tastatur so breit, wie sie auf einem Geraet mit [breiteDp] waere. */

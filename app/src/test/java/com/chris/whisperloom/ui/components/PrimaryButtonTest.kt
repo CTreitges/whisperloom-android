@@ -53,7 +53,9 @@ class PrimaryButtonTest {
     }
 
     @Test fun beiDoppelterSchriftWaechstDerKnopfMitDemText() {
-        show(2f, "Mikro-Knopf beenden und noch etwas mehr Text")
+        // Robolectric misst Glyphen nicht echt und bricht daher nicht nach Breite um; der Zeilenumbruch
+        // erzwingt die zweite Zeile wie auf dem Geraet bei 200 % (Emulator-Bild R1).
+        show(2f, "Mikro-Knopf\nbeenden")
         val h = compose.onNodeWithTag("hero").getUnclippedBoundsInRoot().height
         assertTrue("Knopf muss wachsen statt abzuschneiden, war $h", h > 64.dp)
     }

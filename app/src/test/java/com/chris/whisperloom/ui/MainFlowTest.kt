@@ -35,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -899,7 +900,12 @@ class MainFlowTest {
         prefs.sttProviderId = "custom"
         prefs.apiBaseUrl = "http://192.168.1.5:8000/v1"
         screen(env()) { RecognitionScreen(it) }
+        // WA-FIXES R6: rot erst, wenn das leere Feld verlassen wurde (Leitlinie 03 §3.4).
         val modelField = compose.onNode(hasSetTextAction() and hasText("Modell"))
+        modelField.performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        modelField.performClick()
+        compose.onNode(hasSetTextAction() and hasText("Base-URL")).performScrollTo().performClick()
+        compose.waitForIdle()
         modelField.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
         modelField.performTextInput("whisper-1")
         compose.waitForIdle()

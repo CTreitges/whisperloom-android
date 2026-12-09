@@ -743,7 +743,8 @@ class WidgetsScreenTest {
     private fun pruefen() {
         click("Verbindung prüfen")
         compose.waitUntil(10_000) {
-            compose.onAllNodes(hasText("Verbunden", substring = true) or hasText("Fehler:", substring = true))
+            // Fehler stehen seit WA-FIXES R6 ohne Vorsatz „Fehler:“; die Pruef-Fehler hier enden auf „Adresse prüfen“.
+            compose.onAllNodes(hasText("Verbunden", substring = true) or hasText("Adresse prüfen", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
