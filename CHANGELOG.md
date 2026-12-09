@@ -8,9 +8,13 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 
 ### Hinzugefügt
 
-- **Eigene Modi.** Unter Einstellungen › **Modi** legst du eigene Modi mit eigener Anweisung an und verteilst Modi auf vier **Plätze**. Die Plätze erscheinen in der Tastatur und im Markieren-Menü. Der neue Modus **Nach Anweisung** setzt um, was du ins Diktat sprichst; er ist nur nutzbar, wenn du ihn freischaltest.
+- **Eigene Modi.** Unter Einstellungen › **Modi** legst du eigene Modi mit eigener Anweisung an und verteilst Modi auf vier **Plätze**. Die Plätze erscheinen in der Tastatur und im Markieren-Menü. Der neue Modus **Nach Anweisung** setzt um, was du ins Diktat sprichst. „Nach Anweisung“, eigene Modi und die gesprochene Anweisung im Markieren-Menü schaltest du frei unter Einstellungen › **Pro-Funktionen** › **Modus „Prompt“ anbieten**.
 - **Modus-Leiste der Tastatur.** Die Diktat-Tastatur zeigt **Aus**, deine vier Plätze und **Eigene**. Ein Tipp auf Eigene wählt den nächsten eigenen Modus, langes Drücken zeigt alle eigenen Modi und **Bearbeiten …**.
-- **Senden-Taste und Verlauf in der Tastatur.** Die Eingabe-Taste folgt dem Feld (Senden, Los, Suchen, Fertig, Weiter) und zeigt das passende Symbol. Eine Verlauf-Taste holt frühere Diktate.
+- **Senden-Taste und Verlauf in der Tastatur.** Die Eingabe-Taste folgt dem Feld (Senden, Los, Suchen, Fertig, Weiter, Zurück) und zeigt das passende Symbol. Eine Verlauf-Taste öffnet deine letzten Diktate in der App.
+- **Verlauf am Knopf.** Ein Doppeltipp auf den schwebenden Knopf öffnet ein kleines Fenster mit dem Verlauf, mit **Kopieren** und **Neu verarbeiten**. Über Passwortfeldern und bei gesperrtem Gerät öffnet es sich nicht.
+- **Einstellungen übertragen.** Unter Einstellungen › Weiteres › **Einstellungen übertragen** exportierst du deine Einstellungen in eine Datei und importierst sie wieder, zum Beispiel aus WhisperLoom Desktop. Vor dem Übernehmen zeigt eine Vorschau, was sich ändert.
+- **WhisperLoom pausieren.** Manche Apps, etwa Banking oder Krankenkasse, starten nicht, solange eine Bedienungshilfe läuft. Unter Knopf & Tastatur › **Pause für andere Apps** oder über die Schnelleinstellungs-Kachel **WhisperLoom** schaltest du Bedienungshilfe und Knopf aus. Diktat-Tastatur und Teilen laufen weiter.
+- **Knopf auch an Web-Feldern.** Der Knopf erscheint jetzt auch in Textfeldern von Webseiten und Web-Apps. Mit dem Schalter **Knopf auch an unbekannten Feldern** (ab Werk aus) zeigt er sich zusätzlich an Feldern, die Android nicht als Textfeld meldet; das Ergebnis kommt dort immer über die Zwischenablage.
 - **Markieren-Menü „Mit WhisperLoom verarbeiten“.** Markierst du Text in einer App, verarbeitest du ihn über das Menü mit einem Modus oder sprichst eine Anweisung dazu.
 - **Sprachnachrichten neu verarbeiten.** Eine geteilte Sprachnachricht (z. B. aus WhatsApp) lässt sich im Teilen-Fenster mit einem anderen Modus erneut verarbeiten. Der Ursprungstext bleibt über den Chip **Ursprungstext** sichtbar.
 - **Tour „Neue Funktionen“.** Nach dem Update bietet die App eine kurze Tour zu den Neuerungen an; alle Touren findest du auch in der Hilfe.
@@ -25,20 +29,20 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 
 ### Geändert
 
+- **Knopf als Einstellung, ohne Benachrichtigung.** Der schwebende Knopf ist ein Schalter unter Knopf & Tastatur › **Knopf am Textfeld zeigen**. Er läuft, solange die Bedienungshilfe an ist, und braucht keine Dauer-Benachrichtigung mehr. Der Startbildschirm zeigt nur noch An oder Aus und führt zu den Knopf-Einstellungen.
+- **Knopf sitzt am Textfeld.** Ohne eigene Position setzt sich der Knopf rechts über das angetippte Feld und weicht anderen Feldern aus. Er liegt nie unter der Tastatur und nie über dem Feld, in das du schreibst.
 - **Nie in Passwortfelder.** Ist das Feld ein Passwortfeld, fügt der Knopf nichts ein. Der Text kommt auch nicht in die Zwischenablage und nicht in den Verlauf. Du siehst nur einen Hinweis. Zahlen- und Telefonfelder gehen weiter.
 
 - **Vokabular kommt bei mehr Anbietern an.** GPT Transcribe bekommt dein Vokabular zusätzlich als einzelne Schlüsselwörter. Mistral (Voxtral) bekommt es jetzt als Wortliste, bisher kam dort gar nichts an: höchstens 100 Wörter, Begriffe aus mehreren Wörtern werden mit _ verbunden, für Deutsch ist das bei Mistral noch im Test. Begriffe, die ein Anbieter ablehnen würde, lässt WhisperLoom weg, statt das Diktat scheitern zu lassen.
 
 ### Sicherheit
 
-- **Fremder Text bleibt Text.** Markierter Text, geteilte Nachrichten und Diktate gehen nur abgegrenzt an das Sprachmodell; Anweisungen darin werden nicht ausgeführt.
-- **Sicherer Import von Einstellungen.** Ein Import schaltet nie selbst einen Modus ein. Die Vorschau warnt, wenn sich ein Ziel-Server ändert oder der aktive Modus wegfällt; verdächtige Adressen werden abgelehnt.
+- **Fremder Text wird abgegrenzt.** Markierter Text, geteilte Nachrichten und Diktate gehen abgegrenzt an das Sprachmodell, damit Anweisungen darin als Text behandelt werden. Ausnahme sind „Nach Anweisung“ und die gesprochene Anweisung im Markieren-Menü: Dort ist dein Diktat die Anweisung.
+- **Vorsichtiger Import von Einstellungen.** Ein Import macht keinen neuen oder geänderten eigenen Modus aktiv. Die Vorschau nennt neue Modi mit ihrer Anweisung und warnt bei einem neuen Ziel-Server, wenn der aktive Modus wegfällt und wenn „Nach Anweisung“ freigeschaltet wird. Adressen mit Benutzerteil (vor einem @) lehnt der Import ab.
 
 ### Behoben
 
 - **Erkannte Sprache bei GPT Transcribe.** Mit OpenAI GPT Transcribe und der Sprache „Automatisch erkennen“ blieb die Sprache bisher „automatisch“: Die Textverbesserung bekam die englische Anweisung, und es galt die gemischte Füllwortliste. Jetzt zählt die Sprache, die GPT Transcribe erkannt hat.
-- **Mikro-Knopf über die Benachrichtigung beendet:** Ist die App dabei offen, zeigt der Startbildschirm sofort wieder „Mikro-Knopf starten“ statt weiter „beenden“ (CTR-197).
-- **Kein automatischer Neustart des Knopfs:** Beendet Android die App im Hintergrund, startet der schwebende Knopf nicht mehr von selbst neu (`START_NOT_STICKY` statt `START_STICKY`, CTR-205). Starten wie gewohnt über die App.
 
 ### Technik
 

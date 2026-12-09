@@ -1,6 +1,6 @@
 # WhisperLoom — Anleitung
 
-Version 4.0.0 · Stand 2026-12-10 · Für Android 8.0 (API 26) und neuer
+Version 3.9.5 (Neuerungen aus 4.0.0 stehen im [CHANGELOG](../CHANGELOG.md)) · Stand 2026-10-29 · Für Android 8.0 (API 26) und neuer
 
 Diese Anleitung richtet sich an Anwender, die WhisperLoom installieren, einrichten und im Alltag nutzen wollen. Entwickler finden Bau- und Architektur-Hinweise in der [README](../README.md); was sich von Version zu Version geändert hat, steht im [CHANGELOG](../CHANGELOG.md).
 

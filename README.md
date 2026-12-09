@@ -120,7 +120,7 @@ Ihr Format ist damit ein Vertrag:
   Technik (Technik wird ausgeblendet; andere Titel erscheinen unverändert)
 - Punkte als `- **Lead.** Text`, Unterpunkte zwei Leerzeichen eingerückt; inline nur `**fett**`, `` `Code` `` und
   `[Text](https://…)`
-- Highlights: Zeile 1 `WhisperLoom x.y.z` (optional ` – Tagline`), danach `• Punkt` bzw. `• Neu: Punkt`
+- Highlights: Zeile 1 genau `WhisperLoom x.y.z` (ohne Tagline, das prüft `PatchnotesAssetsTest`), danach `• Punkt` bzw. `• Neu: Punkt`
 
 `PatchnotesAssetsTest` hält den Release ehrlich: Zur aktuellen `versionName` muss `## [x.y.z]` im CHANGELOG stehen und
 zum `versionCode` die Highlight-Datei existieren.
