@@ -102,7 +102,11 @@ object PromptMarkers {
         return j
     }
 
-    private fun skippable(cp: Int) = Character.isWhitespace(cp) || isFormat(cp)
+    /**
+     * Leerraum oder Format-Zeichen. `Character.isWhitespace` allein kennt keine geschützten Leerzeichen
+     * (U+00A0, U+2007, U+202F); `isSpaceChar` deckt jeden Unicode-Leerraum der Kategorie Z ab.
+     */
+    private fun skippable(cp: Int) = Character.isWhitespace(cp) || Character.isSpaceChar(cp) || isFormat(cp)
 
     private fun isFormat(cp: Int) = Character.getType(cp) == Character.FORMAT.toInt()
 }
