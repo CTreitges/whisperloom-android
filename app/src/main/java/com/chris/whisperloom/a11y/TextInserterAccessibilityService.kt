@@ -60,7 +60,10 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
     /** Harte Referenz: SharedPreferences haelt Horcher nur schwach. */
     private val onPrefsChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Prefs.KEY_BUBBLE_ENABLED) syncBubble()
+        when (key) {
+            Prefs.KEY_BUBBLE_ENABLED -> syncBubble()
+            Prefs.KEY_BUBBLE_UNKNOWN_FIELDS -> report()
+        }
     }
 
     /**
@@ -92,18 +95,29 @@ class TextInserterAccessibilityService : AccessibilityService() {
                 syncBubble() // Overlay-Recht kann inzwischen erteilt oder entzogen sein
                 report()
             }
+            // Web-Felder (K1): Chromium meldet den Feldwechsel in der WebView nur so. Nur bei einem anderen
+            // Feld neu melden, nicht bei jedem Tastendruck; gelesen werden nur Flags und Kennung der Quelle.
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED ->
+                if (selectionMovedField(lastField, event.source)) report()
         }
     }
 
-    private fun report() = FloatingMicService.focusChanged(currentFocusState())
+    /** Zuletzt gemeldetes Feld, damit Auswahl-Ereignisse im selben Feld nichts neu lesen. */
+    private var lastField: FieldKey? = null
+
+    private fun report() {
+        val focus = currentFocusState()
+        lastField = focus.field
+        FloatingMicService.focusChanged(focus)
+    }
 
     /** Momentaufnahme ueber alle Fenster (flagRetrieveInteractiveWindows). */
     private fun currentFocusState(): FieldFocus =
-        focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT))
+        focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT), prefs?.bubbleUnknownFields == true)
 
     /** Lage des Fokusfelds fuer die Knopf-Position (WA-BTN-POS); nur Rechtecke, kein Inhalt. */
     private fun currentFieldLayout(): FieldLayout? {
-        val focused = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable } ?: return null
+        val focused = resolveInputFocus(findFocus(AccessibilityNodeInfo.FOCUS_INPUT))?.takeIf { it.isEditable } ?: return null
         val keyboardTop = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             ?.let { w -> Rect().also { w.getBoundsInScreen(it) }.top }
         return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardTop)
@@ -132,9 +146,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
     /** Fuegt [text] an der Cursor-Position des Fokusfelds ein. */
     fun insert(text: String): InsertResult = insertInto(focusedField(), text)
 
-    /** Das fokussierte, editierbare Feld; null ohne Fenster oder Fokus. */
+    /**
+     * Das fokussierte, editierbare Feld (Web-Feld aufgeloest, K1); null ohne Fenster oder Fokus. Ein unbekanntes Feld
+     * (K2, nicht editierbar) ist nie Einfuegeziel: dort geht das Ergebnis ueber die Zwischenablage.
+     */
     private fun focusedField(): AccessibilityNodeInfo? =
-        rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+        resolveInputFocus(rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT))?.takeIf { it.isEditable }
 
     companion object {
         @Volatile
@@ -158,13 +175,54 @@ class TextInserterAccessibilityService : AccessibilityService() {
          * Meldung aus den Fenstertypen und dem Eingabefokus: Tastatur offen = ein Fenster vom Typ
          * [AccessibilityWindowInfo.TYPE_INPUT_METHOD]; Passwort nach Knoten oder Eingabetyp.
          */
-        internal fun focusOf(windowTypes: List<Int>, focused: AccessibilityNodeInfo?): FieldFocus {
-            val field = focused?.let { fieldKeyOf(it.windowId, it) }
+        internal fun focusOf(windowTypes: List<Int>, focused: AccessibilityNodeInfo?, unknownFields: Boolean = false): FieldFocus {
+            val keyboardOpen = AccessibilityWindowInfo.TYPE_INPUT_METHOD in windowTypes
+            val node = resolveInputFocus(focused)
+            val field = node?.let { fieldKeyOf(it.windowId, it) }
+                ?: node?.takeIf { unknownFields && keyboardOpen }?.let { unknownFieldKeyOf(it) }
             return FieldFocus(
                 field = field,
-                password = focused != null && field != null && isPassword(focused),
-                keyboardOpen = AccessibilityWindowInfo.TYPE_INPUT_METHOD in windowTypes,
+                password = node != null && field != null && isPassword(node),
+                keyboardOpen = keyboardOpen,
             )
+        }
+
+        /**
+         * Unbekanntes Feld (K2, eigener Editor ohne editierbaren Knoten) — nur mit dem Schalter
+         * "Knopf auch an unbekannten Feldern" und nie, wenn der Knoten sich als Passwort meldet. Einfuegen geht dort
+         * immer ueber die Zwischenablage ([focusedField] nimmt nur editierbare Knoten).
+         */
+        private fun unknownFieldKeyOf(node: AccessibilityNodeInfo): FieldKey? =
+            node.takeUnless(::isPassword)?.let { FieldKey(it.windowId, it.hashCode()) }
+
+        /** Obergrenze fuer die Suche nach dem fokussierten Web-Feld unter seinem Wirt (K1). */
+        internal const val MAX_FOCUS_NODES = 400
+
+        /**
+         * Eingabefokus aufloesen (K1): Chromium meldet bei `findFocus(FOCUS_INPUT)` den nicht editierbaren
+         * WebView-Wirt statt des fokussierten virtuellen Felds. Dann im Teilbaum (Breitensuche, hoechstens
+         * [MAX_FOCUS_NODES] Knoten) das Kind mit isFocused und isEditable oder isPassword suchen — Passwort zaehlt
+         * mit, damit Web-Passwortfelder gesperrt bleiben. Gelesen werden nur diese Flags, nie Text.
+         * Ohne Treffer bleibt es beim gemeldeten Knoten.
+         */
+        internal fun resolveInputFocus(focused: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (focused == null || focused.isEditable) return focused
+            val queue = ArrayDeque<AccessibilityNodeInfo>()
+            for (i in 0 until focused.childCount) focused.getChild(i)?.let(queue::add)
+            var seen = 0
+            while (queue.isNotEmpty() && seen < MAX_FOCUS_NODES) {
+                val node = queue.removeFirst()
+                seen++
+                if (node.isFocused && (node.isEditable || node.isPassword)) return node
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+            }
+            return focused
+        }
+
+        /** Auswahl-Ereignis aus einem anderen editierbaren Feld als dem zuletzt gemeldeten (Feldwechsel in der WebView)? */
+        internal fun selectionMovedField(last: FieldKey?, source: AccessibilityNodeInfo?): Boolean {
+            val key = source?.let { fieldKeyOf(it.windowId, it) } ?: return false
+            return key != last
         }
 
         /** Kennung eines editierbaren Felds; null fuer alles andere. */
@@ -221,7 +279,9 @@ class TextInserterAccessibilityService : AccessibilityService() {
          * Gelesen wird nur diese Eigenschaft, kein Inhalt. false = Dienst aus oder kein Fokusfeld.
          */
         fun focusedIsPassword(): Boolean =
-            instance?.let { passwordFocus(it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT), it.focusedField()) } ?: false
+            instance?.let {
+                passwordFocus(resolveInputFocus(it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)), it.focusedField())
+            } ?: false
 
         /**
          * Passwort, wenn der Eingabefokus ueber alle Fenster ([anyWindow], wie die Sichtbarkeit ihn sieht —

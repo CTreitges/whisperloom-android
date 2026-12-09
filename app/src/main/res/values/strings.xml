@@ -1161,4 +1161,6 @@
     <string name="btn_set_hero_btn">Knopf-Einstellungen</string>
     <string name="btn_set_state_on">An</string>
     <string name="btn_set_hub_on">Knopf an</string>
+    <string name="altfield_unknown_switch">Knopf auch an unbekannten Feldern</string>
+    <string name="altfield_unknown_sub">Für Apps mit eigenem Editor (z. B. Terminal, Dokumente). Dort erkennt WhisperLoom kein Passwortfeld — der Text kommt deshalb immer in die Zwischenablage, du fügst ihn selbst ein.</string>
 </resources>

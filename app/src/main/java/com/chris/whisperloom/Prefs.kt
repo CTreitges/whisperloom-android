@@ -424,6 +424,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_HOLD_TO_TALK, true)
         set(v) = sp.edit { putBoolean(KEY_HOLD_TO_TALK, v) }
 
+    /**
+     * Knopf auch an unbekannten Feldern (WA-ALTFIELD-FIX, K2): eigene Editoren ohne editierbaren Bedienungshilfen-Knoten.
+     * Ungespeichert aus — dort kann die Bedienungshilfe ein Passwortfeld nicht erkennen; das Ergebnis geht dann immer
+     * ueber die Zwischenablage. Neuer Schluessel, aendert keinen vorhandenen.
+     */
+    var bubbleUnknownFields: Boolean
+        get() = sp.getBoolean(KEY_BUBBLE_UNKNOWN_FIELDS, false)
+        set(v) = sp.edit { putBoolean(KEY_BUBBLE_UNKNOWN_FIELDS, v) }
+
     // --- Verlauf --------------------------------------------------------------
 
     /** Diktate im Verlauf speichern (ab Werk an, E7). Aus- und Umschalten ueber [com.chris.whisperloom.history.History]. */
@@ -583,6 +592,7 @@ class Prefs(context: Context) {
         private const val KEY_CUSTOM_FILLERS = "custom_fillers"
         private const val KEY_DISABLED_FILLERS = "disabled_fillers"
         const val KEY_BUBBLE_ENABLED = "bubble_enabled"
+        const val KEY_BUBBLE_UNKNOWN_FIELDS = "bubble_unknown_fields"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_OVERLAY_SKIPPED = "overlay_skipped"
         private const val KEY_A11Y_SKIPPED = "setup_skip_a11y"
