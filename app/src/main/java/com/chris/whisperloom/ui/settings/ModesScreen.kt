@@ -71,7 +71,7 @@ fun ModesScreen(nav: NavState) {
     fun save(next: List<CustomMode>) {
         prefs.customModes = next
         modes = next
-        // Ein Platz mit einem gelöschten Modus fällt nach der Leseregel auf den Standard zurück.
+        // Ein Platz mit einem gelöschten Modus wird beim Speichern frei (Standard derselben Position, Prefs.customModes).
         slotKeys = prefs.slotKeys
     }
 
