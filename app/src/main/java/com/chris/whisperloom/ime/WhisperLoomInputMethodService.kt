@@ -124,6 +124,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
     private var gestureTargets: GestureTargets? = null
     private var refineBar: RefineBar? = null
     private var refineKey: View? = null
+    private var historyKey: View? = null
+    private var enterKey: ImageButton? = null
     private var sessionKeys: SessionKeys? = null
 
     /** Aktueller Stand der Wisch-Geste; nur waehrend eines liegenden Fingers aussagekraeftig. */
@@ -238,7 +240,12 @@ class WhisperLoomInputMethodService : InputMethodService() {
         root.findViewById<View>(R.id.key_period).setOnClickListener { commitRaw(". ") }
         root.findViewById<View>(R.id.key_space).setOnClickListener { commitRaw(" ") }
         root.findViewById<View>(R.id.key_backspace).setOnClickListener { backspace() }
-        root.findViewById<View>(R.id.key_enter).setOnClickListener { performEnter() }
+        enterKey = root.findViewById<ImageButton>(R.id.key_enter).also {
+            it.setOnClickListener { performEnter() }
+        }
+        historyKey = root.findViewById<View>(R.id.key_history).also {
+            it.setOnClickListener { openHistory() }
+        }
         root.findViewById<View>(R.id.key_settings).setOnClickListener { startActivity(AppNav.settings(this)) }
         refineKey = root.findViewById<View>(R.id.key_refine).also {
             it.setOnClickListener { toggleRefineBar() }
@@ -309,6 +316,25 @@ class WhisperLoomInputMethodService : InputMethodService() {
         // beides kann sich inzwischen geaendert haben.
         refreshRefineBar()
         restoreStatus()
+        refreshFieldKeys(info)
+    }
+
+    /** Eingabe-Taste zeigt die Aktion des Feldes; die Verlauf-Taste fehlt in privaten Feldern. */
+    private fun refreshFieldKeys(info: EditorInfo? = currentInputEditorInfo) {
+        enterKey?.let {
+            val plan = EnterKey.plan(info)
+            it.setImageResource(EnterKey.drawableRes(plan.icon))
+            it.contentDescription = plan.label ?: getString(EnterKey.descriptionRes(plan.icon))
+        }
+        // Wie der Zauberstab nur in Ruhe: waehrend des Diktierens liegen dort die Wisch-Ziele.
+        val busy = state == BubbleState.RECORDING || state == BubbleState.SENDING
+        historyKey?.visibility = if (busy || HistoryPolicy.isPrivateField(info)) View.GONE else View.VISIBLE
+    }
+
+    /** Verlauf-Taste: normale Activity ohne showWhenLocked — ueber der Sperre fragt das System erst nach dem Entsperren. */
+    private fun openHistory() {
+        if (HistoryPolicy.isPrivateField(currentInputEditorInfo)) return
+        startActivity(AppNav.history(this))
     }
 
     /**
@@ -860,6 +886,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
         } else {
             View.VISIBLE
         }
+        refreshFieldKeys()
         sessionKeys?.show(open = session.isOpen, withoutFinger = session.withoutFinger)
         updateMicDescription()
     }
@@ -1008,15 +1035,9 @@ class WhisperLoomInputMethodService : InputMethodService() {
 
     private fun performEnter() {
         val ic = currentInputConnection ?: return
-        val info = currentInputEditorInfo
-        val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
-        val noEnterAction =
-            ((info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
-        if (action != EditorInfo.IME_ACTION_NONE && !noEnterAction) {
-            ic.performEditorAction(action)
-        } else {
-            ic.commitText("\n", 1)
-        }
+        // Senden nur hier, auf Tastendruck — nie automatisch nach einem Diktat.
+        val action = EnterKey.plan(currentInputEditorInfo).editorAction
+        if (action != null) ic.performEditorAction(action) else ic.commitText("\n", 1)
     }
 
     // --- Helfer -------------------------------------------------------------
