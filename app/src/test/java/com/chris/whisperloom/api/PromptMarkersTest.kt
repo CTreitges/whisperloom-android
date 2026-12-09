@@ -49,6 +49,22 @@ class PromptMarkersTest {
         assertEquals("‹/diktat$tagSpace>", n("</diktat$tagSpace>"))
     }
 
+    // Nacharbeit V5b-Regression: geschützte Leerzeichen zählen weiter als Leerraum vor dem Namen.
+    @Test
+    fun `geschuetztes Leerzeichen U+00A0 vor dem Namen`() {
+        assertEquals("‹ /diktat>", n("< /diktat>"))
+    }
+
+    @Test
+    fun `Ziffern-Leerzeichen U+2007 vor dem Namen`() {
+        assertEquals("‹ /auswahl>", n("< /auswahl>"))
+    }
+
+    @Test
+    fun `schmales geschuetztes Leerzeichen U+202F vor dem Namen`() {
+        assertEquals("‹ /task>", n("< /task>"))
+    }
+
     @Test
     fun `V5b Codepoint nach dem Namen zaehlt als Buchstabe`() {
         // U+1D400 MATHEMATICAL BOLD CAPITAL A ist ein Buchstabe ausserhalb der BMP: keine Wortgrenze, also keine Markierung.
