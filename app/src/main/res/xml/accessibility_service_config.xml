@@ -4,9 +4,10 @@
      Fenstertyp, Knoten-Kennung); Feldinhalt nur beim Einfuegen eines Diktats.
      typeWindowContentChanged bleibt, damit der Knoten-Cache beim Einfuegen frisch ist.
      typeViewTextSelectionChanged: Web-Felder (WebView/Chromium) melden den Feldwechsel nur so (WA-ALTFIELD-FIX, K1);
-     ausgewertet werden nur Flags und Kennung der Quelle, nie der Ereignistext. -->
+     ausgewertet werden nur Flags und Kennung der Quelle, nie der Ereignistext.
+     typeViewScrolled: scrollt das Formular, folgt der Knopf dem Fokusfeld (FOLGE-BTN-SCROLL, gedrosselt, nur Lage). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewFocused|typeViewTextSelectionChanged|typeWindowContentChanged|typeWindowsChanged|typeWindowStateChanged"
+    android:accessibilityEventTypes="typeViewFocused|typeViewScrolled|typeViewTextSelectionChanged|typeWindowContentChanged|typeWindowsChanged|typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"

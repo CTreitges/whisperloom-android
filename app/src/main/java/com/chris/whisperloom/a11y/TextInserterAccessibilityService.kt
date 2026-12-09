@@ -7,7 +7,10 @@ import android.content.ServiceConnection
 import android.content.SharedPreferences
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -111,17 +114,51 @@ class TextInserterAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
             -> {
                 syncBubble() // Overlay-Recht kann inzwischen erteilt oder entzogen sein
+                searchedSelection = null // neues Fenster oder neuer Fokus: das naechste Auswahl-Ereignis darf suchen
                 report()
             }
             // Web-Felder (K1): Chromium meldet den Feldwechsel in der WebView nur so. Nur bei einem anderen
             // Feld neu melden, nicht bei jedem Tastendruck; gelesen werden nur Flags und Kennung der Quelle.
-            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED ->
-                if (selectionMovedField(lastField, event.source)) report()
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+                val source = event.source ?: return
+                if (!selectionMovedField(lastField, source)) return
+                // Findet die Aufloesung das Feld nicht (hinter der Knoten-Grenze, ohne isFocused), bleibt lastField
+                // null: dann je Quelle hoechstens eine Suche je SELECTION_RETRY_MS statt einer je Tastendruck.
+                val key = fieldKeyOf(source.windowId, source)
+                val now = SystemClock.uptimeMillis()
+                if (key == searchedSelection && now - searchedAt < SELECTION_RETRY_MS) return
+                searchedSelection = key
+                searchedAt = now
+                report()
+            }
+            // Formular scrollt oder ordnet um, Feld bleibt (FOLGE-BTN-SCROLL): gedrosselt neu melden, damit der Knopf
+            // der neuen Feldlage folgt. Neu gesetzt wird er nur, wenn sich die Lage wirklich geaendert hat.
+            AccessibilityEvent.TYPE_VIEW_SCROLLED,
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+            -> scheduleMoveCheck()
         }
     }
 
     /** Zuletzt gemeldetes Feld, damit Auswahl-Ereignisse im selben Feld nichts neu lesen. */
     private var lastField: FieldKey? = null
+
+    /** Quelle und Zeit der letzten Suche aus einem Auswahl-Ereignis (Drossel fuer ungeloeste Web-Felder). */
+    private var searchedSelection: FieldKey? = null
+    private var searchedAt = 0L
+
+    private val moveHandler = Handler(Looper.getMainLooper())
+    private var moveCheckPending = false
+    private val moveCheck = Runnable {
+        moveCheckPending = false
+        if (instance === this) report()
+    }
+
+    /** Hoechstens eine Meldung je [MOVE_CHECK_MS], und nur mit Fokusfeld; die letzte Lage kommt immer an. */
+    private fun scheduleMoveCheck() {
+        if (lastField == null || moveCheckPending) return
+        moveCheckPending = true
+        moveHandler.postDelayed(moveCheck, MOVE_CHECK_MS)
+    }
 
     private fun report() {
         val focus = currentFocusState()
@@ -152,9 +189,13 @@ class TextInserterAccessibilityService : AccessibilityService() {
         return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardBox(windows))
     }
 
-    /** Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname. */
+    /**
+     * Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname.
+     * Bild-im-Bild-Fenster liegen immer oben und sind keine vordere App (FOLGE-OVERLAY-OWN): Ist das Panel aktiv,
+     * schloesse ein PiP-Video einer fremden App es sonst sofort.
+     */
     private fun currentForegroundApp(): String? {
-        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
         return (apps.firstOrNull { it.isActive } ?: apps.firstOrNull())?.root?.packageName?.toString()
     }
 
@@ -167,6 +208,8 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
     /** Instanz und Knopf-Bindung loesen; doppelt aufrufbar (onUnbind, dann onDestroy). */
     private fun release() {
+        moveHandler.removeCallbacks(moveCheck)
+        moveCheckPending = false
         if (instance === this) {
             instance = null
             FloatingMicService.focusChanged(null) // Bedienungshilfe aus: kein Knopf mehr
@@ -250,8 +293,19 @@ class TextInserterAccessibilityService : AccessibilityService() {
                 keyboardOpen = keyboardOpen,
                 unknownHost = node != null && field != null && !node.isEditable,
                 keyboard = keyboard.takeIf { keyboardOpen },
+                fieldBox = node?.takeIf { field != null }?.let(::boxOf),
             )
         }
+
+        /**
+         * Liegt der Eingabefokus in einem eigenen Fenster? [windowType] = Typ seines Fensters (null = nicht in der
+         * Liste), [nodePackage] = Paket des Knotens, [own] = eigenes Paket. Eigen sind nur Fenster des eigenen Pakets
+         * ausserhalb von App-Fenstern (Overlays der eigenen Bedienungshilfe, App-Overlay ohne Bedienungshilfe); Overlays
+         * fremder Bedienungshilfen bleiben Felder (FOLGE-OVERLAY-OWN), ebenso Felder der eigenen App (Einstellungen,
+         * Uebung). Gelesen werden nur Fenstertyp und Paketname.
+         */
+        internal fun ownWindow(windowType: Int?, nodePackage: CharSequence?, own: String): Boolean =
+            nodePackage?.toString() == own && windowType != AccessibilityWindowInfo.TYPE_APPLICATION
 
         /**
          * Unbekanntes Feld (K2, eigener Editor ohne editierbaren Knoten) — nur mit dem Schalter
@@ -259,16 +313,6 @@ class TextInserterAccessibilityService : AccessibilityService() {
          * hinter dem ein Web-Passwort liegen kann. Einfuegen geht dort immer ueber die Zwischenablage
          * ([focusedField] nimmt nur editierbare Knoten).
          */
-        /**
-         * Liegt der Eingabefokus in einem eigenen Fenster? [windowType] = Typ seines Fensters (null = nicht in der
-         * Liste), [nodePackage] = Paket des Knotens, [own] = eigenes Paket. Overlays der Bedienungshilfe zaehlen immer,
-         * eigene Fenster sonst nur ausserhalb von App-Fenstern (App-Overlay ohne Bedienungshilfe) — Felder der eigenen
-         * App (Einstellungen, Uebung) bleiben Felder. Gelesen werden nur Fenstertyp und Paketname.
-         */
-        internal fun ownWindow(windowType: Int?, nodePackage: CharSequence?, own: String): Boolean =
-            windowType == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
-                (nodePackage?.toString() == own && windowType != AccessibilityWindowInfo.TYPE_APPLICATION)
-
         private fun unknownFieldKeyOf(node: AccessibilityNodeInfo): FieldKey? =
             node.takeIf(::closedHost)?.let { FieldKey(it.windowId, it.hashCode()) }
 
@@ -295,6 +339,12 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /** Obergrenze fuer die Suche nach dem fokussierten Web-Feld unter seinem Wirt (K1). */
         internal const val MAX_FOCUS_NODES = 400
+
+        /**
+         * Frueheste erneute Suche fuer dasselbe ungeloeste Web-Feld beim Tippen: Chromium setzt isFocused manchmal
+         * erst nach dem ersten Tastendruck, ganz ohne Wiederholung bliebe das Feld bis zum naechsten Fokuswechsel ohne Knopf.
+         */
+        internal const val SELECTION_RETRY_MS = 2_000L
 
         /**
          * Eingabefokus aufloesen (K1): Chromium meldet bei `findFocus(FOCUS_INPUT)` den nicht editierbaren
@@ -408,6 +458,9 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /** Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder keine. */
         fun foregroundApp(): String? = instance?.currentForegroundApp()
+
+        /** Drosselung der Lage-Pruefung beim Scrollen und Umordnen (FOLGE-BTN-SCROLL). */
+        internal const val MOVE_CHECK_MS = 150L
 
         /** Obergrenze fuer den Gang durch den Fensterbaum: lange Listen sollen den Fokuswechsel nicht bremsen. */
         internal const val MAX_LAYOUT_NODES = 400

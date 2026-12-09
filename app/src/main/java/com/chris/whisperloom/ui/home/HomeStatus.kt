@@ -11,12 +11,17 @@ object HomeStatus {
 
     /**
      * Hero-Button gesperrt: Pflicht-Berechtigung fehlt, Chip fuehrt in den Schritt. Ohne Bedienungshilfe
-     * erscheint der Knopf nie (UX-Spec §6.22) — deshalb sperrt auch sie das Starten.
+     * erscheint der Knopf nie (UX-Spec §6.22) — deshalb sperrt auch sie das Starten. [PAUSED] = die Bedienungshilfe
+     * ist aus, weil der Nutzer pausiert hat ([com.chris.whisperloom.a11y.KassePause]): Weg zurueck ist die
+     * Bedienungshilfen-Einstellung, nicht der Einrichtungsschritt.
      */
-    enum class Blocked { NONE, MIC, OVERLAY, A11Y }
+    enum class Blocked { NONE, MIC, OVERLAY, A11Y, PAUSED }
 
-    /** ReadinessBanner: nur der erste offene weiche Punkt in dieser Prioritaet. */
-    enum class Banner { NONE, A11Y, MODEL, TEXT_MODEL, NOTIF }
+    /**
+     * ReadinessBanner: nur der erste offene weiche Punkt in dieser Prioritaet. Kein Benachrichtigungs-Punkt mehr:
+     * der Knopf braucht seit WA-BTN-SETTING keine Benachrichtigung, die Einrichtung fragt sie nicht mehr ab.
+     */
+    enum class Banner { NONE, A11Y, PAUSED, MODEL, TEXT_MODEL }
 
     /**
      * Textverbesserung bei Offline-Erkennung (Stufe != Aus), wie die Status-Zeile sie meldet:
@@ -28,10 +33,11 @@ object HomeStatus {
 
     enum class Keyboard { ACTIVE, ENABLED, OFF }
 
-    fun blocked(micGranted: Boolean, canDrawOverlays: Boolean, a11yRunning: Boolean): Blocked = when {
+    /** @param kassePaused der Nutzer hat pausiert (Pref); zaehlt nur, solange die Bedienungshilfe aus ist. */
+    fun blocked(micGranted: Boolean, canDrawOverlays: Boolean, a11yRunning: Boolean, kassePaused: Boolean = false): Blocked = when {
         !micGranted -> Blocked.MIC
         !canDrawOverlays -> Blocked.OVERLAY
-        !a11yRunning -> Blocked.A11Y
+        !a11yRunning -> if (kassePaused) Blocked.PAUSED else Blocked.A11Y
         else -> Blocked.NONE
     }
 
@@ -48,14 +54,12 @@ object HomeStatus {
         a11yRunning: Boolean,
         engine: Engine?,
         modelInstalled: Boolean,
-        notifNeeded: Boolean,
-        notifGranted: Boolean,
         textModelMissing: Boolean = false,
+        kassePaused: Boolean = false,
     ): Banner = when {
-        !a11yRunning -> Banner.A11Y
+        !a11yRunning -> if (kassePaused) Banner.PAUSED else Banner.A11Y
         engine == Engine.OFFLINE && !modelInstalled -> Banner.MODEL
         textModelMissing -> Banner.TEXT_MODEL
-        notifNeeded && !notifGranted -> Banner.NOTIF
         else -> Banner.NONE
     }
 

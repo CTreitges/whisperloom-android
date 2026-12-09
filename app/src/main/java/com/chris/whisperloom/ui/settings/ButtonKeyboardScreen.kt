@@ -82,9 +82,10 @@ fun ButtonKeyboardScreen(nav: NavState) {
                 // Der Knopf ist eine Einstellung (WA-BTN-SETTING): an = die Bedienungshilfe zeigt ihn am Textfeld.
                 // Fehlt dafuer ein Recht, nennt die Unterzeile es; die Zeilen dazu stehen unter Berechtigungen.
                 val on = prefs.bubbleEnabled
+                val blocked = HomeStatus.blocked(status.micGranted, status.canDrawOverlays, status.a11yRunning, prefs.prefs.kassePaused)
                 SwitchRow(
                     headline = stringResource(R.string.btn_set_switch),
-                    supporting = stringResource(bubbleSupporting(on, HomeStatus.blocked(status.micGranted, status.canDrawOverlays, status.a11yRunning))),
+                    supporting = stringResource(bubbleSupporting(on, blocked)),
                     checked = on,
                     onCheckedChange = { prefs.bubbleEnabled = it },
                 )
@@ -111,13 +112,29 @@ fun ButtonKeyboardScreen(nav: NavState) {
                     },
                 )
                 // Fuehrt zur Bedienungshilfe: einschalten mit Hinweis vorab (Play-Pflicht), ausschalten direkt.
+                // Pausiert: Zustimmung liegt schon vor, direkt in die Einstellung (wie der Pause-Schalter).
+                val outputPaused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
                 LoomRow(
                     headline = stringResource(R.string.button_text_output),
-                    supporting = stringResource(if (status.a11yRunning) R.string.button_text_output_a11y else R.string.button_text_output_clip),
-                    leading = { StatusIcon(if (status.a11yRunning) Tone.SUCCESS else Tone.WARNING) },
+                    supporting = stringResource(
+                        when {
+                            status.a11yRunning -> R.string.button_text_output_a11y
+                            outputPaused -> R.string.hst_text_output_paused
+                            else -> R.string.button_text_output_clip
+                        },
+                    ),
+                    leading = {
+                        StatusIcon(
+                            when {
+                                status.a11yRunning -> Tone.SUCCESS
+                                outputPaused -> Tone.NEUTRAL
+                                else -> Tone.WARNING
+                            },
+                        )
+                    },
                     trailing = { LoomIcon(R.drawable.ic_open_in_new, null, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant) },
                     onClick = {
-                        if (status.a11yRunning) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
+                        if (status.a11yRunning || outputPaused) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
                     },
                 )
             }
@@ -175,9 +192,11 @@ fun ButtonKeyboardScreen(nav: NavState) {
                 PermissionRow(stringResource(R.string.perm_overlay), status.canDrawOverlays, stringResource(R.string.perm_open)) {
                     openOrSnack(ctx, SystemIntents.overlay(ctx), snack)
                 }
+                // Pausiert: nicht "fehlt", sondern der Weg zurueck ueber die Pause-Karte oben.
+                val a11yPaused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
                 PermissionRow(
                     stringResource(R.string.perm_a11y), status.a11yRunning, stringResource(R.string.perm_open),
-                    supporting = stringResource(R.string.perm_a11y_sub),
+                    supporting = stringResource(if (a11yPaused) R.string.hst_perm_a11y_paused else R.string.perm_a11y_sub),
                 ) { a11yGate.request() }
                 if (status.notifNeeded) {
                     PermissionRow(stringResource(R.string.perm_notif), status.notifGranted, stringResource(R.string.perm_allow), onAction = notif.request)
@@ -187,12 +206,13 @@ fun ButtonKeyboardScreen(nav: NavState) {
     }
 }
 
-/** Unterzeile des Schalters "Schwebender Knopf": aus, an oder das erste fehlende Recht. */
+/** Unterzeile des Schalters "Schwebender Knopf": aus, an, pausiert oder das erste fehlende Recht. */
 internal fun bubbleSupporting(on: Boolean, blocked: HomeStatus.Blocked): Int = when {
     !on -> R.string.btn_set_switch_off
     blocked == HomeStatus.Blocked.MIC -> R.string.btn_set_needs_mic
     blocked == HomeStatus.Blocked.OVERLAY -> R.string.btn_set_needs_overlay
     blocked == HomeStatus.Blocked.A11Y -> R.string.btn_set_needs_a11y
+    blocked == HomeStatus.Blocked.PAUSED -> R.string.hst_btn_paused
     else -> R.string.btn_set_switch_on
 }
 

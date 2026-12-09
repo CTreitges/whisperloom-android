@@ -40,12 +40,19 @@ class PauseTileService : TileService() {
         }
     }
 
+    /** Anzeige wie der Tipp ([KassePause.tileAction]): aktiv, pausiert oder aus (nie eingeschaltet bzw. in den Einstellungen aus). */
     private fun updateTile() {
         val tile = qsTile ?: return
-        val running = TextInserterAccessibilityService.isRunning()
-        tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        val action = KassePause.tileAction(TextInserterAccessibilityService.isRunning(), Prefs(this).kassePaused)
+        tile.state = if (action == KassePause.TileAction.PAUSE) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.kasse_tile_label)
-        val sub = getString(if (running) R.string.kasse_tile_active else R.string.kasse_tile_paused)
+        val sub = getString(
+            when (action) {
+                KassePause.TileAction.PAUSE -> R.string.kasse_tile_active
+                KassePause.TileAction.OPEN_A11Y_SETTINGS -> R.string.kasse_tile_paused
+                KassePause.TileAction.OPEN_APP -> R.string.hst_tile_off
+            },
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = sub
         tile.contentDescription = "${tile.label}, $sub"
         tile.updateTile()
