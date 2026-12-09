@@ -15,5 +15,8 @@ keystore/
 *.jks
 dist/
 
+# Python-Bytecode der Werkzeug-Tests
+tools/__pycache__/
+
 # OS
 .DS_Store

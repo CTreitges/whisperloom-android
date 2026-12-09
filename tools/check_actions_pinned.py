@@ -7,6 +7,8 @@ sind ausgenommen, ein Versionskommentar hinter dem SHA ist erlaubt (`@<sha> # v7
 Mit `--secrets-job <job>` zusaetzlich die Job-Trennung (Audit B4 Teil 2): `secrets.` darf in
 einem Workflow nur innerhalb dieses Jobs stehen (nicht in anderen Jobs, nicht im Workflow-Kopf),
 und dieser Job nutzt nur GitHub-eigene Aktionen (`actions/*`). Ein Workflow ohne Secrets besteht.
+Secret-Zugriff = `secrets.X`, `secrets['X']`, `toJSON(secrets)` oder `secrets: inherit`. Die if-Bedingung
+des Jobs muss vorhanden sein, `refs/heads/main` und `refs/tags/` nennen und darf `pull_request` nicht nennen.
 
 Aufruf: python3 tools/check_actions_pinned.py [--secrets-job <job>] [<workflow.yml> ...]
         (ohne Dateien: alle .github/workflows/*.yml und *.yaml; Exit 0 = ok, 1 = Befund)"""
@@ -23,6 +25,15 @@ JOBS = re.compile(r"^jobs:\s*(#.*)?$")
 # Job-Kopf: genau zwei Leerzeichen Einzug unter `jobs:` (Stil aller Workflows im Repo)
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*(#.*)?$")
 TOP = re.compile(r"^[^\s#]")
+# Zugriff auf den secrets-Kontext: secrets.X, secrets['X'], toJSON(secrets), dazu `secrets: inherit`.
+# Bewusst auf der ganzen Zeile (auch `if:` ohne ${{ }}); `--secrets-job` trifft nicht (danach folgt `-`).
+SECRET_ACCESS = re.compile(r"\bsecrets\s*[.\[)]|\bsecrets\s*:\s*inherit\b", re.IGNORECASE)
+# if-Zeile direkt unter dem Job-Kopf (vier Leerzeichen Einzug)
+JOB_IF = re.compile(r"^    if:\s*(.*)$")
+
+
+def reads_secret(line: str) -> bool:
+    return bool(SECRET_ACCESS.search(line))
 
 
 def check(path: pathlib.Path) -> list[str]:
@@ -32,7 +43,7 @@ def check(path: pathlib.Path) -> list[str]:
         m = USES.match(line)
         if m and not m.group(1).startswith("./") and not SHA.search(m.group(1)):
             bad.append(f"{path.name}:{no}: {m.group(1)} (nicht per SHA gepinnt)")
-        if "secrets." in line:
+        if reads_secret(line):
             secrets.append(no)
     if bad and secrets:
         bad.append(f"{path.name}: derselbe Workflow liest Secrets in Zeile {', '.join(map(str, secrets))}")
@@ -55,13 +66,42 @@ def job_of_lines(lines: list[str]) -> list[str | None]:
     return owner
 
 
+def job_if(lines: list[str], owner: list[str | None], job: str) -> str | None:
+    """Wert der if-Bedingung des Jobs (auch mehrzeilig `if: >-`); None = keine."""
+    for i, (line, who) in enumerate(zip(lines, owner)):
+        m = JOB_IF.match(line) if who == job else None
+        if not m:
+            continue
+        parts = [m.group(1)]
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= 4:
+                break
+            parts.append(nxt.strip())
+        return " ".join(p for p in parts if p not in ("", "|", ">", "|-", ">-"))
+    return None
+
+
+def check_job_if(path: pathlib.Path, lines: list[str], owner: list[str | None], job: str) -> list[str]:
+    """Der Signier-Job laeuft nur bei main/Tags (plus manuell), nie bei PRs."""
+    cond = job_if(lines, owner, job)
+    if cond is None:
+        return [f"{path.name}: Job {job} hat keine if-Bedingung (muss main und Tags begrenzen)"]
+    bad = []
+    for need in ("refs/heads/main", "refs/tags/"):
+        if need not in cond:
+            bad.append(f"{path.name}: if-Bedingung von Job {job} nennt {need} nicht")
+    if "pull_request" in cond:
+        bad.append(f"{path.name}: if-Bedingung von Job {job} erlaubt pull_request")
+    return bad
+
+
 def check_secrets_job(path: pathlib.Path, secrets_job: str) -> list[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
     owner = job_of_lines(lines)
     bad = []
     reads_secrets = False
     for no, (line, job) in enumerate(zip(lines, owner), 1):
-        if "secrets." in line:
+        if reads_secret(line):
             reads_secrets = True
             if job != secrets_job:
                 where = f"Job {job}" if job else "Workflow-Kopf"
@@ -71,6 +111,8 @@ def check_secrets_job(path: pathlib.Path, secrets_job: str) -> list[str]:
             bad.append(f"{path.name}:{no}: {m.group(1)} im Job {secrets_job} (nur actions/* erlaubt)")
     if reads_secrets and secrets_job not in owner:
         bad.append(f"{path.name}: liest Secrets, hat aber keinen Job {secrets_job}")
+    elif secrets_job in owner:
+        bad += check_job_if(path, lines, owner, secrets_job)
     return bad
 
 

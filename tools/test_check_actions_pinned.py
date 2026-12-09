@@ -11,6 +11,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_actions_pinned as cap  # noqa: E402
 
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+IF_SIGNED = (
+    "github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && "
+    "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')))"
+)
 
 
 class CheckActionsPinnedTest(unittest.TestCase):
@@ -83,12 +87,68 @@ class CheckActionsPinnedTest(unittest.TestCase):
         f"      - uses: gradle/actions/setup-gradle@{SHA} # v5\n"
         "  release-signed:\n"
         "    needs: build-and-unit\n"
+        f"    if: {IF_SIGNED}\n"
         "    steps:\n"
         f"      - uses: actions/checkout@{SHA} # v7\n"
         "      - env:\n"
         "          KS: ${{ secrets.KS }}\n"
         "        run: echo\n"
     )
+
+    def secret_in_unit_job(self, expr: str) -> str:
+        return self.SEPARATED.replace(
+            "  release-signed:\n",
+            "      - env:\n          X: ${{ " + expr + " }}\n        run: echo\n  release-signed:\n",
+        )
+
+    def test_m2_secret_by_index_in_other_job_fails(self):
+        code, out = self.run_job_check(self.secret_in_unit_job("secrets['KS']"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("wf.yml:8: Secret ausserhalb von Job release-signed (Job build-and-unit)", out)
+
+    def test_m3_tojson_secrets_in_other_job_fails(self):
+        code, out = self.run_job_check(self.secret_in_unit_job("toJSON(secrets)"))
+        self.assertEqual(code, 1, out)
+        self.assertIn("wf.yml:8: Secret ausserhalb", out)
+
+    def test_secrets_inherit_in_other_job_fails(self):
+        text = self.SEPARATED.replace(
+            "  release-signed:\n",
+            "  reuse:\n    uses: ./.github/workflows/other.yml\n    secrets: inherit\n  release-signed:\n",
+        )
+        code, out = self.run_job_check(text)
+        self.assertEqual(code, 1, out)
+        self.assertIn("wf.yml:9: Secret ausserhalb von Job release-signed (Job reuse)", out)
+
+    def test_secrets_job_option_text_is_no_secret(self):
+        text = self.SEPARATED.replace(
+            f"      - uses: gradle/actions/setup-gradle@{SHA} # v5\n",
+            "      - run: python3 tools/check_actions_pinned.py --secrets-job release-signed\n",
+        )
+        code, out = self.run_job_check(text)
+        self.assertEqual(code, 0, out)
+
+    def test_m5_signing_job_without_if_fails(self):
+        code, out = self.run_job_check(self.SEPARATED.replace(f"    if: {IF_SIGNED}\n", ""))
+        self.assertEqual(code, 1, out)
+        self.assertIn("Job release-signed hat keine if-Bedingung", out)
+
+    def test_m6_signing_job_if_with_pull_request_fails(self):
+        text = self.SEPARATED.replace(IF_SIGNED, IF_SIGNED + " || github.event_name == 'pull_request'")
+        code, out = self.run_job_check(text)
+        self.assertEqual(code, 1, out)
+        self.assertIn("pull_request", out)
+
+    def test_signing_job_if_without_tags_fails(self):
+        text = self.SEPARATED.replace(" || startsWith(github.ref, 'refs/tags/')", "")
+        code, out = self.run_job_check(text)
+        self.assertEqual(code, 1, out)
+        self.assertIn("refs/tags/", out)
+
+    def test_signing_job_multiline_if_is_read(self):
+        text = self.SEPARATED.replace(f"    if: {IF_SIGNED}\n", f"    if: >-\n      {IF_SIGNED}\n")
+        code, out = self.run_job_check(text)
+        self.assertEqual(code, 0, out)
 
     def test_secrets_only_in_signing_job_passes(self):
         code, out = self.run_job_check(self.SEPARATED)
