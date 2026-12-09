@@ -177,11 +177,11 @@ fun startStack(facts: SetupFacts, tutorialSeen: Boolean): List<Screen> {
 
 /**
  * Tutorial beendet ("Los geht's", "Ueberspringen", Zurueck auf Seite 1): das Einsteiger-Heft fuehrt
- * nach Home (Auto-Start, W9). Pro Widgets fuehrt dorthin zurueck, wo es geoeffnet wurde
- * (Widgets-Tab, Hilfe, Erweitert) — nur ohne vorigen Screen nach Home.
+ * nach Home (Auto-Start, W9). Pro Widgets und Neue Funktionen fuehren dorthin zurueck, wo sie geoeffnet
+ * wurden (Widgets-Tab, Hilfe, Erweitert, Angebot auf Home) — nur ohne vorigen Screen nach Home.
  */
 fun finishTutorial(nav: NavState, kind: TutorialKind) {
-    if (kind == TutorialKind.PRO_WIDGETS && nav.canPop) nav.pop() else nav.replaceAll(Screen.Home)
+    if (kind != TutorialKind.BASICS && nav.canPop) nav.pop() else nav.replaceAll(Screen.Home)
 }
 
 /**

@@ -50,11 +50,13 @@ import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.setup.stepName
 import com.chris.whisperloom.ui.state.LocalAppEnv
+import com.chris.whisperloom.ui.tutorial.FeatureHelpSection
+import com.chris.whisperloom.ui.tutorial.TourEntry
 import com.chris.whisperloom.ui.tutorial.TutorialKind
 
 /**
- * E5 — Anleitung & Hilfe (UX-Spec §2.8): acht aufklappbare Abschnitte, [section] (1–8) initial offen.
- * Jeder Abschnitt beginnt mit Illustration und Kurztext ([GuideHeader]).
+ * E5 — Anleitung & Hilfe (UX-Spec §2.8): oben der Tour-Einstieg ([TourEntry]), darunter aufklappbare Abschnitte,
+ * [section] (1–8 oder [SECTION_FEATURES]) initial offen. Jeder Abschnitt beginnt mit Illustration und Kurztext ([GuideHeader]).
  */
 @Composable
 fun HelpScreen(section: Int, nav: NavState) {
@@ -62,7 +64,8 @@ fun HelpScreen(section: Int, nav: NavState) {
     val status = LocalAppEnv.current.status
     val snack = rememberSnack()
     // Offene Abschnitte als Bitmaske (rememberSaveable-tauglich).
-    var openMask by rememberSaveable { mutableIntStateOf(1 shl section.coerceIn(1, HELP_SECTIONS)) }
+    val first = if (section == SECTION_FEATURES) section else section.coerceIn(1, HELP_SECTIONS)
+    var openMask by rememberSaveable { mutableIntStateOf(1 shl first) }
     fun isOpen(n: Int) = openMask and (1 shl n) != 0
     fun toggle(n: Int) { openMask = openMask xor (1 shl n) }
 
@@ -72,6 +75,13 @@ fun HelpScreen(section: Int, nav: NavState) {
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // Touren zuerst, damit man sie ohne Aufklappen findet (WA-TUTORIAL).
+            item {
+                TourEntry(
+                    onBasics = { nav.push(Screen.Tutorial()) },
+                    onFeatures = { nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES)) },
+                )
+            }
             item {
                 ExpandableCard(stringResource(R.string.help_s1_title), isOpen(1), { toggle(1) }, icon = R.drawable.ic_touch_app) {
                     GuideHeader(R.drawable.ill_tutorial_button, R.string.tutorial_img_button, text = stringResource(R.string.help_s1_intro))
@@ -82,6 +92,9 @@ fun HelpScreen(section: Int, nav: NavState) {
                     HelpNavRow(R.drawable.ic_replay, stringResource(R.string.help_s1_tutorial)) { nav.push(Screen.Tutorial()) }
                 }
             }
+            // Neue Funktionen (WA-TUTORIAL) unter "So funktioniert's"; eigene Nummer, damit die Sprungziele
+            // Screen.Help(n) der uebrigen Abschnitte gleich bleiben.
+            item { FeatureHelpSection(isOpen(SECTION_FEATURES), { toggle(SECTION_FEATURES) }, nav) }
             item {
                 ExpandableCard(stringResource(R.string.help_s2_title), isOpen(2), { toggle(2) }, icon = R.drawable.ic_checklist) {
                     GuideHeader(R.drawable.ill_help_setup, R.string.img_help_setup, text = stringResource(R.string.help_s2_intro))
@@ -164,12 +177,15 @@ fun HelpScreen(section: Int, nav: NavState) {
     }
 }
 
-/** Anzahl der Abschnitte; [HelpScreen] klemmt `section` auf 1..HELP_SECTIONS. */
+/** Abschnitt "Modi, Tastatur und Markieren" (WA-TUTORIAL), steht unter Abschnitt 1. */
+internal const val SECTION_FEATURES = 10
+
+/** Letzter Abschnitt in Lesereihenfolge; [HelpScreen] klemmt `section` auf 1..HELP_SECTIONS (oder [SECTION_FEATURES]). */
 private const val HELP_SECTIONS = 8
 
 /** Zeile mit Symbol und Pfeil, die zu einer Anleitung oder einem Screen fuehrt. */
 @Composable
-private fun HelpNavRow(icon: Int, headline: String, onClick: () -> Unit) {
+internal fun HelpNavRow(icon: Int, headline: String, onClick: () -> Unit) {
     LoomRow(
         headline = headline,
         leading = { LoomIcon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary) },
@@ -179,7 +195,7 @@ private fun HelpNavRow(icon: Int, headline: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HelpLine(icon: Int, text: String) {
+internal fun HelpLine(icon: Int, text: String) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         LoomIcon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
