@@ -23,15 +23,15 @@ jobs:
     name: Build APK + Unit-Tests
     runs-on: ubuntu-latest
     steps:
-      # Alle Aktionen per vollem Commit-SHA (Kommentar = Tag, auf den er zeigte): dieser Job
-      # liest den Release-Keystore, ein umgehaengter Tag koennte ihn abgreifen (Audit B4).
+      # Alle Aktionen per vollem Commit-SHA (Kommentar = Tag, auf den er zeigte), Audit B4.
       # SHA zu einem Tag: gh api repos/<owner>/<repo>/commits/<tag> -q .sha
+      # Dieser Job sieht keine Signier-Secrets: die liest nur der Job release-signed (unten).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive # whisper.cpp @ v1.9.3
 
-      - name: Aktionen per Commit-SHA gepinnt
-        run: python3 tools/check_actions_pinned.py
+      - name: Aktionen per Commit-SHA gepinnt, Signier-Secrets nur im Job release-signed
+        run: python3 tools/check_actions_pinned.py --secrets-job release-signed
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -83,6 +83,40 @@ jobs:
           name: whisperloom-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Testberichte hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unit-and-lint-reports
+          path: app/build/reports/
+
+  # Signierter Release-Build in eigenem Job (Audit B4, Teil 2): nur dieser Job bekommt den
+  # Release-Keystore und sein Passwort. Er laeuft nur bei Push auf main, bei Tags und bei
+  # manuellem Start (workflow_dispatch), nie auf Feature-Branches oder PRs. Er nutzt nur
+  # GitHub-eigene Aktionen (actions/*); JDK 17 und Android-SDK kommen aus dem Runner-Image,
+  # Gradle laeuft ohne Cache-Aktion. Pruefung: tools/check_actions_pinned.py --secrets-job release-signed
+  release-signed:
+    name: Signiertes Release-APK + AAB
+    needs: build-and-unit
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive # whisper.cpp @ v1.9.3
+          persist-credentials: false
+
+      - name: JDK 17 und SDK-Werkzeuge des Runners
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: NDK, CMake, Build-Tools, Platform installieren
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" "build-tools;${BUILD_TOOLS_VERSION}" "platforms;android-37.0"
 
       - name: Release-Keystore aus Secret schreiben
         env:
@@ -184,10 +218,3 @@ jobs:
           name: whisperloom-play-aab
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-
-      - name: Testberichte hochladen
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: unit-and-lint-reports
-          path: app/build/reports/
