@@ -4,6 +4,7 @@ import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.api.AccessResolver
 import com.chris.whisperloom.api.ApiAccess
 import com.chris.whisperloom.api.ProviderCatalog
+import com.chris.whisperloom.api.ServerUrlCheck
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -141,6 +142,58 @@ internal object SyncAccessRules {
         }
     }
 
+    /** Zugang [access] schickt nach dem Import Diktate an [newHost], an den vorher keiner der vier Zugaenge ging. */
+    data class NewTarget(val access: String, val provider: String, val oldHost: String, val newHost: String)
+
+    /**
+     * Audit B1, wie `KeyRoutes.NewDictationTargets` auf dem Desktop: Hosts, an die [after] Diktate schickt und der
+     * Stand von [prefs] nicht — unabhaengig von Keys (ein spaeter eingegebener Key ginge auch dorthin) und aus den
+     * gelesenen Werten, nicht aus der Vorschau-Liste (B17).
+     *
+     * Nachtrag N10 (n7): „Bekannt“ ist ein Host nur, wenn ein EINGESCHALTETER Zugang des Geraets ihn schon nutzt — ein
+     * abgeschalteter Fallback (etwa aus einem frueheren Import) macht ihn nicht vertraut. Die neue Seite prueft alle
+     * vier Zugaenge, auch abgeschaltete Fallbacks; ein Fallback, der abgeschaltet bleibt und sein Ziel nicht aendert,
+     * ist kein neues Ziel (sonst warnte jeder Re-Import des eigenen Exports).
+     */
+    fun newTargets(prefs: Prefs, after: SyncSettings): List<NewTarget> {
+        val before = listOf(
+            SyncAccess(true, prefs.sttProviderId, prefs.apiBaseUrl, prefs.apiModel),
+            SyncAccess(prefs.sttFallbackEnabled, prefs.sttFallbackProviderId, prefs.sttFallbackUrl, prefs.sttFallbackModel),
+            SyncAccess(true, prefs.llmProviderId, prefs.llmUrl, prefs.llmModel),
+            SyncAccess(prefs.llmFallbackEnabled, prefs.llmFallbackProviderId, prefs.llmFallbackUrl, prefs.llmFallbackModel),
+        )
+        val old = resolve(before[0], before[1], before[2], before[3]) { "" }
+        val new = resolve(after.stt, after.sttFallback, after.llm, after.llmFallback) { "" }
+        val enabledBefore = mapOf(STT to true, STT_FALLBACK to before[1].enabled, LLM to true, LLM_FALLBACK to before[3].enabled)
+        val enabledAfter = mapOf(STT to true, STT_FALLBACK to after.sttFallback.enabled, LLM to true, LLM_FALLBACK to after.llmFallback.enabled)
+        val known = old.filterKeys { enabledBefore.getValue(it) }.values.mapNotNull { origin(it.baseUrl) }.toSet()
+        return new.mapNotNull { (name, access) ->
+            val origin = origin(access.baseUrl) ?: return@mapNotNull null
+            if (origin in known) return@mapNotNull null
+            val unchangedOff = !enabledAfter.getValue(name) && origin == origin(old.getValue(name).baseUrl)
+            if (unchangedOff) return@mapNotNull null
+            NewTarget(name, access.provider.name, ServerUrlCheck.displayHost(old.getValue(name).baseUrl), ServerUrlCheck.displayHost(access.baseUrl))
+        }
+    }
+
+    /** Die vier Zugaenge wie beim Diktat aufgeloest; [key] liefert je Name den Key (oder eine Marke). */
+    private fun resolve(
+        stt: SyncAccess,
+        sttFallback: SyncAccess,
+        llm: SyncAccess,
+        llmFallback: SyncAccess,
+        key: (String) -> String,
+    ): Map<String, ApiAccess> {
+        val sttAccess = AccessResolver.resolveStt(stt.providerId, stt.baseUrl, key(STT), stt.model)
+        val llmAccess = AccessResolver.resolveLlm(sttAccess, llm.providerId, llm.baseUrl, key(LLM), llm.model)
+        return linkedMapOf(
+            STT to sttAccess,
+            STT_FALLBACK to AccessResolver.resolveSttFallback(sttAccess, sttFallback.providerId, sttFallback.baseUrl, key(STT_FALLBACK), sttFallback.model),
+            LLM to llmAccess,
+            LLM_FALLBACK to AccessResolver.resolveLlmFallback(sttAccess, llmAccess, llmFallback.providerId, llmFallback.baseUrl, key(LLM_FALLBACK), llmFallback.model),
+        )
+    }
+
     /** Je Key-Name die Ziele. Statt der Keys laufen Marken durch den [AccessResolver]. */
     private fun routes(
         stored: Set<String>,
@@ -148,26 +201,32 @@ internal object SyncAccessRules {
         sttFallback: SyncAccess,
         llm: SyncAccess,
         llmFallback: SyncAccess,
-    ): Map<String, Set<String>> {
-        fun key(name: String) = if (name in stored) KEY_MARKER + name else ""
-        val sttAccess = AccessResolver.resolveStt(stt.providerId, stt.baseUrl, key(STT), stt.model)
-        val llmAccess = AccessResolver.resolveLlm(sttAccess, llm.providerId, llm.baseUrl, key(LLM), llm.model)
-        val accesses = listOf(
-            sttAccess,
-            llmAccess,
-            AccessResolver.resolveSttFallback(sttAccess, sttFallback.providerId, sttFallback.baseUrl, key(STT_FALLBACK), sttFallback.model),
-            AccessResolver.resolveLlmFallback(sttAccess, llmAccess, llmFallback.providerId, llmFallback.baseUrl, key(LLM_FALLBACK), llmFallback.model),
-        )
-        return accesses.filter { it.apiKey.startsWith(KEY_MARKER) }
+    ): Map<String, Set<String>> =
+        resolve(stt, sttFallback, llm, llmFallback) { name -> if (name in stored) KEY_MARKER + name else "" }.values
+            .filter { it.apiKey.startsWith(KEY_MARKER) }
             .groupBy({ it.apiKey.removePrefix(KEY_MARKER) }, ::target)
             .mapValues { it.value.toSet() }
-    }
 
     /** Ein anderer Anbieter ist immer ein neues Ziel (wie in der UI), sonst zaehlt der Host (wie auf dem Desktop). */
     private fun target(access: ApiAccess): String {
         val url = access.baseUrl.trim()
-        val uri = runCatching { URI(url) }.getOrNull()
-        val origin = if (uri?.host != null) "${uri.scheme.orEmpty()}://${uri.host}:${uri.port}".lowercase() else url.lowercase()
-        return "${access.provider.id}|$origin"
+        return "${access.provider.id}|${origin(url) ?: url.lowercase()}"
+    }
+
+    /**
+     * Schema, Host und Port in Kleinbuchstaben; ein ausgeschriebener Standard-Port (443 bzw. 80) zaehlt wie keiner
+     * (Pruefrunde 1: sonst Fehlwarnung „api.openai.com → api.openai.com:443“). null = leer oder keine lesbare Adresse.
+     */
+    private fun origin(url: String): String? {
+        val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+        val host = uri.host ?: return null
+        val scheme = uri.scheme.orEmpty().lowercase()
+        val port = when {
+            uri.port != -1 -> uri.port
+            scheme == "https" -> 443
+            scheme == "http" -> 80
+            else -> -1
+        }
+        return "$scheme://${host.lowercase()}:$port"
     }
 }

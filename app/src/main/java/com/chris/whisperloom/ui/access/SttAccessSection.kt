@@ -20,11 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
 import com.chris.whisperloom.Vocabulary
 import com.chris.whisperloom.api.ModelKind
+import com.chris.whisperloom.api.Provider
 import com.chris.whisperloom.api.ProviderCatalog
 import com.chris.whisperloom.api.ServerUrlCheck
 import com.chris.whisperloom.ui.components.ApiKeyField
@@ -93,7 +95,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                     if (!prefs.llmUseOwn) prefs.clearLlmModels()
                 }
             },
-            supportingText = if (!provider.isCustom) ({ Text(access.baseUrl) }) else null,
+            supportingText = if (!provider.isCustom) ({ CatalogUrlText(access.baseUrl, provider) }) else null,
         )
 
         if (provider.isCustom) {
@@ -224,5 +226,21 @@ fun urlProblemText(problem: ServerUrlCheck.Problem): String = when (problem.mess
     ServerUrlCheck.MSG_HTTPS_REQUIRED -> stringResource(R.string.err_url_https_required)
     ServerUrlCheck.MSG_PUBLIC_HTTP -> stringResource(R.string.err_url_cleartext_public)
     ServerUrlCheck.MSG_V1 -> stringResource(R.string.err_url_v1)
+    ServerUrlCheck.MSG_USER_INFO -> stringResource(R.string.sec_err_url_user_info)
     else -> problem.message
+}
+
+/**
+ * Hilfstext unter einem Anbieter mit fester Adresse (Audit B1): normal die Adresse; kommt sie nicht aus dem Katalog
+ * (etwa nach einem Import), deutlich „Eigener Server: <host>“, eine Adresse mit Benutzerteil als Fehler.
+ */
+@Composable
+fun CatalogUrlText(baseUrl: String, provider: Provider) {
+    val problem = ServerUrlCheck.check(baseUrl, provider)?.takeIf { it.severity == ServerUrlCheck.Severity.ERROR }
+    val foreign = ServerUrlCheck.foreignHost(baseUrl, provider)
+    when {
+        problem != null -> Text(urlProblemText(problem), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+        foreign != null -> Text(stringResource(R.string.sec_foreign_server, foreign), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+        else -> Text(baseUrl)
+    }
 }

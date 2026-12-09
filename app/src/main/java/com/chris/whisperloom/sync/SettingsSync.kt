@@ -39,18 +39,29 @@ object SettingsSync {
 
     fun export(prefs: Prefs): String = SyncJson.write(SyncTree.of(prefs)) + "\n"
 
-    fun preview(prefs: Prefs, json: String): ImportPreview {
-        val incoming = try {
-            SyncJson.parseObject(json).also { migrate(it) }
-        } catch (e: SyncFormatException) {
-            return ImportPreview(listOf(e.message.orEmpty()), emptyList(), emptyList(), null)
-        }
+    /**
+     * Prueft [json] gegen den Stand von [prefs]. Wirft nie: Jede Formatverletzung (auch eine Pfad-Kollision aus
+     * [SyncJson.leaves], Pruefrunde 1) wird eine abgelehnte Vorschau — der Import-Dialog ruft das in einer Coroutine auf.
+     */
+    fun preview(prefs: Prefs, json: String): ImportPreview = try {
+        checkedPreview(prefs, json)
+    } catch (e: SyncFormatException) {
+        ImportPreview(listOf(e.message.orEmpty()), emptyList(), emptyList(), null)
+    }
+
+    private fun checkedPreview(prefs: Prefs, json: String): ImportPreview {
+        val incoming = SyncJson.parseObject(json).also { migrate(it) }
         provisioningError(incoming)?.let { return ImportPreview(listOf(it), emptyList(), emptyList(), null) }
         val warnings = mutableListOf<String>()
         if (incoming.has(SyncTree.SECRETS) || incoming.has(SyncTree.POLICY)) {
             warnings += "Keys und Richtlinie (secrets, policy) gelten nur für WhisperLoom Desktop und werden hier ignoriert."
         }
         listOf(SyncTree.SECRETS, SyncTree.POLICY, SyncTree.SCHEMA_VERSION).forEach { incoming.remove(it) }
+        // Audit B17: "llm.baseUrl" als eigener Schluessel (oder "" mit llm darunter) traegt denselben Pfad wie
+        // llm.baseUrl und verdeckte die Zeile der Vorschau. Das Format kennt Punkte nur in policy.levels (oben entfernt).
+        SyncJson.badKeyError(incoming)?.let { return ImportPreview(listOf(it), warnings, emptyList(), null) }
+        // V9: ausdruecklich "" in der Datei beendet einen aktiven eigenen Modus (fehlt das Feld, gilt V6).
+        val endsCustomMode = incoming.optJSONObject("refine")?.opt("customActive") == ""
 
         val before = SyncTree.of(prefs)
         SyncAccessRules.mapDesktopProviders(before, incoming).forEach {
@@ -77,13 +88,35 @@ object SettingsSync {
         if (settings.promptEnabled && !prefs.promptLevelEnabled) {
             warnings += "Dieser Import schaltet „Nach Anweisung“ frei."
         }
+        // Audit B1 (wie Desktop KeyRoutes.NewDictationTargets): je neuem Host eine Zeile, auch ohne gespeicherten Key.
+        // Zugaenge desselben Anbieters erben die Adresse, darum nennt eine Zeile alle Zugaenge, die dorthin gehen.
+        SyncAccessRules.newTargets(prefs, settings).groupBy { it.newHost }.forEach { (host, targets) ->
+            val who = targets.joinToString(", ") { "${ACCESS_LABELS.getValue(it.access)} (${it.provider})" }
+            val old = targets.map { it.oldHost.ifEmpty { "—" } }.distinct().joinToString(", ")
+            warnings += "Neues Ziel für $who: $old → $host. " +
+                "Diktate und ein dort eingegebener Key gehen künftig an $host. Nur übernehmen, wenn du diesem Server vertraust."
+        }
         val droppedKeys = SyncAccessRules.droppedKeys(prefs, settings)
         if (droppedKeys.isNotEmpty()) {
             warnings += "Gespeicherte Keys werden gelöscht (${droppedKeys.joinToString(", ")}): Die Datei schickt sie an ein neues Ziel. Bei Bedarf neu eingeben."
         }
-        val written = guardCustomModes(prefs, settings, warnings).normalized(prefs.engine?.key)
-        return ImportPreview(emptyList(), warnings, changes(before, SyncTree.of(written)), written, droppedKeys)
+        val written = guardCustomModes(prefs, settings, endsCustomMode, warnings).normalized(prefs.engine?.key)
+        val changed = changes(before, SyncTree.of(written))
+        // Audit B17/s5: Der Abschnitt desktop gilt hier nicht, wird aber gemerkt und exportiert — nicht still.
+        if (changed.any { it.startsWith(SyncTree.DESKTOP + ".") }) {
+            warnings += "Der Abschnitt „desktop“ gilt nur für WhisperLoom Desktop. Er wird hier nicht angewendet, aber gemerkt und beim Export wieder ausgegeben."
+        }
+        val visible = changed.filter { !it.startsWith(SyncTree.DESKTOP + ".") }
+        return ImportPreview(emptyList(), warnings, visible, written, droppedKeys)
     }
+
+    /** Namen der Zugaenge in Warnungen (wie die Seiten der App). */
+    private val ACCESS_LABELS = mapOf(
+        SyncAccessRules.STT to "Erkennung",
+        SyncAccessRules.STT_FALLBACK to "Fallback der Erkennung",
+        SyncAccessRules.LLM to "Textverbesserung",
+        SyncAccessRules.LLM_FALLBACK to "Fallback der Textverbesserung",
+    )
 
     /** @throws IllegalStateException fuer eine Vorschau mit Fehlern — dann bleibt alles, wie es ist. */
     suspend fun apply(context: Context, prefs: Prefs, preview: ImportPreview) {
@@ -157,7 +190,12 @@ object SettingsSync {
      * `customActive` mit, gilt der Import, kein eigener Modus ist aktiv, und eine Warnung nennt den entfernten Modus.
      * (Ein `customActive` der Datei auf eine fehlende id lehnt schon [SyncSettings.validate] ab.)
      */
-    private fun guardCustomModes(prefs: Prefs, settings: SyncSettings, warnings: MutableList<String>): SyncSettings {
+    private fun guardCustomModes(
+        prefs: Prefs,
+        settings: SyncSettings,
+        endsCustomMode: Boolean,
+        warnings: MutableList<String>,
+    ): SyncSettings {
         val before = prefs.customModes.associateBy { it.id }
         val touched = settings.customModes.filter { m ->
             val old = before[m.id]
@@ -171,6 +209,10 @@ object SettingsSync {
         // Die bisherige Wahl: nur ein Modus, den es vor dem Import schon gab.
         val previous = prefs.customActiveId.takeIf { it in before }.orEmpty()
         val previousRemoved = previous.isNotEmpty() && settings.customModes.none { it.id == previous }
+        // Nachtrag V9: ausdruecklich "" beendet den aktiven Modus, gilt, aber nie still (auch wenn V6 dazu warnt).
+        if (endsCustomMode && previous.isNotEmpty()) {
+            warnings += "Dieser Import beendet den eigenen Modus „${before.getValue(previous).name}“."
+        }
         var active = settings.customActive
         if (active in touchedIds && active != previous) {
             val name = settings.customModes.first { it.id == active }.name
@@ -192,9 +234,10 @@ object SettingsSync {
         return if (active == settings.customActive) settings else settings.copy(customActive = active)
     }
 
+    /** Geaenderte Pfade, sortiert, einschliesslich `desktop.` (die Vorschau trennt sie). */
     private fun changes(before: JSONObject, after: JSONObject): List<String> {
         val a = SyncJson.leaves(before)
         val b = SyncJson.leaves(after)
-        return (a.keys + b.keys).filter { !it.startsWith(SyncTree.DESKTOP + ".") && a[it] != b[it] }.sorted()
+        return (a.keys + b.keys).filter { a[it] != b[it] }.sorted()
     }
 }

@@ -151,9 +151,13 @@ class SettingsSyncTest {
         val prefs = Prefs(ctx)
         val preview = importOk(prefs, fixture("settings-v1-provisioning.json"))
 
-        assertEquals(1, preview.warnings.size)
-        assertTrue(preview.warnings.single(), preview.warnings.single().contains("secrets"))
-        assertFalse(preview.warnings.single().contains("test-key-not-real"))
+        // Neben dem Hinweis auf secrets/policy nur Ziel-Warnungen (Audit B1: die Datei setzt neue Zugaenge) und der
+        // Hinweis auf den gemerkten Abschnitt desktop (Audit B17/s5).
+        val (secrets, rest) = preview.warnings.partition { "secrets" in it }
+        assertTrue(preview.warnings.toString(), secrets.size == 1 && rest.all { it.startsWith("Neues Ziel") || "„desktop“" in it })
+        // Die Fixture stellt die Erkennung auf Groq: genau dieses neue Ziel muss genannt sein.
+        assertTrue(preview.warnings.toString(), rest.any { it.startsWith("Neues Ziel für Erkennung (Groq)") && "→ api.groq.com." in it })
+        assertTrue(preview.warnings.none { it.contains("test-key-not-real") })
         assertEquals("", prefs.apiKey)
         assertEquals("", prefs.llmKey)
         // policy.historyEnabled=false gilt nur auf dem Desktop.
@@ -712,7 +716,11 @@ class SettingsSyncTest {
         assertEquals("custom", prefs.sttFallbackProviderId)
         assertEquals("http://192.168.1.9:8000/v1", prefs.sttFallbackUrl)
         assertTrue(prefs.sttFallbackEnabled)
-        assertEquals(emptyList<String>(), preview.warnings)
+        // Audit B1: die eigenen Server sind neue Ziele, je Host eine Warnung, sonst keine.
+        assertTrue(preview.warnings.toString(), preview.warnings.all { it.startsWith("Neues Ziel") })
+        listOf("m.example.org", "o.example.org", "192.168.1.9:8000").forEach { host ->
+            assertTrue(host, preview.warnings.any { "→ $host." in it })
+        }
     }
 
     @Test fun eintragAusEinerFrueherenDateiZaehlt() {

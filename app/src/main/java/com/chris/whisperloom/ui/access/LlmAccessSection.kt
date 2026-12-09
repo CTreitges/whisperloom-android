@@ -164,7 +164,7 @@ fun LlmAccessSection(snack: SnackController) {
                             prefs.clearLlmModels()
                         }
                     },
-                    supportingText = if (!provider.needsUrl) ({ Text(llm.baseUrl) }) else null,
+                    supportingText = if (!provider.needsUrl) ({ CatalogUrlText(llm.baseUrl, provider) }) else null,
                 )
                 if (provider.needsUrl) {
                     val problem = if (prefs.llmUrl.isBlank()) null else ServerUrlCheck.check(prefs.llmUrl, provider)

@@ -20,4 +20,6 @@
     <string name="select_copy">Copy</string>
     <string name="select_close">Close</string>
     <string name="select_interrupted">Interrupted – the text stays unchanged.</string>
+    <string name="sec_err_url_user_info">Enter the address without a user part (nothing before an @)</string>
+    <string name="sec_foreign_server">Own server: %1$s – not the provider’s address. Key and dictations go there.</string>
 </resources>

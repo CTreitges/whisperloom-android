@@ -115,15 +115,50 @@ internal object SyncJson {
         else -> value
     }
 
-    /** Blaetter als Pfad → Text (Listen sind ein Blatt), fuer den Vergleich vorher/nachher. */
+    /**
+     * Blaetter als Pfad → Text (Listen sind ein Blatt), fuer den Vergleich vorher/nachher.
+     * @throws SyncFormatException zwei Blaetter mit demselben Pfad (Audit B17: `"llm.baseUrl"` neben `llm.baseUrl`
+     *   ueberschrieb sonst still die Zeile der Vorschau)
+     */
     fun leaves(obj: JSONObject, prefix: String = "", into: MutableMap<String, String> = sortedMapOf()): Map<String, String> {
         for (key in obj.keys()) {
             val path = if (prefix.isEmpty()) key else "$prefix.$key"
             val value = obj.get(key)
+            // Ohne den Pfad: er besteht aus Schluesseln der Datei (Nachtrag N10).
+            if (path in into) throw SyncFormatException(MSG_DUPLICATE_PATH)
             // Leere Objekte sind kein Blatt: {} → {"polish": "x"} ist genau eine Aenderung.
             if (value is JSONObject) leaves(value, path, into) else into[path] = write(value)
         }
         return into
+    }
+
+    /**
+     * Meldung zum ersten Schluessel mit Punkt oder leerem Schluessel in einem Objekt (Listen zaehlen nicht, sie sind
+     * ein Blatt), sonst null. Audit B17: Ein solcher Schluessel traegt denselben Pfad wie ein echtes verschachteltes
+     * Feld — `"llm.baseUrl"` ebenso wie `"": {"llm": …}` (Pruefrunde 1: der leere Teil verschwindet im Pfad).
+     * Nachtrag N10: Die Meldung nennt keinen Schluessel und keinen Pfad — beides kaeme aus der Datei
+     * ([ImportPreview.errors]: nie mit Werten aus der Datei).
+     */
+    fun badKeyError(obj: JSONObject): String? {
+        for (key in obj.keys()) {
+            if (key.isEmpty()) return MSG_EMPTY_KEY
+            if ('.' in key) return MSG_DOTTED_KEY
+            (obj.opt(key) as? JSONObject)?.let { child -> badKeyError(child)?.let { return it } }
+        }
+        return null
+    }
+
+    const val MSG_DUPLICATE_PATH = "Ein Feld steht doppelt in der Datei (Schlüssel mit Punkt oder leerer Schlüssel)."
+    const val MSG_EMPTY_KEY = "Die Datei enthält einen leeren Schlüssel. Das ist nicht erlaubt."
+    const val MSG_DOTTED_KEY = "Die Datei enthält einen Schlüssel mit Punkt (z. B. „llm.baseUrl“). Felder bitte verschachtelt angeben."
+
+    /** Kopie ohne Schluessel mit Punkt und ohne leere Schluessel (gemerkte Reste aus Importen vor dem Fix B17). */
+    fun withoutBadKeys(obj: JSONObject): JSONObject = JSONObject().also { c ->
+        obj.keys().forEach { key ->
+            if (key.isEmpty() || '.' in key) return@forEach
+            val value = obj.get(key)
+            c.put(key, if (value is JSONObject) withoutBadKeys(value) else copy(value))
+        }
     }
 
     /** Eingerueckte Ausgabe mit zwei Leerzeichen, Reihenfolge wie eingefuegt. */
