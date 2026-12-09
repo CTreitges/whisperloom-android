@@ -36,7 +36,8 @@ class ModeCrossWindow(
 
     val isShown: Boolean get() = view != null
 
-    fun show(layout: ModeCross.Layout, current: RefineMode) {
+    /** @param current hervorgehobene Stufe; null, solange ein eigener Modus laeuft. */
+    fun show(layout: ModeCross.Layout, current: RefineMode?) {
         hide()
         val v = CrossView(ctx, layout, current).apply {
             alpha = ModeCross.FAINT_ALPHA
@@ -76,7 +77,7 @@ class ModeCrossWindow(
         view = null
     }
 
-    private class CrossView(ctx: Context, val layout: ModeCross.Layout, private val current: RefineMode) : View(ctx) {
+    private class CrossView(ctx: Context, val layout: ModeCross.Layout, private val current: RefineMode?) : View(ctx) {
 
         var armed: CrossTarget? = null
 
@@ -112,7 +113,7 @@ class ModeCrossWindow(
             val hw = width / 2 * scale
             val hh = ModeCross.PILL_H_DP / 2 * dp * scale
             rect.set(x - hw, y - hh, x + hw, y + hh)
-            val isCurrent = (target as? CrossTarget.Mode)?.mode == current
+            val isCurrent = current != null && (target as? CrossTarget.Mode)?.mode == current
             fill.color = color(
                 when {
                     hit -> R.color.loom_primaryContainer

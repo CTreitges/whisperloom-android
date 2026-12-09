@@ -88,7 +88,8 @@ fun RefineScreen(nav: NavState) {
 /** Die Stufen eines Wegs, jede eine [StageRow]: der Text oeffnet ihre Seite, die Zone rechts waehlt sie. */
 @Composable
 private fun StageList(prefs: PrefsState, way: RefineWay, stages: List<RefineMode>, nav: NavState) {
-    val current = prefs.refineModeFor(way)
+    // Laeuft ein eigener Modus, ist keine Stufe aktiv (F7); waehlen beendet ihn ([PrefsState.setRefineModeFor]).
+    val current = prefs.activeStageFor(way)
     Column(Modifier.stageList(stages.size)) {
         stages.forEachIndexed { index, stage ->
             StageRow(

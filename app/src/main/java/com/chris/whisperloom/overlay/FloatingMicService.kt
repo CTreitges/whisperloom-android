@@ -480,7 +480,7 @@ class FloatingMicService : Service() {
         val layout = ModeCross.layout(
             downX, downY, safeArea(), modes, resources.displayMetrics.density, ModeCrossWindow.pillWidthDp(this, modes),
         )
-        crossWindow.show(layout, prefs.refineMode)
+        crossWindow.show(layout, prefs.activeStage())
     }
 
     /** Bildschirm ohne Status-, Navigationsleiste und Kamera-Aussparung, in Bildschirm-Pixeln wie rawX/rawY. */
@@ -525,7 +525,8 @@ class FloatingMicService : Service() {
     }
 
     private fun setMode(mode: RefineMode) {
-        prefs.refineMode = mode
+        // Zentrale Wahl: beendet auch einen aktiven eigenen Modus, sonst liefe still dessen Anweisung (M4).
+        prefs.selectStage(mode)
         renderer?.haptic(BubbleMotion.Haptic.CONFIRM)
         toast(getString(R.string.float_mode_set, getString(ModeCrossWindow.labelRes(mode))))
         refreshActions()
@@ -537,13 +538,13 @@ class FloatingMicService : Service() {
 
     private fun refreshActions() {
         val view = renderer?.bubble ?: return
-        // Der aktive Modus gehoert zur Ansage am Knopf, nicht erst ins Aktionsmenue.
-        ViewCompat.setStateDescription(
-            view, getString(R.string.float_mode_set, getString(ModeCrossWindow.labelRes(prefs.refineMode))),
-        )
+        // Der aktive Modus gehoert zur Ansage am Knopf, nicht erst ins Aktionsmenue; ein laufender eigener Modus mit Namen.
+        val stage = prefs.activeStage()
+        val modeName = stage?.let { getString(ModeCrossWindow.labelRes(it)) } ?: prefs.activeCustomMode()?.name.orEmpty()
+        ViewCompat.setStateDescription(view, getString(R.string.float_mode_set, modeName))
         actionIds.forEach { ViewCompat.removeAccessibilityAction(view, it) }
         actionIds.clear()
-        for (action in BubbleActions.of(state, crossModes(), prefs.refineMode)) {
+        for (action in BubbleActions.of(state, crossModes(), stage)) {
             val label = when (action) {
                 is BubbleAction.SetMode -> getString(
                     if (action.active) R.string.cd_bubble_action_mode_active else R.string.cd_bubble_action_mode,

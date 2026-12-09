@@ -40,6 +40,47 @@ class PrefsStateTest {
         state.dispose()
     }
 
+    // --- Einstellungen › Text mit eigenem Modus (INTEGRATION-B M4/F7) ---------
+
+    private fun eigenerModusAktiv() {
+        Prefs(ctx).apply {
+            refineMode = RefineMode.POLISH
+            shareRefineMode = RefineMode.POLISH
+            promptLevelEnabled = true
+            customModes = listOf(com.chris.whisperloom.CustomMode("brief", "Brief", "Als Brief."))
+            customActiveId = "brief"
+        }
+    }
+
+    @Test fun mitEigenemModusIstKeineStufeAktiv() {
+        eigenerModusAktiv()
+        assertEquals(null, state.activeStageFor(RefineWay.DICTATION))
+        assertEquals(RefineMode.POLISH, state.activeStageFor(RefineWay.SHARE))
+    }
+
+    @Test fun stufenwahlBeendetDenEigenenModusUndBehaeltDieModi() {
+        eigenerModusAktiv()
+        state.setRefineModeFor(RefineWay.DICTATION, RefineMode.OFF)
+        val fresh = Prefs(ctx)
+        assertEquals("", fresh.customActiveId)
+        assertEquals(RefineMode.OFF, fresh.refinementFor(RefineWay.DICTATION).mode)
+        assertEquals(1, fresh.customModes.size)
+        assertEquals(RefineMode.OFF, state.activeStageFor(RefineWay.DICTATION))
+        assertEquals("", state.customActiveId)
+    }
+
+    @Test fun gesperrterEigenerModusZaehltNicht() {
+        eigenerModusAktiv()
+        Prefs(ctx).promptLevelEnabled = false
+        assertEquals(RefineMode.POLISH, state.activeStageFor(RefineWay.DICTATION))
+    }
+
+    @Test fun sprachnachrichtenWahlLaesstDenEigenenModusStehen() {
+        eigenerModusAktiv()
+        state.setRefineModeFor(RefineWay.SHARE, RefineMode.SUMMARIZE)
+        assertEquals("brief", Prefs(ctx).customActiveId)
+    }
+
     // --- Durchschreiben ------------------------------------------------------
 
     @Test fun schreibtSofortDurch() {

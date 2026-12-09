@@ -319,6 +319,19 @@ class Prefs(context: Context) {
 
     fun activeCustomMode(): CustomMode? = CustomModes.active(customActiveId, customModes)
 
+    /**
+     * Die eine Wahl einer eingebauten Stufe fuers Diktat (Knopf-Kreuz, TalkBack-Aktionen am Knopf, Einstellungen › Text):
+     * setzt die Stufe und beendet einen aktiven eigenen Modus in einem Schreibvorgang. Sonst gilt der eigene Modus weiter
+     * vor der Stufe ([refinementFor]) — bei "Aus" ginge der Text still mit seiner Anweisung an den Anbieter (INTEGRATION-B M4).
+     */
+    fun selectStage(mode: RefineMode) = sp.edit {
+        putString(KEY_REFINE_MODE, mode.key)
+        putString(KEY_CUSTOM_ACTIVE, "")
+    }
+
+    /** Die Stufe, die beim Diktat wirklich gilt; null, solange ein eigener Modus vor ihr laeuft ([refinementFor]). */
+    fun activeStage(): RefineMode? = if (promptLevelEnabled && activeCustomMode() != null) null else refineMode
+
     /** Die 4 Plaetze nach der Leseregel des Vertrags ([CustomModes.slotKeys]). */
     var slotKeys: List<String>
         get() = CustomModes.slotKeysFromText(sp.getString(KEY_SLOTS, "") ?: "", customModes)
