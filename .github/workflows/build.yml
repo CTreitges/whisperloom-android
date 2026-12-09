@@ -23,11 +23,17 @@ jobs:
     name: Build APK + Unit-Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      # Alle Aktionen per vollem Commit-SHA (Kommentar = Tag, auf den er zeigte): dieser Job
+      # liest den Release-Keystore, ein umgehaengter Tag koennte ihn abgreifen (Audit B4).
+      # SHA zu einem Tag: gh api repos/<owner>/<repo>/commits/<tag> -q .sha
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive # whisper.cpp @ v1.9.3
 
-      - uses: actions/setup-java@v6
+      - name: Aktionen per Commit-SHA gepinnt
+        run: python3 tools/check_actions_pinned.py
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
@@ -36,7 +42,7 @@ jobs:
       # Bewusst v5 (Node 24, MIT), nicht v6: ab v6 steckt das Caching in der proprietaeren
       # Komponente gradle-actions-caching; das Upgrade akzeptiert die Gradle Terms of Use
       # (https://blog.gradle.org/github-actions-for-gradle-v6). Wechsel nur nach Entscheidung.
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
 
       # packages explizit setzen: der Action-Default "tools platform-tools" bricht seit
       # Mitte September 2026, weil Google das laengst veraltete SDK-Paket "tools" nicht
@@ -44,7 +50,7 @@ jobs:
       # und Exit-Code 1 (android-actions/setup-android#537). Ab v4.0.2 ist der Default
       # repariert; explizit bleibt es trotzdem. NDK, CMake, Build-Tools und Platform
       # installiert der naechste Schritt ohnehin selbst.
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: platform-tools
 
@@ -57,7 +63,7 @@ jobs:
 
       # Native-Zwischenstand (whisper/ggml-Objekte) — Key an Submodul-Commit, CMake-Dateien und Gradle-Config gebunden
       - name: CMake-Build cachen
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: app/.cxx
           key: cxx-${{ runner.os }}-ndk${{ env.NDK_VERSION }}-${{ steps.sub.outputs.whisper }}-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle.kts') }}
@@ -72,7 +78,7 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug
 
       - name: Debug-APK als Artefakt hochladen
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: whisperloom-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -118,7 +124,7 @@ jobs:
             tools/check_package_id.sh "$APK" com.chris.whisperloom
 
       - name: Release-APK als Artefakt hochladen
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: whisperloom-release-apk
           path: app/build/outputs/apk/release/app-release.apk
@@ -126,7 +132,7 @@ jobs:
 
       # R8-Mapping zum Entschluesseln von Stacktraces des signierten Builds
       - name: R8-Mapping als Artefakt hochladen
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: whisperloom-release-mapping
           path: app/build/outputs/mapping/release/mapping.txt
@@ -173,7 +179,7 @@ jobs:
             || { echo "::error::Native-Debug-Symbole fuer libwhisperloom.so fehlen im AAB"; exit 1; }
 
       - name: Release-AAB als Artefakt hochladen
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: whisperloom-play-aab
           path: app/build/outputs/bundle/release/app-release.aab
@@ -181,7 +187,7 @@ jobs:
 
       - name: Testberichte hochladen
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unit-and-lint-reports
           path: app/build/reports/
