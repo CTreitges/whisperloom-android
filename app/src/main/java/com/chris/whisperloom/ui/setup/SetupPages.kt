@@ -170,8 +170,14 @@ fun DonePage(facts: SetupFacts, onGoToStep: (Int) -> Unit, onFinish: () -> Unit,
             Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // R15: steht die Tour noch aus, sagt der Hauptknopf, dass er sie oeffnet — zwei klar beschriftete Wege.
+            val label = when {
+                onSkipTour != null -> R.string.tut2_done_with_tour
+                prefs.overlaySkipped -> R.string.setup_done_home
+                else -> R.string.setup_done_start
+            }
             PrimaryButton(
-                text = stringResource(if (prefs.overlaySkipped) R.string.setup_done_home else R.string.setup_done_start),
+                text = stringResource(label),
                 onClick = onFinish,
                 leadingIcon = if (prefs.overlaySkipped) null else R.drawable.ic_play_arrow,
             )

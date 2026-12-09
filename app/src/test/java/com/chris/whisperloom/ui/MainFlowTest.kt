@@ -249,7 +249,8 @@ class MainFlowTest {
             WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env(readyStatus)) { SetupScreen(Screen.Setup.DONE, nav) } }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Knopf starten & los").performClick()
+        // Tour steht aus: der Hauptknopf sagt das (FOLGE-TUTORIAL-TEXT).
+        compose.onNodeWithText("Mit kurzer Tour loslegen").performClick()
         compose.waitForIdle()
         // Der Knopf wuerde sonst ueber dem Tutorial schweben: Start erst beim Beenden des Tutorials.
         assertEquals(listOf(Screen.Home, Screen.Tutorial(startBubbleAfter = true)), nav.snapshot())
@@ -278,7 +279,7 @@ class MainFlowTest {
         val route = RouteRequest(AppNav.ROUTE_SETUP, Screen.Setup.DONE)
         compose.setContent { WhisperLoomTheme { WhisperLoomApp(env(readyStatus), route = route) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Knopf starten & los").performClick()
+        compose.onNodeWithText("Mit kurzer Tour loslegen").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
         assertNull(startedService())

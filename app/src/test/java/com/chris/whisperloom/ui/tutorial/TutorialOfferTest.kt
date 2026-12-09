@@ -167,7 +167,7 @@ class TutorialOfferTest {
             WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env()) { SetupScreen(Screen.Setup.DONE, nav) } }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Knopf starten & los").assertIsDisplayed()
+        compose.onNodeWithText("Mit kurzer Tour loslegen").assertIsDisplayed()
         compose.onNodeWithText("Ohne Tour loslegen").performClick()
         compose.waitForIdle()
         assertEquals(listOf(Screen.Home), nav.snapshot())
