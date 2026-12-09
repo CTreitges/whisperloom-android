@@ -143,4 +143,57 @@ class BubbleGestureTest {
     @Test fun loslassenOhneDruck() {
         assertEquals(Release.NONE, g.up())
     }
+
+    // --- Doppeltipp → Verlauf (WA-BTN-HISTORY) ---
+
+    /** Tipp aus der Ruhe, dann ein Tipp waehrend der eben gestarteten Aufnahme. */
+    private fun doppeltipp(gap: Long, press: Long = 50): Release {
+        g.down(idle = true, time = 1_000)
+        assertEquals(Release.TAP, g.up(1_050))
+        g.down(idle = false, time = 1_050 + gap)
+        return g.up(1_050 + gap + press)
+    }
+
+    @Test fun doppeltippOeffnetDenVerlauf() {
+        assertEquals(Release.HISTORY, doppeltipp(gap = 200))
+        assertEquals(Release.HISTORY, BubbleGesture().run {
+            down(idle = true, time = 0); up(50)
+            down(idle = false, time = 50 + BubbleGesture.DOUBLE_TAP_MS); up(50 + 2 * BubbleGesture.DOUBLE_TAP_MS)
+        })
+    }
+
+    @Test fun zuLangsamerDoppeltippBleibtTipp() {
+        assertEquals(Release.TAP, doppeltipp(gap = BubbleGesture.DOUBLE_TAP_MS + 1))
+    }
+
+    @Test fun langerZweiterDruckBleibtTipp() {
+        assertEquals(Release.TAP, doppeltipp(gap = 100, press = BubbleGesture.DOUBLE_TAP_MS + 1))
+    }
+
+    @Test fun dritterTippBeginntKeinenNeuenDoppeltipp() {
+        assertEquals(Release.HISTORY, doppeltipp(gap = 100))
+        g.down(idle = false, time = 1_300)
+        assertEquals(Release.TAP, g.up(1_350))
+    }
+
+    @Test fun ohneZeitenKeinDoppeltipp() {
+        g.down(idle = true); g.up()
+        g.down(idle = false)
+        assertEquals(Release.TAP, g.up())
+    }
+
+    @Test fun nachHaltenZiehenOderAbbruchKeinDoppeltipp() {
+        // Halten ohne Aufnahme (Kreuz ohne Ziel) ist ein Tipp, beginnt aber keinen Doppeltipp.
+        g.down(idle = true, time = 0)
+        assertTrue(g.holdElapsed(idle = true))
+        assertEquals(Release.TAP, g.up(500))
+        g.down(idle = false, time = 600); assertEquals(Release.TAP, g.up(650))
+        // Ziehen
+        g.down(idle = true, time = 1_000); g.beyondSlop(); assertEquals(Release.DROP, g.up(1_100))
+        g.down(idle = false, time = 1_200); assertEquals(Release.TAP, g.up(1_250))
+        // ACTION_CANCEL nach einem Tipp
+        g.down(idle = true, time = 2_000); g.up(2_050)
+        g.down(idle = false, time = 2_100); g.cancel()
+        g.down(idle = false, time = 2_200); assertEquals(Release.TAP, g.up(2_250))
+    }
 }

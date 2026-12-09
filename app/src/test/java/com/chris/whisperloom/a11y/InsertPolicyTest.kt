@@ -45,10 +45,10 @@ class InsertPolicyTest {
     @Test fun passwortImAnderenFensterSperrtDenVerlauf() {
         // Split-Screen/WebView: das aktive Fenster hat kein Fokusfeld, der Eingabefokus liegt woanders.
         val webPasswort = AccessibilityNodeInfo().apply { isPassword = true } // ohne isEditable
-        assertTrue(TextInserterAccessibilityService.passwordFocus(webPasswort, null))
-        assertTrue(TextInserterAccessibilityService.passwordFocus(null, feld(password = true)))
-        assertFalse(TextInserterAccessibilityService.passwordFocus(feld(), feld()))
-        assertFalse(TextInserterAccessibilityService.passwordFocus(null, null))
+        assertEquals(FocusLock.PASSWORD, TextInserterAccessibilityService.passwordFocus(webPasswort, null, startedAtUnknownHost = false))
+        assertEquals(FocusLock.PASSWORD, TextInserterAccessibilityService.passwordFocus(null, feld(password = true), startedAtUnknownHost = false))
+        assertEquals(FocusLock.NONE, TextInserterAccessibilityService.passwordFocus(feld(), feld(), startedAtUnknownHost = true))
+        assertEquals(FocusLock.NONE, TextInserterAccessibilityService.passwordFocus(null, null, startedAtUnknownHost = true))
     }
 
     @Test fun ohneFeldScheitertEs() {

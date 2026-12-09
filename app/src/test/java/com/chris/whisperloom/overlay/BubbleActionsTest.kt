@@ -12,7 +12,7 @@ class BubbleActionsTest {
 
     @Test fun ruheJeModusEineAktionUndAusblenden() {
         val a = BubbleActions.of(BubbleState.IDLE, modes, RefineMode.BEAUTIFY)
-        assertEquals(modes.map { BubbleAction.SetMode(it, it == RefineMode.BEAUTIFY) } + BubbleAction.Hide, a)
+        assertEquals(modes.map { BubbleAction.SetMode(it, it == RefineMode.BEAUTIFY) } + BubbleAction.Hide + BubbleAction.History, a)
     }
 
     @Test fun aufnahmeUndFehlerKoennenVerwerfen() {
