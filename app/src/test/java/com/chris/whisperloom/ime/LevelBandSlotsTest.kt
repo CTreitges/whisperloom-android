@@ -124,8 +124,10 @@ class LevelBandSlotsTest {
     private fun texte(): List<String> = sichtbar().map { it.text.toString() }
     private fun eigene(): Button = taste(5) ?: error("Kein Platz „Eigene“ in der Leiste")
 
+    /** Wie TalkBack: nur, was samt Eltern sichtbar ist. */
     private fun finde(v: View, pred: (View) -> Boolean): View? {
-        if (pred(v) && v.visibility == View.VISIBLE) return v
+        if (v.visibility != View.VISIBLE) return null
+        if (pred(v)) return v
         if (v is ViewGroup) for (i in 0 until v.childCount) finde(v.getChildAt(i), pred)?.let { return it }
         return null
     }
