@@ -177,7 +177,8 @@ class TextInserterAccessibilityService : AccessibilityService() {
          */
         internal fun focusOf(windowTypes: List<Int>, focused: AccessibilityNodeInfo?, unknownFields: Boolean = false): FieldFocus {
             val keyboardOpen = AccessibilityWindowInfo.TYPE_INPUT_METHOD in windowTypes
-            val node = resolveInputFocus(focused)
+            // Ohne Tastatur zeigt sich der Knopf ohnehin nicht: dann keine Suche im Teilbaum bei jedem Fokuswechsel.
+            val node = if (keyboardOpen) resolveInputFocus(focused) else focused
             val field = node?.let { fieldKeyOf(it.windowId, it) }
                 ?: node?.takeIf { unknownFields && keyboardOpen }?.let { unknownFieldKeyOf(it) }
             return FieldFocus(

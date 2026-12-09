@@ -154,6 +154,16 @@ class AltFieldDetectionTest {
         assertEquals(tief, TextInserterAccessibilityService.resolveInputFocus(nah))
     }
 
+    @Test fun ohneTastaturKeineSucheImTeilbaum() {
+        val wirt = Knoten(focused = true, kinder = listOf(object : AccessibilityNodeInfo() {
+            override fun getChildCount(): Int = throw AssertionError("Teilbaum ohne Tastatur gelesen")
+            override fun isFocused(): Boolean = throw AssertionError("Teilbaum ohne Tastatur gelesen")
+        }))
+        val focus = TextInserterAccessibilityService.focusOf(listOf(app), wirt)
+        assertNull(focus.field)
+        assertFalse(focus.keyboardOpen)
+    }
+
     @Test fun editierbarerFokusBleibtUnveraendert() {
         val feld = Knoten(editable = true, focused = true)
         assertEquals(feld, TextInserterAccessibilityService.resolveInputFocus(feld))
