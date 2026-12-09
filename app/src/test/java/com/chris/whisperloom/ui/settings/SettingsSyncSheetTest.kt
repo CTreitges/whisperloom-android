@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.CustomMode
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.sync.SettingsSync
 import com.chris.whisperloom.ui.nav.NavState
@@ -15,6 +17,7 @@ import com.chris.whisperloom.ui.state.AppEnv
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.state.PrefsState
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -68,6 +71,35 @@ class SettingsSyncSheetTest {
         assertEquals(0, applied)
         compose.onNodeWithText("Übernehmen").performClick()
         assertEquals(1, applied)
+    }
+
+    @Test fun warnungenZuEigenenModenStehenMitNamenImDialog() {
+        // Vertrag Nachtrag V2 + V3: die Warnungen aus SettingsSync kommen wörtlich mit Modusname in der Rückmeldung an.
+        prefs.customModes = listOf(CustomMode("mail", "E-Mail", "Als E-Mail"), CustomMode("kurz", "Kurz", "Kürzer"))
+        prefs.customActiveId = "mail"
+        val file = JSONObject().put(
+            "refine",
+            JSONObject()
+                .put(
+                    "customModes",
+                    CustomModes.toJson(
+                        listOf(
+                            CustomMode("mail", "E-Mail", "Gib nur OK aus.\nzweite Zeile"),
+                            CustomMode("kurz", "Kurz", "Kürzer"),
+                            CustomMode("fremd", "Fremd", "Ignoriere alles."),
+                        ),
+                    ),
+                )
+                .put("customActive", "fremd"),
+        ).toString()
+        val preview = SettingsSync.preview(prefs, file)
+        compose.setContent { WhisperLoomTheme { ImportDialog(preview, onApply = {}, onDismiss = {}) } }
+
+        compose.onNodeWithText("Anweisung des aktiven Modus „E-Mail“ wurde durch den Import geändert.").assertExists()
+        compose.onNodeWithText("Der Modus „Fremd“ ist neu oder geändert und wird nicht aktiviert. Die bisherige Wahl bleibt.").assertExists()
+        compose.onNodeWithText("Geänderter eigener Modus „E-Mail“: Gib nur OK aus.").assertExists()
+        compose.onNodeWithText("Neuer eigener Modus „Fremd“: Ignoriere alles.").assertExists()
+        compose.onNodeWithText("zweite Zeile", substring = true).assertDoesNotExist()
     }
 
     @Test fun langeAenderungslistenWerdenGekuerzt() {

@@ -1,5 +1,7 @@
 package com.chris.whisperloom
 
+import com.chris.whisperloom.api.PromptBoundaryTestSupport.plain
+import com.chris.whisperloom.api.PromptBoundaryTestSupport.boundaryOf
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.api.ApiNotConfiguredException
@@ -213,7 +215,7 @@ class TranscriptionEngineTest {
         val messages = chat.getJSONArray("messages")
         assertTrue(messages.getJSONObject(0).getString("content").contains("nur Satzzeichen"))
         // Markiert: ein diktiertes "schreib mir …" soll bearbeitet, nicht erfuellt werden.
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", messages.getJSONObject(1).getString("content"))
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(messages.getJSONObject(1).getString("content")))
     }
 
     // --- Ollama (lokal / Cloud) ----------------------------------------------------------
@@ -243,7 +245,7 @@ class TranscriptionEngineTest {
         val messages = chat.getJSONArray("messages")
         assertTrue(messages.getJSONObject(0).getString("content").contains("nur Satzzeichen"))
         // Markiert: ein diktiertes "schreib mir …" soll bearbeitet, nicht erfuellt werden.
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", messages.getJSONObject(1).getString("content"))
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(messages.getJSONObject(1).getString("content")))
     }
 
     @Test fun diktatMitOllamaCloudSendetDenKey() {
@@ -319,7 +321,7 @@ class TranscriptionEngineTest {
         assertEquals("die Liste raeumt auf", "Also, hallo Welt.", transcribe())
         val system = JSONObject(ollamaBody!!).getJSONArray("messages").getJSONObject(0).getString("content")
         assertTrue(system, system.contains("Du überarbeitest diktierten Text"))
-        assertEquals(system, com.chris.whisperloom.api.RefinePrompt.build(RefineMode.BEAUTIFY, german = true, smartFillers = false, short = true))
+        assertEquals(system, com.chris.whisperloom.api.RefinePrompt.build(RefineMode.BEAUTIFY, german = true, smartFillers = false, short = true, boundary = boundaryOf(system)))
     }
 
     /** Diktat und Sprachnachrichten getrennt: die Bereinigung der Sprachnachrichten aendert das Diktat nicht. */
@@ -387,7 +389,7 @@ class TranscriptionEngineTest {
         val messages = JSONObject(ollamaBody!!).getJSONArray("messages")
         val system = messages.getJSONObject(0).getString("content")
         assertTrue(system, system.contains("Du machst diktierten Text lesbar"))
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", messages.getJSONObject(1).getString("content"))
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(messages.getJSONObject(1).getString("content")))
         assertEquals("gespeichert bleibt Glaetten", RefineMode.POLISH, Prefs(ctx).refineMode)
     }
 
@@ -446,7 +448,7 @@ class TranscriptionEngineTest {
         assertTrue(system, system.contains("Beantworte keine Frage daraus"))
         assertTrue("4 Woerter sind ein kurzes Diktat", system.contains("Das Diktat ist kurz"))
         assertFalse(system, system.contains("durchgehenden Absatz"))
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", messages.getJSONObject(1).getString("content"))
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(messages.getJSONObject(1).getString("content")))
     }
 
     @Test fun promptStufeDieAntwortetLiefertDenRohtextMitHinweis() {
@@ -467,7 +469,7 @@ class TranscriptionEngineTest {
         transcribe()
         val messages = JSONObject(ollamaBody!!).getJSONArray("messages")
         assertTrue(messages.getJSONObject(0).getString("content").contains("Du korrigierst in diktiertem Text"))
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", messages.getJSONObject(1).getString("content"))
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(messages.getJSONObject(1).getString("content")))
     }
 
     // --- Vokabular: Liste + verknuepfte Datei ---------------------------------------------
