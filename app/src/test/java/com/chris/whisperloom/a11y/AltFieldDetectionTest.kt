@@ -48,6 +48,7 @@ class AltFieldDetectionTest {
         password: Boolean = false,
         inputType: Int = InputType.TYPE_NULL,
         val kinder: List<AccessibilityNodeInfo> = emptyList(),
+        klasse: String? = null,
     ) : AccessibilityNodeInfo() {
         init {
             setSource(view, nextId++)
@@ -55,6 +56,7 @@ class AltFieldDetectionTest {
             isFocused = focused
             isPassword = password
             this.inputType = inputType
+            className = klasse
         }
 
         override fun getChildCount(): Int = kinder.size
@@ -204,6 +206,54 @@ class AltFieldDetectionTest {
         }
     }
 
+    // --- K2 nie an einem Wirt, hinter dem ein Passwort liegen kann (Pruefer review-1) ---
+
+    /** Knopf und Verlauf am Fokus [wirt] mit eingeschaltetem K2-Schalter, so wie Sichtbarkeit und Diktat sie sehen. */
+    private fun k2Knopf(wirt: AccessibilityNodeInfo) =
+        TextInserterAccessibilityService.focusOf(listOf(app, ime), wirt, unknownFields = true).field
+    private fun verlaufGesperrt(wirt: AccessibilityNodeInfo) =
+        TextInserterAccessibilityService.passwordFocus(TextInserterAccessibilityService.resolveInputFocus(wirt), null)
+
+    @Test fun k2KeinKnopfAmWebWirtMitPasswortHinterDerGrenze() {
+        // Die K1-Aufloesung bricht an der Grenze ab; das fokussierte Web-Passwort dahinter bleibt ungesehen.
+        val pw = Knoten(focused = true, password = true)
+        val viele = List(TextInserterAccessibilityService.MAX_FOCUS_NODES) { Knoten() }
+        val wirt = Knoten(focused = true, kinder = viele + pw, klasse = WEB_VIEW)
+        assertNull("kein Knopf", k2Knopf(wirt))
+        // Diktat endet hier: Passwort-Weg → kein Verlauf, BLOCKED statt Zwischenablage (FloatingMicService).
+        assertTrue("kein Verlauf, keine Zwischenablage", verlaufGesperrt(wirt))
+        // Ohne Klassennamen (Chromium-Wirt anderer Art) entscheidet die Grenze allein.
+        val ohneKlasse = Knoten(focused = true, kinder = viele + Knoten(focused = true, password = true))
+        assertNull(k2Knopf(ohneKlasse))
+        assertTrue(verlaufGesperrt(ohneKlasse))
+    }
+
+    @Test fun k2KeinKnopfAmWirtMitPasswortOhneFokus() {
+        // Aufloesung findet kein Kind mit isFocused (Chromium meldet den Fokus spaet): Passwort im Teilbaum sperrt.
+        val wirt = Knoten(focused = true, kinder = listOf(Knoten(kinder = listOf(Knoten(editable = true, password = true)))))
+        assertNull(k2Knopf(wirt))
+        assertTrue(verlaufGesperrt(wirt))
+        val pin = Knoten(focused = true, kinder = listOf(
+            Knoten(inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD),
+        ))
+        assertNull("Passwort nur nach Eingabetyp", k2Knopf(pin))
+    }
+
+    @Test fun k2KeinKnopfAmWirtMitWebInhalt() {
+        // Web-Inhalt ist K1; findet die Aufloesung dort kein Feld, ist es kein eigener Editor.
+        val wirt = Knoten(focused = true, kinder = listOf(Knoten(klasse = WEB_VIEW, kinder = listOf(Knoten()))))
+        assertNull(k2Knopf(wirt))
+        assertNull(k2Knopf(Knoten(focused = true, klasse = WEB_VIEW)))
+    }
+
+    @Test fun k2EigenerEditorMitKindernBehaeltKnopf() {
+        // Termux/Docs-artig: eigener Editor mit ein paar nicht editierbaren Kindern, kein Web, kein Passwort.
+        val editor = Knoten(focused = true, kinder = List(5) { Knoten(kinder = listOf(Knoten())) }, klasse = "com.termux.view.TerminalView")
+        assertEquals(FieldKey(editor.windowId, editor.hashCode()), k2Knopf(editor))
+        assertFalse("Verlauf bleibt", verlaufGesperrt(editor))
+        assertFalse(verlaufGesperrt(eigenerEditor()))
+    }
+
     @Test fun k2EinfuegenNieDirektSondernZwischenablage() {
         // Einfuegeziel ist nur ein editierbarer Knoten: das unbekannte Feld faellt durch → FAILED → "Kopiert — einfuegen".
         val ziel = TextInserterAccessibilityService.resolveInputFocus(eigenerEditor())?.takeIf { it.isEditable }
@@ -229,5 +279,6 @@ class AltFieldDetectionTest {
 
     private companion object {
         const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
+        const val WEB_VIEW = "android.webkit.WebView" // Klassenname des Chromium-Wurzelknotens (WebView und Chrome)
     }
 }
