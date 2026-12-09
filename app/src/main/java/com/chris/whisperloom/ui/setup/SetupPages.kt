@@ -145,13 +145,7 @@ fun DonePage(facts: SetupFacts, onGoToStep: (Int) -> Unit, onFinish: () -> Unit)
                     toneOf(facts, SetupRouter.STEP_A11Y),
                     onClick = if (facts.a11yRunning) null else ({ onGoToStep(SetupRouter.STEP_A11Y) }),
                 )
-                if (facts.notifNeeded) {
-                    SummaryRow(
-                        stringResource(R.string.setup_step_6), stateText(SetupRouter.stepState(SetupRouter.STEP_NOTIF, facts)),
-                        toneOf(facts, SetupRouter.STEP_NOTIF),
-                        onClick = if (facts.notifGranted) null else ({ onGoToStep(SetupRouter.STEP_NOTIF) }),
-                    )
-                }
+                // Schritt 6 (Benachrichtigungen) entfaellt mit dem Knopf als Einstellung (R15, SetupRouter.visibleSteps).
                 SummaryRow(
                     stringResource(R.string.setup_step_7), stateText(SetupRouter.stepState(SetupRouter.STEP_KEYBOARD, facts)),
                     toneOf(facts, SetupRouter.STEP_KEYBOARD),

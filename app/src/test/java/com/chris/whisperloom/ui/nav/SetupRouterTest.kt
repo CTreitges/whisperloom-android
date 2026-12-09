@@ -64,11 +64,13 @@ class SetupRouterTest {
         assertEquals(Start.Home, SetupRouter.start(ready.copy(welcomeSeen = false)))
     }
 
-    @Test fun benachrichtigungenNurAbApi33() {
+    @Test fun benachrichtigungsSchrittEntfaelltAuchAbApi33() {
+        // R15 (WA-TUTORIAL): Schritt 6 gab es nur fuer die Beenden-Benachrichtigung des Knopfs, die entfaellt.
         assertEquals(listOf(1, 2, 3, 4, 5, 7), SetupRouter.visibleSteps(SetupFacts(notifNeeded = false)))
-        assertEquals((1..7).toList(), SetupRouter.visibleSteps(SetupFacts(notifNeeded = true)))
+        assertEquals(listOf(1, 2, 3, 4, 5, 7), SetupRouter.visibleSteps(SetupFacts(notifNeeded = true)))
         assertEquals(6, SetupRouter.position(7, SetupFacts(notifNeeded = false)))
-        assertEquals(7, SetupRouter.position(7, SetupFacts(notifNeeded = true)))
+        assertEquals(6, SetupRouter.position(7, SetupFacts(notifNeeded = true)))
+        assertEquals(7, SetupRouter.next(5, SetupFacts(notifNeeded = true, notifGranted = false)))
         assertEquals(7, SetupRouter.next(5, SetupFacts(notifNeeded = false)))
         assertEquals(null, SetupRouter.next(7, SetupFacts()))
         assertEquals(null, SetupRouter.previous(1, SetupFacts()))

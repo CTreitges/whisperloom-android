@@ -46,20 +46,23 @@ import com.chris.whisperloom.ui.state.LocalAppEnv
 import kotlinx.coroutines.launch
 
 /** Eine Tutorial-Seite: Illustration (mit Bildtext fuer TalkBack), Titel, Erklaerung. */
-private class TutorialPage(
+internal class TutorialPage(
     @param:DrawableRes val image: Int,
     @param:StringRes val imageText: Int,
     @param:StringRes val title: Int,
     @param:StringRes val body: Int,
 )
 
-/** Einsteiger-Tutorial; Index 2 = Sprachnachrichten abtippen (Screen.Tutorial.PAGE_SHARE). */
+/**
+ * Einsteiger-Tutorial; Index 2 = Sprachnachrichten abtippen (Screen.Tutorial.PAGE_SHARE). Seite 1 erklaert alle
+ * Knopf-Gesten mit Modus-Kreuz (R12), die Knopf-Kapitel ([BubbleChapter]) stehen am Ende.
+ */
 private val BASICS_PAGES = listOf(
-    TutorialPage(R.drawable.ill_tutorial_button, R.string.tutorial_img_button, R.string.tutorial_p1_title, R.string.tutorial_p1_body),
+    TutorialPage(R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross, R.string.tutorial_p1_title, R.string.tut_p1_body),
     TutorialPage(R.drawable.ill_tutorial_keyboard, R.string.tutorial_img_keyboard, R.string.tutorial_p2_title, R.string.tutorial_p2_body),
     TutorialPage(R.drawable.ill_tutorial_share, R.string.tutorial_img_share, R.string.tutorial_p3_title, R.string.tutorial_p3_body),
     TutorialPage(R.drawable.ill_tutorial_result, R.string.tutorial_img_result, R.string.tutorial_p4_title, R.string.tutorial_p4_body),
-)
+) + bubbleTourPages()
 
 /** Pro-Widgets-Tutorial: freischalten, Widget anlegen, Server eintragen, platzieren, aufnehmen, Antwort finden. */
 private val PRO_WIDGETS_PAGES = listOf(
@@ -76,8 +79,11 @@ private fun pagesOf(kind: TutorialKind) = when (kind) {
     TutorialKind.PRO_WIDGETS -> PRO_WIDGETS_PAGES
 }
 
+/** Seitenzahl eines Heftes (Sprungziele wie [bubbleFirstPage] rechnen damit). */
+internal fun tutorialPageCount(kind: TutorialKind): Int = pagesOf(kind).size
+
 /**
- * T — Tutorial: Seiten im HorizontalPager (Einsteiger 4, Pro Widgets 6), [kind] waehlt das Heft. Laeuft einmal automatisch nach der Einrichtung
+ * T — Tutorial: Seiten im HorizontalPager (Einsteiger 4 + 5 Knopf-Kapitel, Pro Widgets 6), [kind] waehlt das Heft. Laeuft einmal automatisch nach der Einrichtung
  * (W9) bzw. beim ersten Start eines bereits eingerichteten Bestandsnutzers; spaeter aus Home
  * ("Mehr" -> Seite 3) und Hilfe ("Tutorial erneut ansehen"). "Ueberspringen" und "Los geht's"
  * setzen das Gesehen-Flag DES HEFTES ([TutorialKind.markSeen]) und rufen [onFinish];
