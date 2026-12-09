@@ -2,12 +2,14 @@ package com.chris.whisperloom.ime
 
 import android.content.res.ColorStateList
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
 import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
@@ -64,6 +66,14 @@ class RefineBar(
         val size = (14 * ctx.resources.displayMetrics.density).toInt()
         setBounds(0, 0, size, size)
         setTint(lockedText)
+    }
+
+    init {
+        // Sechs Tasten teilen sich eine Zeile: „Anweisung“ passte bei 14 sp nicht (Emulator 1080 px: „Anwei…“).
+        // Die Schrift schrumpft bis 10 sp, erst darunter kuerzt die Taste mit „…“ (lange Namen eigener Modi).
+        for (key in allKeys) {
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(key, 10, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+        }
     }
 
     private var onPick: (Pick) -> Unit = {}
@@ -165,9 +175,13 @@ class RefineBar(
         val activeId = layout?.let { l -> l.selected?.let { l.keys.getOrNull(it)?.custom?.id } }
         val height = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 44f, ctx.resources.displayMetrics).toInt()
         val gap = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2f, ctx.resources.displayMetrics).toInt()
+        val pad = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16f, ctx.resources.displayMetrics).toInt()
         for (mode in modes) {
             val item = Button(ctx, null, 0, R.style.RefineKey).apply {
                 text = mode.name
+                // Wie ein Listeneintrag: Name links und mittig in der Zeile (der Button-Stil setzt ihn sonst oben an).
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setPaddingRelative(pad, 0, pad, 0)
                 isSelected = mode.id == activeId
                 contentDescription = ctx.getString(R.string.cd_kb_refine_level, mode.name)
                 setOnClickListener {

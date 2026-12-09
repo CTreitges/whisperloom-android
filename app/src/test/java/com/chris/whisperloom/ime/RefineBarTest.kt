@@ -67,6 +67,17 @@ class RefineBarTest {
         assertEquals("Eigene ohne eigene Modi sichtbar", View.GONE, f.key(R.id.refine_custom).visibility)
     }
 
+    @Test fun langeKurzformenSchrumpfenStattAbgeschnittenZuWerden() {
+        // Emulator 1080 px: „Anweisung“ stand als „Anwei…“ in der Leiste.
+        val f = fixture()
+        for (id in listOf(R.id.refine_off, R.id.refine_custom) + f.slots) {
+            assertEquals(
+                androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_UNIFORM,
+                androidx.core.widget.TextViewCompat.getAutoSizeTextType(f.key(id)),
+            )
+        }
+    }
+
     @Test fun genauDerGewaehltePlatzIstMarkiert() {
         val f = fixture()
         f.bar.show(layout(stage = RefineMode.BEAUTIFY), emptyList())
@@ -135,6 +146,9 @@ class RefineBarTest {
         assertTrue(f.bar.isListShown)
         val list = f.root.findViewById<ViewGroup>(R.id.refine_custom_list)
         assertEquals(2, list.childCount)
+        // Emulator: Namen standen oben in der Zeile statt mittig.
+        val gravity = (list.getChildAt(0) as Button).gravity
+        assertEquals(android.view.Gravity.CENTER_VERTICAL, gravity and android.view.Gravity.VERTICAL_GRAVITY_MASK)
         list.getChildAt(1).performClick()
         assertEquals(listOf<RefineBar.Pick>(RefineBar.Pick.Custom(modes[1])), f.picks)
         assertFalse("Liste nach der Wahl offen", f.bar.isListShown)
