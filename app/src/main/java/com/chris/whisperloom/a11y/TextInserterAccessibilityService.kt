@@ -152,9 +152,13 @@ class TextInserterAccessibilityService : AccessibilityService() {
         return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardBox(windows))
     }
 
-    /** Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname. */
+    /**
+     * Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname.
+     * Bild-im-Bild-Fenster liegen immer oben und sind keine vordere App (FOLGE-OVERLAY-OWN): Ist das Panel aktiv,
+     * schloesse ein PiP-Video einer fremden App es sonst sofort.
+     */
     private fun currentForegroundApp(): String? {
-        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
         return (apps.firstOrNull { it.isActive } ?: apps.firstOrNull())?.root?.packageName?.toString()
     }
 
@@ -254,21 +258,21 @@ class TextInserterAccessibilityService : AccessibilityService() {
         }
 
         /**
+         * Liegt der Eingabefokus in einem eigenen Fenster? [windowType] = Typ seines Fensters (null = nicht in der
+         * Liste), [nodePackage] = Paket des Knotens, [own] = eigenes Paket. Eigen sind nur Fenster des eigenen Pakets
+         * ausserhalb von App-Fenstern (Overlays der eigenen Bedienungshilfe, App-Overlay ohne Bedienungshilfe); Overlays
+         * fremder Bedienungshilfen bleiben Felder (FOLGE-OVERLAY-OWN), ebenso Felder der eigenen App (Einstellungen,
+         * Uebung). Gelesen werden nur Fenstertyp und Paketname.
+         */
+        internal fun ownWindow(windowType: Int?, nodePackage: CharSequence?, own: String): Boolean =
+            nodePackage?.toString() == own && windowType != AccessibilityWindowInfo.TYPE_APPLICATION
+
+        /**
          * Unbekanntes Feld (K2, eigener Editor ohne editierbaren Knoten) — nur mit dem Schalter
          * "Knopf auch an unbekannten Feldern" und nur an einem [closedHost]: nie am Passwort und nie an einem Wirt,
          * hinter dem ein Web-Passwort liegen kann. Einfuegen geht dort immer ueber die Zwischenablage
          * ([focusedField] nimmt nur editierbare Knoten).
          */
-        /**
-         * Liegt der Eingabefokus in einem eigenen Fenster? [windowType] = Typ seines Fensters (null = nicht in der
-         * Liste), [nodePackage] = Paket des Knotens, [own] = eigenes Paket. Overlays der Bedienungshilfe zaehlen immer,
-         * eigene Fenster sonst nur ausserhalb von App-Fenstern (App-Overlay ohne Bedienungshilfe) — Felder der eigenen
-         * App (Einstellungen, Uebung) bleiben Felder. Gelesen werden nur Fenstertyp und Paketname.
-         */
-        internal fun ownWindow(windowType: Int?, nodePackage: CharSequence?, own: String): Boolean =
-            windowType == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
-                (nodePackage?.toString() == own && windowType != AccessibilityWindowInfo.TYPE_APPLICATION)
-
         private fun unknownFieldKeyOf(node: AccessibilityNodeInfo): FieldKey? =
             node.takeIf(::closedHost)?.let { FieldKey(it.windowId, it.hashCode()) }
 
