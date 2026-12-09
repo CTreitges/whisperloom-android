@@ -12,6 +12,9 @@ sealed interface BubbleAction {
 
     /** Laufende Aufnahme oder gepuffertes Audio verwerfen. */
     data object Discard : BubbleAction
+
+    /** Verlauf oeffnen — fuer Screenreader statt des Doppeltipps auf dem Knopf (WA-BTN-HISTORY). */
+    data object History : BubbleAction
 }
 
 /**
@@ -24,7 +27,7 @@ object BubbleActions {
     fun of(state: BubbleState, modes: List<RefineMode>, current: RefineMode): List<BubbleAction> {
         val modeActions = if (state == BubbleState.SENDING) emptyList() else modes.map { BubbleAction.SetMode(it, it == current) }
         return modeActions + when (state) {
-            BubbleState.IDLE -> listOf(BubbleAction.Hide)
+            BubbleState.IDLE -> listOf(BubbleAction.Hide, BubbleAction.History)
             BubbleState.RECORDING, BubbleState.ERROR -> listOf(BubbleAction.Discard)
             BubbleState.SENDING -> emptyList()
         }
