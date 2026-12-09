@@ -1191,7 +1191,7 @@
     <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: hier antippen, Kachel „WhisperLoom“ oder Kurzbefehl, falls eingerichtet (Einstellungen › Bedienungshilfen › WhisperLoom › Kurzbefehl).</string>
     <string name="kasse_limits">Kein Recht wird entzogen: „Über anderen Apps einblenden“ bleibt. Ist die WhisperLoom-Tastatur aktiv, läuft WhisperLoom weiter. Startet die App nicht, wechsle kurz die Tastatur.</string>
     <string name="kasse_already_off">Die Bedienungshilfe ist schon aus.</string>
-    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl, falls eingerichtet (Einstellungen › Bedienungshilfen › WhisperLoom › Kurzbefehl).</string>
+    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen.</string>
     <string name="kasse_tile_label">WhisperLoom</string>
     <string name="kasse_tile_active">Aktiv — tippen pausiert</string>
     <string name="kasse_tile_paused">Pausiert</string>
@@ -1204,6 +1204,7 @@
     <string name="hst_btn_paused">Pausiert — wieder ein unten bei „Pause für andere Apps“</string>
     <string name="hst_perm_a11y_paused">Pausiert — wieder ein oben bei „Pause für andere Apps“</string>
     <string name="hst_tile_off">Aus — tippen öffnet die App</string>
+    <string name="hst_text_output_paused">Pausiert — wieder ein über „Pause für andere Apps“</string>
     <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
     <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, Modus wählen oder ✕. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
     <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>

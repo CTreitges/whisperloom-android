@@ -112,13 +112,29 @@ fun ButtonKeyboardScreen(nav: NavState) {
                     },
                 )
                 // Fuehrt zur Bedienungshilfe: einschalten mit Hinweis vorab (Play-Pflicht), ausschalten direkt.
+                // Pausiert: Zustimmung liegt schon vor, direkt in die Einstellung (wie der Pause-Schalter).
+                val outputPaused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
                 LoomRow(
                     headline = stringResource(R.string.button_text_output),
-                    supporting = stringResource(if (status.a11yRunning) R.string.button_text_output_a11y else R.string.button_text_output_clip),
-                    leading = { StatusIcon(if (status.a11yRunning) Tone.SUCCESS else Tone.WARNING) },
+                    supporting = stringResource(
+                        when {
+                            status.a11yRunning -> R.string.button_text_output_a11y
+                            outputPaused -> R.string.hst_text_output_paused
+                            else -> R.string.button_text_output_clip
+                        },
+                    ),
+                    leading = {
+                        StatusIcon(
+                            when {
+                                status.a11yRunning -> Tone.SUCCESS
+                                outputPaused -> Tone.NEUTRAL
+                                else -> Tone.WARNING
+                            },
+                        )
+                    },
                     trailing = { LoomIcon(R.drawable.ic_open_in_new, null, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant) },
                     onClick = {
-                        if (status.a11yRunning) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
+                        if (status.a11yRunning || outputPaused) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
                     },
                 )
             }
