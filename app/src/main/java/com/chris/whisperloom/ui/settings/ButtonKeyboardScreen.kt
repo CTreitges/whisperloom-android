@@ -88,6 +88,13 @@ fun ButtonKeyboardScreen(nav: NavState) {
                     checked = prefs.holdToTalk,
                     onCheckedChange = { prefs.holdToTalk = it },
                 )
+                // Erweiterte Feld-Erkennung (WA-ALTFIELD-FIX, K2): eigene Editoren; Ergebnis immer per Zwischenablage.
+                SwitchRow(
+                    headline = stringResource(R.string.altfield_unknown_switch),
+                    supporting = stringResource(R.string.altfield_unknown_sub),
+                    checked = prefs.bubbleUnknownFields,
+                    onCheckedChange = { prefs.bubbleUnknownFields = it },
+                )
                 LoomRow(
                     headline = stringResource(R.string.button_reset_pos),
                     supporting = stringResource(R.string.button_reset_pos_sub),
