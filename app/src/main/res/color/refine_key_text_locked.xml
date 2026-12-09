@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beschriftung und Schloss eines gesperrten Platzes (WA-FIXES K1): sonst loom_onSurfaceVariant auf
+     loom_surfaceContainerHigh, gewaehlt loom_onPrimaryContainer auf loom_primaryContainer.
+     Eine feste Farbe fuer beide Faelle ueberstimmte state_selected: loom_onSurfaceVariant auf
+     loom_primaryContainer hat nur 4,35:1 (WCAG verlangt 4,5:1). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/loom_onPrimaryContainer" />
+    <item android:color="@color/loom_onSurfaceVariant" />
+</selector>

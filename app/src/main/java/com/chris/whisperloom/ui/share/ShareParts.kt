@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,7 +99,8 @@ fun SkeletonLines(modifier: Modifier = Modifier) {
 /** Primaerer Button nach Spec §1.3: 56 dp hoch, volle Breite. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth().height(56.dp)) {
+    // Mindesthoehe statt fester Hoehe (WA-FIXES R1, gleiche Klasse): grosse Schrift bricht um statt abzuschneiden.
+    Button(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(text)
     }
 }
@@ -106,7 +108,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 /** Tertiaerer Button in Buttonhoehe, damit das Touch-Ziel gross bleibt. */
 @Composable
 fun TertiaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().height(56.dp)) {
+    TextButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(text)
     }
 }
@@ -162,7 +164,8 @@ fun StatusCard(
 fun ErrorCard(
     message: String,
     retryLabel: String,
-    onRetry: () -> Unit,
+    /** null = ein neuer Versuch aendert nichts (unlesbare Datei): keine Erneut-Taste. */
+    onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
     retryEnabled: Boolean = true,
 ) {
@@ -185,7 +188,7 @@ fun ErrorCard(
                 modifier = Modifier.size(24.dp),
             )
             Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRetry, enabled = retryEnabled) { Text(retryLabel) }
+            if (onRetry != null) TextButton(onClick = onRetry, enabled = retryEnabled) { Text(retryLabel) }
         }
     }
 }

@@ -105,11 +105,15 @@ fun AutoLoadModels(
     }
 }
 
-/** Knopf "Modelle aktualisieren" (bzw. Ollama ohne Pro: "vom Server laden"); meldet Anzahl, "keine" oder den Fehler. */
+/**
+ * Knopf "Modelle aktualisieren" (bzw. Ollama ohne Pro: "vom Server laden"); meldet Anzahl, "keine" oder den Fehler.
+ * Nie still gesperrt (WA-FIXES Runde 3): [validate] markiert eine fehlende Adresse rot; false = nicht laden,
+ * die Snackbar sagt, was fehlt.
+ */
 @Composable
 fun LoadModelsButton(
     models: ServerModels,
-    enabled: Boolean,
+    validate: () -> Boolean,
     snack: SnackController,
     @StringRes label: Int = R.string.models_refresh,
     @DrawableRes icon: Int = R.drawable.ic_refresh,
@@ -121,8 +125,12 @@ fun LoadModelsButton(
     val res = LocalResources.current
     val current by rememberUpdatedState(models)
     TextButton(
-        enabled = enabled && !models.loading,
-        onClick = {
+        enabled = !models.loading,
+        onClick = onClick@{
+            if (!validate()) {
+                snack.show(res.getString(R.string.fix_err_fields_missing))
+                return@onClick
+            }
             val started = models
             val target = access()
             scope.launch {

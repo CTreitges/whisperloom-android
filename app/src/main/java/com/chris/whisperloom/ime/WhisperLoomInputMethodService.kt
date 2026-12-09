@@ -31,6 +31,8 @@ import com.chris.whisperloom.RefineSkip
 import com.chris.whisperloom.SetupState
 import com.chris.whisperloom.TranscriptionEngine
 import com.chris.whisperloom.api.ApiNotConfiguredException
+import com.chris.whisperloom.api.ApiTrouble
+import com.chris.whisperloom.api.apiTrouble
 import com.chris.whisperloom.api.isRetryable
 import com.chris.whisperloom.history.History
 import com.chris.whisperloom.history.HistoryPolicy
@@ -121,7 +123,6 @@ class WhisperLoomInputMethodService : InputMethodService() {
     private var micZone: View? = null
     private var micButton: ImageButton? = null
     private var rings: MicRings? = null
-    private var retryKey: View? = null
     private var gestureTargets: GestureTargets? = null
     private var refineBar: RefineBar? = null
     private var refineKey: View? = null
@@ -206,7 +207,6 @@ class WhisperLoomInputMethodService : InputMethodService() {
         levelBand = root.findViewById(R.id.level)
         micZone = root.findViewById(R.id.mic_zone)
         micButton = root.findViewById(R.id.mic)
-        retryKey = root.findViewById(R.id.key_retry)
         val discardTarget = root.findViewById<ImageButton>(R.id.gesture_discard)
         val lockTarget = root.findViewById<ImageButton>(R.id.gesture_lock)
         gestureTargets = GestureTargets(discardTarget, lockTarget, ::reduceMotion)
@@ -252,7 +252,6 @@ class WhisperLoomInputMethodService : InputMethodService() {
         refineKey = root.findViewById<View>(R.id.key_refine).also {
             it.setOnClickListener { toggleRefineBar() }
         }
-        retryKey?.setOnClickListener { retry() }
         refineBar?.bind(::pickRefine)
 
         // Nach dem Setzen der Listener, nicht davor: setOnClickListener macht eine View
@@ -625,11 +624,18 @@ class WhisperLoomInputMethodService : InputMethodService() {
             return
         }
         val blocked = refineBlocked()
-        bar.show(refineLayout(blocked), prefs.customModes)
+        val layout = refineLayout(blocked)
+        bar.show(layout, prefs.customModes)
         refineKey?.isSelected = true
         // Ohne Zugang bzw. Textmodell sind die KI-Modi gesperrt — das braucht eine Erklaerung,
         // sonst sieht es nach einem Fehler aus.
-        if (blocked != null && state == BubbleState.IDLE) showStatus(blocked)
+        if (state != BubbleState.IDLE) return
+        when {
+            blocked != null -> showStatus(blocked)
+            // Aktiver eingebauter Modus ohne Platz (Vertrag V1 F2, WA-FIXES G1): kein Platz ist markiert,
+            // also nennt die Statuszeile den Modus, der beim naechsten Diktat gilt.
+            layout.selected == null -> showStatus(Status.HINT, getString(R.string.kb_refine_set, refineLabel(prefs.refineMode)))
+        }
     }
 
     /** Eine offene Leiste auf den gespeicherten Stand bringen: Plaetze, Modus, KI-Zugang, Freischaltung. */
@@ -896,13 +902,23 @@ class WhisperLoomInputMethodService : InputMethodService() {
             pendingSamples = if (retryable) samples else null
             postUi {
                 applyState(if (retryable) BubbleState.ERROR else BubbleState.IDLE)
-                showStatus(Status.ERROR, e.message ?: getString(R.string.kb_error))
+                showStatus(Status.ERROR, errorText(e))
                 if (!reduceMotion()) micZone?.let { BubbleAnimators.shake(it).start() }
                 haptic(BubbleMotion.Haptic.REJECT)
             }
         } finally {
             refineSkip = null
         }
+    }
+
+    /** Fehler in der Statuszeile: was los ist und was hilft, ohne Code (der steht im Log, WA-FIXES R4). */
+    private fun errorText(e: Exception): String = when (e.apiTrouble()) {
+        ApiTrouble.SERVER_DOWN -> getString(R.string.fix_kb_error_server)
+        ApiTrouble.BUSY -> getString(R.string.fix_kb_error_busy)
+        ApiTrouble.ACCESS_DENIED -> getString(R.string.fix_kb_error_denied)
+        ApiTrouble.NO_CREDIT -> getString(R.string.fix_kb_error_credit)
+        ApiTrouble.REJECTED -> getString(R.string.fix_kb_error_rejected)
+        null -> e.message ?: getString(R.string.kb_error)
     }
 
     // --- Anzeige ------------------------------------------------------------
@@ -924,7 +940,6 @@ class WhisperLoomInputMethodService : InputMethodService() {
             }
         }
         rings?.show(visual.ring)
-        retryKey?.visibility = if (next == BubbleState.ERROR) View.VISIBLE else View.GONE
         // In der Pause steht das Band: das Mikrofon ist frei.
         if (next == BubbleState.RECORDING && !session.isPaused) levelBand?.start() else levelBand?.stop()
         // Der Zauberstab sitzt in der Mikro-Zone, wo bei einer laufenden Aufnahme die

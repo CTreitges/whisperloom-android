@@ -262,13 +262,8 @@
             android:contentDescription="@string/cd_kb_enter"
             android:src="@drawable/ic_keyboard_return" />
 
-        <ImageButton
-            android:id="@+id/key_retry"
-            style="@style/KeyIcon"
-            android:contentDescription="@string/cd_kb_retry"
-            android:src="@drawable/ic_replay"
-            android:tint="@color/loom_error"
-            android:visibility="gone" />
+        <!-- Keine eigene Erneut-Taste: im Fehlerzustand wiederholt die Mikro-Taste (WA-FIXES R3),
+             so bleibt die Reihe gleich breit und die Leertaste einzeilig. -->
 
         <ImageButton
             android:id="@+id/key_settings"

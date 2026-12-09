@@ -396,6 +396,26 @@ class ImeGestureTest {
         )
     }
 
+    /** WA-FIXES G1: Bestandsnutzer mit „Kürzen“ und Standardplätzen — kein Platz markiert, die Statuszeile nennt den Modus. */
+    @Test fun aktiverModusOhnePlatzStehtBeimAufklappenInDerStatuszeile() {
+        Prefs(app).refineMode = RefineMode.SUMMARIZE
+        root.findViewById<View>(R.id.key_refine).performClick()
+        assertEquals(View.VISIBLE, refineRow.visibility)
+        for (id in listOf(R.id.refine_off, R.id.refine_slot_1, R.id.refine_slot_2, R.id.refine_slot_3, R.id.refine_slot_4)) {
+            assertFalse("kein Platz markiert", refineKey(id).isSelected)
+        }
+        assertEquals(app.getString(R.string.kb_refine_set, app.getString(R.string.level_summarize)), statusText)
+    }
+
+    /** Gegenprobe G1: liegt der Modus auf einem Platz, markiert der Platz ihn, die Statuszeile bleibt beim Ruhe-Hinweis. */
+    @Test fun aktiverModusAufEinemPlatzBrauchtKeinenStatustext() {
+        Prefs(app).refineMode = RefineMode.BEAUTIFY
+        val vorher = statusText
+        root.findViewById<View>(R.id.key_refine).performClick()
+        assertTrue(refineKey(R.id.refine_slot_2).isSelected)
+        assertEquals(vorher, statusText)
+    }
+
     @Test fun jedeStufeQuittiertMitIhremEigenenNamen() {
         root.findViewById<View>(R.id.key_refine).performClick()
         for ((id, label) in listOf(
@@ -420,7 +440,7 @@ class ImeGestureTest {
         root.findViewById<View>(R.id.key_refine).performClick()
         assertEquals(app.getString(R.string.kb_refine_needs_llm), statusText)
         // WA-KB-SLOTS (R14): gesperrt mit Schloss statt abgeblendet, der Tipp fuehrt zum KI-Zugang.
-        assertNotNull("KI-Platz ohne Zugang ohne Schloss", (refineKey(R.id.refine_slot_1) as android.widget.Button).compoundDrawablesRelative[0])
+        assertNotNull("KI-Platz ohne Zugang ohne Schloss", (refineKey(R.id.refine_slot_1) as android.widget.Button).compoundDrawablesRelative[1])
         assertTrue("Aus bleibt waehlbar", refineKey(R.id.refine_off).isEnabled)
         // Der Hinweis muss irgendwohin fuehren, sonst ist er eine Sackgasse.
         assertTrue("Hinweis nicht antippbar", status.isClickable)
@@ -463,7 +483,7 @@ class ImeGestureTest {
         root.findViewById<View>(R.id.key_refine).performClick()
         assertEquals(app.getString(R.string.kb_hint_hold), statusText)
         assertTrue(refineKey(R.id.refine_slot_1).isEnabled)
-        assertNull("Schloss trotz KI-Zugang", (refineKey(R.id.refine_slot_1) as android.widget.Button).compoundDrawablesRelative[0])
+        assertNull("Schloss trotz KI-Zugang", (refineKey(R.id.refine_slot_1) as android.widget.Button).compoundDrawablesRelative[1])
     }
 
     @Test fun diePromptTasteIstOhneSchalterGesperrt() {
@@ -486,12 +506,12 @@ class ImeGestureTest {
         Prefs(app).promptLevelEnabled = true
         root.findViewById<View>(R.id.key_refine).performClick()
         val prompt = refineKey(R.id.refine_slot_3) as android.widget.Button
-        assertNull(prompt.compoundDrawablesRelative[0])
+        assertNull(prompt.compoundDrawablesRelative[1])
 
         Prefs(app).promptLevelEnabled = false
         service.onStartInputView(null, false)
 
-        assertNotNull("Ausgeschaltete Stufe nicht gesperrt", prompt.compoundDrawablesRelative[0])
+        assertNotNull("Ausgeschaltete Stufe nicht gesperrt", prompt.compoundDrawablesRelative[1])
     }
 
     // --- Tipp-Modus (Einstellung "Tippen statt Halten") -------------------------

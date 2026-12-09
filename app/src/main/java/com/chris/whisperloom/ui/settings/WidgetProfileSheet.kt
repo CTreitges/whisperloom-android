@@ -78,6 +78,8 @@ import com.chris.whisperloom.ui.components.LoomIcon
 import com.chris.whisperloom.ui.components.LoomSheet
 import com.chris.whisperloom.ui.components.SwitchRow
 import com.chris.whisperloom.ui.components.languageLabel
+import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.state.WidgetProfilesState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -108,6 +110,8 @@ fun WidgetProfileSheet(widgets: WidgetProfilesState, profileId: String, onDismis
     val nameMissing = WidgetProfile.cleanName(name).isEmpty()
     var typed by remember { mutableIntStateOf(0) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val urlField = rememberRequiredField()
+    val tokenField = rememberRequiredField()
     var deleteOnClose by remember { mutableStateOf(false) }
 
     // Im Sheet selbst, nicht als Snackbar: die laege im Activity-Fenster UNTER dem Sheet.
@@ -171,26 +175,42 @@ fun WidgetProfileSheet(widgets: WidgetProfilesState, profileId: String, onDismis
         if (profile.kind.tier == Tier.PRO) {
             // Jedes Widget hat seinen eigenen Server (bis 3.7.0 einer fuer alle unter "Erweitert").
             val urlProblem = if (profile.serverUrl.isBlank()) null else AgentUrlCheck.check(profile.serverUrl)
+            // Pflicht: Adresse und Token (WA-FIXES Runde 3) — „Verbindung pruefen“ nie still gesperrt.
+            val urlMissing = profile.serverUrl.isBlank()
+            val tokenMissing = profile.serverToken.isBlank()
+            val urlError = urlField.error(urlMissing)
             Text(stringResource(R.string.widget_profile_server), style = MaterialTheme.typography.labelLarge)
             OutlinedTextField(
                 value = profile.serverUrl,
                 onValueChange = { url -> type { it.copy(serverUrl = url) } },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(urlField.modifier),
                 label = { Text(stringResource(R.string.agent_url)) },
                 placeholder = { Text("https://bridge.example.de") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                isError = urlProblem?.severity == ServerUrlCheck.Severity.ERROR,
+                isError = urlError || urlProblem?.severity == ServerUrlCheck.Severity.ERROR,
                 supportingText = {
-                    Text(if (urlProblem != null) urlProblemText(urlProblem) else stringResource(R.string.agent_url_hint))
+                    Text(
+                        when {
+                            urlProblem != null -> urlProblemText(urlProblem)
+                            urlError -> stringResource(R.string.fix_err_url_invalid)
+                            else -> stringResource(R.string.agent_url_hint)
+                        },
+                    )
                 },
             )
             ApiKeyField(
                 value = profile.serverToken,
                 onValueChange = { token -> type { it.copy(serverToken = token) } },
+                modifier = tokenField.modifier,
                 label = stringResource(R.string.agent_token),
+                error = if (tokenField.error(tokenMissing)) stringResource(R.string.fix_err_token_missing) else null,
             )
-            TestAccessRow(label = stringResource(R.string.agent_check), enabled = profile.serverReady) {
+            TestAccessRow(
+                label = stringResource(R.string.agent_check),
+                // Ungueltige Adresse steht schon rot am Feld; fehlende Felder markiert erst der Tipp.
+                validate = { submitRequired(urlField to urlMissing, tokenField to tokenMissing) && profile.serverReady },
+            ) {
                 // Mit den Optionen: so prueft die claude-bridge auch Modell und Effort.
                 AccessTest.bridge(AgentBridge(profile.serverUrl, profile.serverToken, profile.bridgeOptions()))
             }

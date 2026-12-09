@@ -14,9 +14,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +34,11 @@ import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.ui.components.LoomDropdown
 import com.chris.whisperloom.ui.components.LoomIcon
+import com.chris.whisperloom.ui.components.MissingFieldsNote
+import com.chris.whisperloom.ui.components.RequiredField
 import com.chris.whisperloom.ui.components.SectionCard
+import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.components.levelLabel
 import com.chris.whisperloom.ui.history.ConfirmDialog
 import com.chris.whisperloom.ui.nav.NavState
@@ -53,8 +59,12 @@ fun ModesScreen(nav: NavState) {
     val prefs = LocalAppEnv.current.prefs.prefs
     var modes by remember { mutableStateOf(prefs.customModes) }
     var slotKeys by remember { mutableStateOf(prefs.slotKeys) }
-    var editing by remember { mutableStateOf<CustomMode?>(null) }
-    var deleting by remember { mutableStateOf<CustomMode?>(null) }
+    // Offene Dialoge ueberstehen das Drehen (MainActivity ohne configChanges, WA-FIXES G2): gemerkt wird die ID,
+    // nicht der Modus; `""` = neuer Modus. Ist der Modus inzwischen weg, bleibt der Dialog zu.
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editing = editingId?.let { id -> if (id.isEmpty()) CustomMode("", "", "") else modes.find { it.id == id } }
+    val deleting = deletingId?.let { id -> modes.find { it.id == id } }
 
     fun save(next: List<CustomMode>) {
         prefs.customModes = next
@@ -112,11 +122,11 @@ fun ModesScreen(nav: NavState) {
                     canDown = i < modes.lastIndex,
                     onUp = { save(CustomModes.move(modes, i, -1)) },
                     onDown = { save(CustomModes.move(modes, i, 1)) },
-                    onEdit = { editing = mode },
-                    onDelete = { deleting = mode },
+                    onEdit = { editingId = mode.id },
+                    onDelete = { deletingId = mode.id },
                 )
             }
-            Button(modifier = Modifier.testTag(MODES_ADD_TAG), onClick = { editing = CustomMode("", "", "") }) {
+            Button(modifier = Modifier.testTag(MODES_ADD_TAG), onClick = { editingId = "" }) {
                 Text(stringResource(R.string.modes_add))
             }
         }
@@ -132,9 +142,9 @@ fun ModesScreen(nav: NavState) {
                     modes.map { if (it.id == mode.id) edited.copy(id = mode.id, extra = mode.extra) else it }
                 }
                 save(next)
-                editing = null
+                editingId = null
             },
-            onDismiss = { editing = null },
+            onDismiss = { editingId = null },
         )
     }
     deleting?.let { mode ->
@@ -144,9 +154,9 @@ fun ModesScreen(nav: NavState) {
             confirm = stringResource(R.string.modes_delete),
             onConfirm = {
                 save(modes.filter { it.id != mode.id })
-                deleting = null
+                deletingId = null
             },
-            onDismiss = { deleting = null },
+            onDismiss = { deletingId = null },
         )
     }
 }
@@ -193,48 +203,103 @@ private fun ModeRow(
     }
 }
 
+/**
+ * Eingaben des Bearbeiten-Dialogs. Sie ueberstehen das Drehen wie der offene Dialog selbst (WA-FIXES G2):
+ * MainActivity hat keine configChanges, ein `remember` verlor die getippten Texte.
+ */
+internal class ModeDraft(
+    private val name: MutableState<String>,
+    private val instruction: MutableState<String>,
+    private val model: MutableState<String>,
+    val nameField: RequiredField,
+    val instructionField: RequiredField,
+    missing: MutableState<Boolean>,
+) {
+    var nameText by name
+    var instructionText by instruction
+    var modelText by model
+
+    /** Zuletzt mit fehlenden Pflichtfeldern gespeichert: Ansage unter den Feldern (WA-FIXES Runde 3). */
+    var missing by missing
+        private set
+
+    val complete: Boolean get() = nameText.isNotBlank() && instructionText.isNotBlank()
+
+    /** „Speichern“: markiert leere Pflichtfelder rot; true = vollstaendig, darf gespeichert werden. */
+    fun submit(): Boolean {
+        missing = !submitRequired(nameField to nameText.isBlank(), instructionField to instructionText.isBlank())
+        return !missing
+    }
+
+    fun applyTo(mode: CustomMode) =
+        mode.copy(name = nameText.trim(), instruction = instructionText.trim(), model = modelText.trim())
+}
+
+@Composable
+internal fun rememberModeDraft(mode: CustomMode) = ModeDraft(
+    rememberSaveable { mutableStateOf(mode.name) },
+    rememberSaveable { mutableStateOf(mode.instruction) },
+    rememberSaveable { mutableStateOf(mode.model) },
+    rememberRequiredField(),
+    rememberRequiredField(),
+    rememberSaveable { mutableStateOf(false) },
+)
+
+/** Die drei Felder des Bearbeiten-Dialogs (eigene Funktion, damit sie ohne Dialogfenster testbar sind). */
+@Composable
+internal fun ModeEditFields(draft: ModeDraft) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Pflicht: Name und Anweisung — rot erst nach Verlassen oder Speichern, mit Anweisung (WA-FIXES Runde 3).
+        val nameError = draft.nameField.error(draft.nameText.isBlank())
+        val instructionError = draft.instructionField.error(draft.instructionText.isBlank())
+        OutlinedTextField(
+            value = draft.nameText,
+            onValueChange = { draft.nameText = it },
+            label = { Text(stringResource(R.string.modes_field_name)) },
+            singleLine = true,
+            isError = nameError,
+            supportingText = if (nameError) ({ Text(stringResource(R.string.fix_err_mode_name_missing)) }) else null,
+            modifier = Modifier.fillMaxWidth().then(draft.nameField.modifier).testTag("mode-name"),
+        )
+        OutlinedTextField(
+            value = draft.instructionText,
+            onValueChange = { draft.instructionText = it },
+            label = { Text(stringResource(R.string.modes_field_instruction)) },
+            minLines = 3,
+            isError = instructionError,
+            supportingText = if (instructionError) ({ Text(stringResource(R.string.fix_err_instruction_missing)) }) else null,
+            modifier = Modifier.fillMaxWidth().then(draft.instructionField.modifier).testTag("mode-instruction"),
+        )
+        OutlinedTextField(
+            value = draft.modelText,
+            onValueChange = { draft.modelText = it },
+            label = { Text(stringResource(R.string.modes_field_model)) },
+            supportingText = { Text(stringResource(R.string.modes_field_model_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("mode-model"),
+        )
+        MissingFieldsNote(draft.missing)
+    }
+}
+
+/** „Speichern“ des Dialogs: nie still gesperrt, sondern markiert leere Pflichtfelder (WA-FIXES Runde 3). */
+@Composable
+internal fun ModeSaveButton(draft: ModeDraft, mode: CustomMode, onSave: (CustomMode) -> Unit) {
+    Button(
+        onClick = { if (draft.submit()) onSave(draft.applyTo(mode)) },
+        modifier = Modifier.testTag("mode-save"),
+    ) { Text(stringResource(R.string.modes_save)) }
+}
+
 @Composable
 private fun ModeEditDialog(mode: CustomMode, onSave: (CustomMode) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(mode.name) }
-    var instruction by remember { mutableStateOf(mode.instruction) }
-    var model by remember { mutableStateOf(mode.model) }
+    val draft = rememberModeDraft(mode)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         title = { Text(stringResource(if (mode.id.isEmpty()) R.string.modes_add else R.string.modes_edit_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.modes_field_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("mode-name"),
-                )
-                OutlinedTextField(
-                    value = instruction,
-                    onValueChange = { instruction = it },
-                    label = { Text(stringResource(R.string.modes_field_instruction)) },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth().testTag("mode-instruction"),
-                )
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = { model = it },
-                    label = { Text(stringResource(R.string.modes_field_model)) },
-                    supportingText = { Text(stringResource(R.string.modes_field_model_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("mode-model"),
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(mode.copy(name = name.trim(), instruction = instruction.trim(), model = model.trim())) },
-                enabled = name.isNotBlank() && instruction.isNotBlank(),
-                modifier = Modifier.testTag("mode-save"),
-            ) { Text(stringResource(R.string.modes_save)) }
-        },
+        text = { ModeEditFields(draft) },
+        confirmButton = { ModeSaveButton(draft, mode, onSave) },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

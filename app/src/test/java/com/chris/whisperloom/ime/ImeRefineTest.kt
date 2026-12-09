@@ -108,7 +108,7 @@ class ImeRefineTest {
     private fun refineKey(id: Int): View = root.findViewById(id)
 
     /** WA-KB-SLOTS: gesperrte Plaetze tragen ein Schloss statt abgeblendet zu sein. */
-    private fun lock(id: Int) = root.findViewById<android.widget.Button>(id).compoundDrawablesRelative[0]
+    private fun lock(id: Int) = root.findViewById<android.widget.Button>(id).compoundDrawablesRelative[1]
 
     @Test fun offlineMitTextmodellSindDieKiStufenBereit() {
         root.findViewById<View>(R.id.key_refine).performClick()

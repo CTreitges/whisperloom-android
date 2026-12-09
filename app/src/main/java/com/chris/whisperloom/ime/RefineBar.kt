@@ -22,8 +22,9 @@ import com.chris.whisperloom.overlay.BubbleAnimators
  *
  * Eingeklappt ist die Zeile `GONE` — die Tastatur darf im Ruhezustand nicht hoeher werden.
  *
- * Gesperrte Plätze ([RefineSlots.Lock]) bleiben lesbar (loom_onSurfaceVariant, ≥ 4,5:1) mit Schloss-Zeichen und
- * antippbar: der Tipp meldet [Pick.Locked] statt einer Wahl, der Dienst zeigt den Weg zur Freischaltung.
+ * Gesperrte Plätze ([RefineSlots.Lock]) bleiben lesbar (`refine_key_text_locked`, gewählt wie ungewählt ≥ 4,5:1)
+ * mit Schloss-Zeichen über der Beschriftung und antippbar: der Tipp meldet [Pick.Locked] statt einer Wahl, der Dienst
+ * zeigt den Weg zur Freischaltung.
  * "Aus" ist nie gesperrt.
  */
 class RefineBar(
@@ -60,19 +61,32 @@ class RefineBar(
     private val list: LinearLayout = root.findViewById(R.id.refine_custom_list)
     private val edit: Button = root.findViewById(R.id.refine_custom_edit)
 
-    private val normalText: ColorStateList? = off.textColors
-    private val lockedText = ContextCompat.getColor(ctx, R.color.loom_onSurfaceVariant)
-    private val lockIcon = ContextCompat.getDrawable(ctx, R.drawable.ic_lock)!!.mutate().apply {
-        val size = (14 * ctx.resources.displayMetrics.density).toInt()
-        setBounds(0, 0, size, size)
-        setTint(lockedText)
+    private val density = ctx.resources.displayMetrics.density
+    private val normalText: ColorStateList = off.textColors
+
+    // Gesperrt als Farbliste statt fester Farbe: eine feste Farbe per setTextColor ueberstimmte state_selected,
+    // gewaehlt + gesperrt stand loom_onSurfaceVariant auf loom_primaryContainer (4,35:1, WA-FIXES K1).
+    private val lockedText: ColorStateList = ContextCompat.getColorStateList(ctx, R.color.refine_key_text_locked)!!
+
+    // Je Taste ein eigenes Schloss: es folgt dem Zustand (gewaehlt) seiner Taste, ein geteiltes Drawable
+    // traegt nur den Zustand der zuletzt gesetzten Taste.
+    private val lockIcons = allKeys.map {
+        ContextCompat.getDrawable(ctx, R.drawable.ic_lock)!!.mutate().apply {
+            val size = (14 * density).toInt()
+            setBounds(0, 0, size, size)
+        }
     }
+
+    // Schloss ueber der Beschriftung: Block aus Schloss + Text mittig in der 48-dp-Taste.
+    private val lockedPaddingVertical = (6 * density).toInt()
 
     init {
         // Sechs Tasten teilen sich eine Zeile: „Anweisung“ passte bei 14 sp nicht (Emulator 1080 px: „Anwei…“).
         // Die Schrift schrumpft bis 10 sp, erst darunter kuerzt die Taste mit „…“ (lange Namen eigener Modi).
         for (key in allKeys) {
             TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(key, 10, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+            // Das Schloss in der Farbe der Beschriftung, je nach Zustand der Taste.
+            key.compoundDrawableTintList = lockedText
         }
     }
 
@@ -147,9 +161,13 @@ class RefineBar(
             // `isSelected` statt `isActivated`: TalkBack sagt dazu von sich aus "ausgewaehlt".
             key.isSelected = state.selected == i
             val locked = slot.lock != null
-            if (locked) key.setTextColor(lockedText) else normalText?.let(key::setTextColor)
-            key.setCompoundDrawablesRelative(if (locked) lockIcon else null, null, null, null)
-            key.compoundDrawablePadding = (2 * ctx.resources.displayMetrics.density).toInt()
+            key.setTextColor(if (locked) lockedText else normalText)
+            // Schloss ueber statt vor der Beschriftung: davor nahm es bei sechs Plaetzen auf 1080 px 16 dp der
+            // Breite, „Anweisung“ passte selbst bei 10 sp nicht und stand als „Anwei…“ da (WA-FIXES K2).
+            key.setCompoundDrawablesRelative(null, if (locked) lockIcons[i] else null, null, null)
+            key.compoundDrawablePadding = (2 * density).toInt()
+            val vertical = if (locked) lockedPaddingVertical else 0
+            key.setPaddingRelative(key.paddingStart, vertical, key.paddingEnd, vertical)
             // Der Tastentext allein sagt nicht, wozu er gehoert — und nicht, dass er gesperrt ist.
             val desc = ctx.getString(R.string.cd_kb_refine_level, key.text)
             key.contentDescription = if (locked) ctx.getString(R.string.kb_slot_cd_locked, desc) else desc

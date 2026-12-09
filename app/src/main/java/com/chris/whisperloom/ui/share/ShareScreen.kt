@@ -149,7 +149,7 @@ fun ShareScreen(
         when (state.phase) {
             SharePhase.NO_FILE -> NoFileCard(padding, onClose)
             SharePhase.NOT_CONFIGURED -> NotConfiguredCard(padding, onOpenSetup, onClose)
-            SharePhase.ALL_FAILED -> AllFailedCard(padding, state.failure, onRetryAll, onClose)
+            SharePhase.ALL_FAILED -> AllFailedCard(padding, state.failure, state.files.any { it.retryable }, onRetryAll, onClose)
             SharePhase.LOADING, SharePhase.DONE -> TranscriptContent(state, padding, onRetryFile, onHideFillersChange, onOpenRefine, onShowOriginalChange)
         }
     }
@@ -329,9 +329,9 @@ private fun TranscriptList(state: ShareUiState, onRetryFile: (Int) -> Unit, modi
                 file.error != null -> item(key = "f$index") {
                     DisableSelection {
                         ErrorCard(
-                            message = stringResource(R.string.share_one_failed, file.error),
+                            message = if (file.retryable) stringResource(R.string.share_one_failed, file.error) else file.error,
                             retryLabel = retry,
-                            onRetry = { onRetryFile(index) },
+                            onRetry = if (file.retryable) ({ onRetryFile(index) }) else null,
                             retryEnabled = running == null,
                         )
                     }
@@ -388,15 +388,21 @@ private fun NotConfiguredCard(padding: PaddingValues, onOpenSetup: () -> Unit, o
 }
 
 @Composable
-private fun AllFailedCard(padding: PaddingValues, reason: String?, onRetry: () -> Unit, onClose: () -> Unit) {
+private fun AllFailedCard(padding: PaddingValues, reason: String?, retryable: Boolean, onRetry: () -> Unit, onClose: () -> Unit) {
     StatusCard(
         icon = painterResource(R.drawable.ic_error),
         iconTint = MaterialTheme.colorScheme.error,
         title = stringResource(R.string.share_all_failed),
-        body = reason?.let { stringResource(R.string.share_one_failed, it) } ?: "",
+        // Der Titel sagt schon „fehlgeschlagen“ — der Grund steht ohne Vorsatz darunter (WA-FIXES R5).
+        body = reason ?: "",
         modifier = Modifier.padding(padding),
     ) {
-        PrimaryButton(stringResource(R.string.common_retry), onRetry)
-        TertiaryButton(stringResource(R.string.common_close), onClose)
+        // Eine unlesbare Datei bleibt beim zweiten Versuch unlesbar: dann ist „Schließen“ die Hauptaktion.
+        if (retryable) {
+            PrimaryButton(stringResource(R.string.common_retry), onRetry)
+            TertiaryButton(stringResource(R.string.common_close), onClose)
+        } else {
+            PrimaryButton(stringResource(R.string.common_close), onClose)
+        }
     }
 }

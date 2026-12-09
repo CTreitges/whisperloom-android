@@ -280,7 +280,7 @@ class LevelBandSlotsTest {
         val prompt = taste(3)!!
         assertEquals("Prompt", prompt.text.toString())
         assertEquals(View.VISIBLE, prompt.visibility)
-        assertTrue("gesperrter Platz ohne Hinweiszeichen", prompt.compoundDrawablesRelative[0] != null)
+        assertTrue("gesperrter Platz ohne Hinweiszeichen", prompt.compoundDrawablesRelative[1] != null)
         assertTrue("Beschreibung sagt nicht „gesperrt“", prompt.contentDescription.toString().contains("gesperrt"))
         val vorher = alleWerte()
 
@@ -312,7 +312,7 @@ class LevelBandSlotsTest {
         leisteAuf()
         val glaetten = taste(1)!!
         assertTrue("Platz ohne Zugang nicht antippbar", glaetten.isEnabled)
-        assertTrue("ohne Zugang kein Hinweiszeichen", glaetten.compoundDrawablesRelative[0] != null)
+        assertTrue("ohne Zugang kein Hinweiszeichen", glaetten.compoundDrawablesRelative[1] != null)
         val kontrast = ColorUtils.calculateContrast(glaetten.currentTextColor, app.getColor(R.color.loom_surfaceContainerHigh))
         assertTrue("Kontrast ohne Zugang $kontrast < 4,5", kontrast >= 4.5)
         val vorher = alleWerte()

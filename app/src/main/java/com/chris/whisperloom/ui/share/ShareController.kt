@@ -16,6 +16,7 @@ import com.chris.whisperloom.Refinement
 import com.chris.whisperloom.SharedAudioTranscriber
 import com.chris.whisperloom.SharedRefine
 import com.chris.whisperloom.SharedTranscript
+import com.chris.whisperloom.UnsupportedAudioException
 import com.chris.whisperloom.api.ApiNotConfiguredException
 import com.chris.whisperloom.llm.LocalTextEngine
 import com.chris.whisperloom.whisper.OfflineNotAvailableException
@@ -180,7 +181,7 @@ class ShareController(
         val run = ++runId
         state = state.copy(
             phase = SharePhase.LOADING,
-            files = state.files.mapIndexed { i, f -> if (i in indices) f.copy(result = null, error = null) else f },
+            files = state.files.mapIndexed { i, f -> if (i in indices) f.copy(result = null, error = null, retryable = true) else f },
             progress = ShareProgress(indices.first(), uris.size, 0, 1, app.getString(R.string.share_starting)),
             failure = null,
         )
@@ -213,8 +214,14 @@ class ShareController(
                 } catch (e: Exception) {
                     if (cancelled) return@execute
                     Log.e(TAG, "Geteiltes Audio fehlgeschlagen", e)
-                    val message = e.message ?: app.getString(R.string.err_unknown, e.javaClass.simpleName)
-                    deliver(run) { it.withFile(index) { f -> f.copy(result = null, error = message) } }
+                    // Unlesbare Datei: Klartext mit dem naechsten Schritt, die Ausnahme steht nur im Log (WA-FIXES R5).
+                    val unreadable = e is UnsupportedAudioException && e.unreadable
+                    val message = if (unreadable) {
+                        app.getString(R.string.fix_share_unreadable)
+                    } else {
+                        e.message ?: app.getString(R.string.err_unknown, e.javaClass.simpleName)
+                    }
+                    deliver(run) { it.withFile(index) { f -> f.copy(result = null, error = message, retryable = !unreadable) } }
                 }
             }
             deliver(run) { s ->

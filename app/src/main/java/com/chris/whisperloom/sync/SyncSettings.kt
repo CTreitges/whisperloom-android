@@ -88,7 +88,7 @@ internal data class SyncSettings(
         url(errors, "llm.baseUrl", llm.baseUrl, if (llm.providerId == AccessResolver.LLM_SAME) stt.providerId else llm.providerId)
         val modelStages = RefineMode.MODEL_STAGES.map { it.key }
         stageModels.keys.filter { it !in modelStages }.forEach {
-            errors += "llm.stageModels.$it: Stufe unbekannt (${modelStages.joinToString(", ")})"
+            errors += "llm.stageModels.$it: Modus unbekannt (${modelStages.joinToString(", ")})"
         }
         provider(errors, "llmFallback.providerId", llmFallback.providerId, stt = false)
         url(errors, "llmFallback.baseUrl", llmFallback.baseUrl, llmFallback.providerId)

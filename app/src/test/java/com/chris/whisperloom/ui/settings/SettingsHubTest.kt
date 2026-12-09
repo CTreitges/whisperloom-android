@@ -117,8 +117,8 @@ class SettingsHubTest {
 
     @Test fun kiZugangAbWerkOnline() {
         refine()
-        // "Wie Erkennung" mit OpenAI, kein Modell gewaehlt: die Empfehlung je Stufe.
-        compose.onNodeWithText("Wie Erkennung · OpenAI · Empfehlung je Stufe").assertExists()
+        // "Wie Erkennung" mit OpenAI, kein Modell gewaehlt: die Empfehlung je Modus.
+        compose.onNodeWithText("Wie Erkennung · OpenAI · Empfehlung je Modus").assertExists()
     }
 
     @Test fun kiZugangMitEigenemZugangUndStufenModell() {
@@ -127,7 +127,7 @@ class SettingsHubTest {
         prefs.setLlmModelFor(RefineMode.SUMMARIZE, "claude-opus-5-5")
         prefs.setLlmModelFor(RefineMode.PROMPT, "claude-opus-5-5") // ohne Pro unsichtbar, zaehlt nicht
         refine()
-        compose.onNodeWithText("Anthropic · 1 Stufe mit eigenem Modell").assertExists()
+        compose.onNodeWithText("Anthropic · 1 Modus mit eigenem Modell").assertExists()
     }
 
     @Test fun kiZugangZaehltStufenModelleOhneModellImZugangNicht() {
@@ -135,7 +135,7 @@ class SettingsHubTest {
         prefs.llmModel = "" // Pflicht bei Ollama: ohne Modell wirken die Stufen-Modelle nicht
         prefs.setLlmModelFor(RefineMode.POLISH, "qwen3:8b")
         refine()
-        compose.onNodeWithText("Stufe mit eigenem Modell", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Modus mit eigenem Modell", substring = true).assertDoesNotExist()
     }
 
     @Test fun kiZugangNenntDasModellDesZugangs() {
@@ -232,9 +232,9 @@ class SettingsHubTest {
         compose.onNodeWithText("Offline-Modelle").assertDoesNotExist()
         click("Textverbesserung")
         compose.onNodeWithText("Zugang & Modelle").assertExists()
-        compose.onNodeWithText("Wie Erkennung · OpenAI · Empfehlung je Stufe").assertExists()
+        compose.onNodeWithText("Wie Erkennung · OpenAI · Empfehlung je Modus").assertExists()
         click("KI-Zugang")
-        compose.onNodeWithText("Modell je Stufe").assertExists()
+        compose.onNodeWithText("Modell je Modus").assertExists()
         compose.runOnIdle { back.onBackPressed() }
         compose.waitForIdle()
         compose.onNodeWithText("Zugang & Modelle").assertExists()

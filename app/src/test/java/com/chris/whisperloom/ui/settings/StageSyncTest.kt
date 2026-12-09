@@ -115,12 +115,12 @@ class StageSyncTest {
 
     @Test fun derPromptSchalterDerAppWirktAufDieOffeneLeiste() {
         val prompt = key(R.id.refine_slot_3) as android.widget.Button
-        assertNull(prompt.compoundDrawablesRelative[0])
+        assertNull(prompt.compoundDrawablesRelative[1])
         settings.promptLevelEnabled = false
         compose.waitForIdle()
         // WA-KB-SLOTS: der Platz bleibt sichtbar, aber gesperrt (Schloss, Tipp waehlt nicht).
         assertEquals(View.VISIBLE, prompt.visibility)
-        assertNotNull("Ausgeschaltete Stufe nicht gesperrt", prompt.compoundDrawablesRelative[0])
+        assertNotNull("Ausgeschaltete Stufe nicht gesperrt", prompt.compoundDrawablesRelative[1])
     }
 
     @Test fun hinUndHerBleibenBeideGleich() {
