@@ -46,7 +46,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Eintrag des Verlaufs (Plan §6.3): Chips, sichtbare Fassung, Kopieren, Fuellwoerter beim Ursprung,
- * Hinweiszeile und "Andere Stufe …" gegen einen lokalen Chat-Server als KI (wie HistoryTest).
+ * Hinweiszeile und "Anderer Modus …" gegen einen lokalen Chat-Server als KI (wie HistoryTest).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-xxhdpi")
@@ -183,7 +183,7 @@ class HistoryDetailScreenTest {
         ui.waitFor("gleich weg")
     }
 
-    // --- Andere Stufe … ------------------------------------------------------------------------
+    // --- Anderer Modus … ------------------------------------------------------------------------
 
     @Test fun andereStufeOhneNetzZeigtDenHinweisUndLaesstDenEintragUnveraendert() {
         ownAccess()
@@ -192,7 +192,7 @@ class HistoryDetailScreenTest {
         eintrag(entry.id)
         ui.waitFor("Komme morgen später.")
 
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.onNodeWithText("Verschönern").performClick()
 
         ui.waitFor("Kein Netz für den Online-Zugang · Eintrag unverändert")
@@ -211,7 +211,7 @@ class HistoryDetailScreenTest {
         ui.waitFor("Komme morgen später.")
         gate = CountDownLatch(1)
 
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.onNodeWithText("Verschönern").performClick()
 
         // Waehrend die KI rechnet: neuer Chip mit Ladeanzeige, gewaehlt, Platzhalter statt Text.
@@ -238,7 +238,7 @@ class HistoryDetailScreenTest {
         restore.setContent { ui.Themed(env) { ui.Router(nav) } }
         ui.waitFor("Komme morgen später.")
         gate = CountDownLatch(1)
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.onNodeWithText("Verschönern").performClick()
         ui.waitUntil { compose.onAllNodes(hasStateDescription("wird verarbeitet")).fetchSemanticsNodes().isNotEmpty() }
 
@@ -257,7 +257,7 @@ class HistoryDetailScreenTest {
         eintrag(entry.id)
         ui.waitFor("Komme morgen später.")
 
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
 
         compose.onNode(hasText("Verschönern") and hasStateDescription("vorhanden")).assertExists()
         compose.onNode(hasText("Zusammenfassen") and hasStateDescription("vorhanden")).assertDoesNotExist()
@@ -275,14 +275,14 @@ class HistoryDetailScreenTest {
         ui.waitFor("Von Hand schön.")
         compose.onNodeWithText("Verschönern · Claude Sonnet 5.5 · bearbeitet").assertIsDisplayed()
 
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.onNode(hasText("Verschönern") and hasStateDescription("vorhanden")).performClick()
         compose.onNodeWithText("Bearbeitete Fassung ersetzen?").assertIsDisplayed()
         compose.onNodeWithText("Abbrechen").performClick()
         compose.waitForIdle()
         assertEquals(0, chatRequests.get())
 
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.onNode(hasText("Verschönern") and hasStateDescription("vorhanden")).performClick()
         compose.onNodeWithText("Ersetzen").performClick()
 
@@ -293,7 +293,7 @@ class HistoryDetailScreenTest {
     }
 
     /**
-     * Waehrend "Andere Stufe …" eine vorhandene Fassung neu rechnet, ist ✎ fuer genau diese Fassung
+     * Waehrend "Anderer Modus …" eine vorhandene Fassung neu rechnet, ist ✎ fuer genau diese Fassung
      * gesperrt — sonst ersetzte das Ergebnis die Bearbeitung still. Kommt doch eine Bearbeitung
      * dazwischen, bleibt sie, und ein Hinweis sagt es.
      */
@@ -304,7 +304,7 @@ class HistoryDetailScreenTest {
         ui.waitFor("Schön.")
         gate = CountDownLatch(1)
 
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.onNode(hasText("Verschönern") and hasStateDescription("vorhanden")).performClick()
         ui.waitUntil { compose.onAllNodes(hasStateDescription("wird verarbeitet")).fetchSemanticsNodes().isNotEmpty() }
 

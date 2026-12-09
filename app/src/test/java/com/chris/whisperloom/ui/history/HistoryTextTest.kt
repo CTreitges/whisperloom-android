@@ -80,7 +80,7 @@ class HistoryTextTest {
     @Test fun andereStufeWieInDenEinstellungenOhneAusPromptNurMitPro() {
         val ohnePro = listOf(Processing.POLISH_PLAIN, Processing.POLISH_CLEAN, Processing.POLISH_READABLE, Processing.BEAUTIFY, Processing.SUMMARIZE)
         assertEquals(ohnePro, HistoryText.stages(prompt = false))
-        assertEquals(ohnePro + Processing.PROMPT, HistoryText.stages(prompt = true))
+        assertEquals(ohnePro + Processing.PROMPT + Processing.INSTRUCT, HistoryText.stages(prompt = true))
     }
 
     @Test fun oeffnetAufDerDamalsErzeugtenFassungSonstAufDemUrsprung() {

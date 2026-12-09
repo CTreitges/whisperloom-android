@@ -110,6 +110,22 @@
             android:src="@drawable/ic_auto_fix_high"
             android:tint="@color/refine_toggle_tint" />
 
+        <!-- Verlauf (WA-KB-SEND): Gegenstueck zum Schnellzugriff oben links, aus demselben Grund
+             nicht in der Tastenreihe. Nur im Ruhezustand; in Passwort- und Inkognito-Feldern GONE
+             (setzt der Service). Oeffnet die App im Verlauf. -->
+        <ImageButton
+            android:id="@+id/key_history"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/refine_toggle_bg"
+            android:contentDescription="@string/kb_send_cd_history"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_history"
+            android:tint="@color/refine_toggle_tint" />
+
         <!-- 88 dp, Icon 36 dp (Padding 26). Fuellung = Level-List, Level = BubbleVisual.Fill.ordinal. -->
         <ImageButton
             android:id="@+id/mic"
@@ -124,10 +140,9 @@
             android:tint="@color/loom_primary" />
     </FrameLayout>
 
-    <!-- Schnellzugriff auf die Textverbesserung (UX-Spec §8.1): vier exklusive Stufen, dazu
-         "Prompt" nur, wenn in den erweiterten Optionen eingeschaltet (Default GONE).
-         Eingeklappt GONE — die Tastatur darf dadurch nicht hoeher werden. Auswahl,
-         Sichtbarkeit und Bedienbarkeit setzt der Service ueber RefineBar. -->
+    <!-- Modus-Leiste (Vertrag „Plätze und eigene Modi“): „Aus“ + 4 Plätze aus refine.slots + „Eigene“
+         (nur mit eigenen Modi, Default GONE). Eingeklappt GONE — die Tastatur darf dadurch nicht hoeher
+         werden. Beschriftung, Auswahl und Sperren setzt der Service ueber RefineBar. -->
     <LinearLayout
         android:id="@+id/refine_row"
         android:layout_width="match_parent"
@@ -143,25 +158,59 @@
             android:text="@string/kb_level_off" />
 
         <Button
-            android:id="@+id/refine_polish"
-            style="@style/RefineKey"
-            android:text="@string/kb_level_smooth" />
+            android:id="@+id/refine_slot_1"
+            style="@style/RefineKey" />
 
         <Button
-            android:id="@+id/refine_beautify"
-            style="@style/RefineKey"
-            android:text="@string/kb_level_beautify" />
+            android:id="@+id/refine_slot_2"
+            style="@style/RefineKey" />
 
         <Button
-            android:id="@+id/refine_summarize"
-            style="@style/RefineKey"
-            android:text="@string/kb_level_summarize" />
+            android:id="@+id/refine_slot_3"
+            style="@style/RefineKey" />
 
         <Button
-            android:id="@+id/refine_prompt"
+            android:id="@+id/refine_slot_4"
+            style="@style/RefineKey" />
+
+        <Button
+            android:id="@+id/refine_custom"
             style="@style/RefineKey"
-            android:text="@string/kb_level_prompt"
+            android:text="@string/kb_slot_custom"
             android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Langes Druecken auf „Eigene“: alle eigenen Modi (scrollbar, keine Obergrenze) + „Bearbeiten …“.
+         Nur offen, solange gewaehlt wird; sonst GONE. -->
+    <LinearLayout
+        android:id="@+id/refine_custom_panel"
+        android:layout_width="match_parent"
+        android:layout_height="208dp"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ScrollView
+            android:id="@+id/refine_custom_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/refine_custom_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <Button
+            android:id="@+id/refine_custom_edit"
+            style="@style/RefineKey"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_weight="0"
+            android:layout_marginTop="4dp"
+            android:text="@string/kb_slot_edit" />
     </LinearLayout>
 
     <!-- Tastenreihe 52 dp (Tasten 48, ab fontScale 1,3: 56/60 — ImeMetrics). Abstand 4 dp = 2 x margin 2. -->
@@ -213,13 +262,8 @@
             android:contentDescription="@string/cd_kb_enter"
             android:src="@drawable/ic_keyboard_return" />
 
-        <ImageButton
-            android:id="@+id/key_retry"
-            style="@style/KeyIcon"
-            android:contentDescription="@string/cd_kb_retry"
-            android:src="@drawable/ic_replay"
-            android:tint="@color/loom_error"
-            android:visibility="gone" />
+        <!-- Keine eigene Erneut-Taste: im Fehlerzustand wiederholt die Mikro-Taste (WA-FIXES R3),
+             so bleibt die Reihe gleich breit und die Leertaste einzeilig. -->
 
         <ImageButton
             android:id="@+id/key_settings"

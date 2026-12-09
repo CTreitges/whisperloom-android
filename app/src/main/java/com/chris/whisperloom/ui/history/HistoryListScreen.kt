@@ -232,16 +232,24 @@ private fun EntryRow(entry: HistoryEntry, zone: ZoneId, onOpen: () -> Unit, onDe
     }
 }
 
-/** Etikett der damaligen Stufe; ohne KI entstanden "ohne KI" in Fehlerfarbe; bei "Aus" keins. */
+/**
+ * Etikett der damaligen Stufe bzw. der Name des damaligen eigenen Modus; ohne KI entstanden "ohne KI" in
+ * Fehlerfarbe; bei "Aus" keins.
+ */
 @Composable
 private fun StageTag(entry: HistoryEntry) {
     val processing = entry.processing
     val stage = processing.stage
     if (stage == null || processing == Processing.OFF) return
-    val failed = HistoryText.failed(processing, entry.versions[processing])
+    val recorded = entry.recordedCustom()
+    val failed = HistoryText.failed(processing, recorded?.version ?: entry.versions[processing])
     val cs = MaterialTheme.colorScheme
     Text(
-        if (failed) stringResource(R.string.history_failed) else levelLabel(stage),
+        when {
+            failed -> stringResource(R.string.history_failed)
+            recorded != null -> recorded.name
+            else -> levelLabel(stage)
+        },
         style = MaterialTheme.typography.labelMedium,
         color = if (failed) cs.onErrorContainer else cs.onSecondaryContainer,
         maxLines = 1,

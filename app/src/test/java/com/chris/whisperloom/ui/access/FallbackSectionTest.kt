@@ -164,7 +164,7 @@ class FallbackSectionTest {
         // OpenAI ist der Anbieter der Erkennung: ohne zweiten Key geht es mit dessen Key.
         compose.onNodeWithText("Leer gelassen gilt der Key der Spracherkennung.").assertExists()
         assertEquals("sk-openai", requireNotNull(p.llmFallbackAccess(RefineMode.POLISH)).apiKey)
-        compose.onNodeWithTag("dropdown:Modell des Fallbacks").assertTextContains("Empfehlung je Stufe")
+        compose.onNodeWithTag("dropdown:Modell des Fallbacks").assertTextContains("Empfehlung je Modus")
         compose.onNodeWithText("Scheitert die Textverbesserung, geht der erkannte Text zusätzlich an OpenAI.").assertExists()
     }
 
@@ -175,7 +175,7 @@ class FallbackSectionTest {
         show { LlmAccessScreen(it) }
         compose.onNodeWithTag("dropdown:Modell des Fallbacks").performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Glätten:", substring = true).assertExists() // Empfehlung je Stufe mit beiden Modellen
+        compose.onNodeWithText("Glätten:", substring = true).assertExists() // Empfehlung je Modus mit beiden Modellen
         compose.onNodeWithText("Eigenes Modell …").performClick()
         compose.waitForIdle()
         compose.onNode(hasSetTextAction() and hasText("Modell-ID")).performTextInput("gpt-6")

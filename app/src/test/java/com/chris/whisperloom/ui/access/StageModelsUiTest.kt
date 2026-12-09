@@ -44,7 +44,7 @@ import java.net.InetSocketAddress
 import java.util.Collections
 
 /**
- * Seite "KI-Zugang" (3.9.0, vorher Text › Online-Zugang & Modelle): Uebersicht "Modell je Stufe" (Standard-Label je
+ * Seite "KI-Zugang" (3.9.0, vorher Text › Online-Zugang & Modelle): Uebersicht "Modell je Modus" (Standard-Label je
  * Rolle, Zeilen fuehren auf die Stufen-Seiten, Zuruecksetzen beim Anbieterwechsel, Hinweis ohne Online-Zugang oder
  * ohne Modell des Zugangs), die Auswahl auf der Stufen-Seite (eigenes Modell schreiben, Server-Liste, "Modell
  * pruefen") und das Modellfeld des Zugangs, das es seit 3.9.1 nur noch ohne Katalog gibt. Nur
@@ -55,7 +55,7 @@ import java.util.Collections
 class StageModelsUiTest {
 
     private companion object {
-        const val NO_MODEL = "Trag oben zuerst ein Modell ein — es ist der Standard aller Stufen. Danach kannst du hier je Stufe ein anderes wählen."
+        const val NO_MODEL = "Trag oben zuerst ein Modell ein — es ist der Standard aller Modi. Danach kannst du hier je Modus ein anderes wählen."
     }
 
     @get:Rule
@@ -110,12 +110,12 @@ class StageModelsUiTest {
 
     private fun row(text: String) = compose.onNode(isSelectable() and hasText(text))
 
-    // --- Abschnitt "Modell je Stufe" ---------------------------------------------------------
+    // --- Abschnitt "Modell je Modus" ---------------------------------------------------------
 
     @Test fun standardJeStufeIstDieEmpfehlungFuerIhreRolle() {
         anthropic()
         show()
-        compose.onNodeWithText("Modell je Stufe").assertExists()
+        compose.onNodeWithText("Modell je Modus").assertExists()
         // Glaetten schnell, Umformulieren staerker (Messung 2026-10-07).
         compose.onNodeWithText("Standard · Claude Haiku 5.5").assertExists()
         compose.onAllNodesWithText("Standard · Claude Sonnet 5.5").fetchSemanticsNodes().let { assertEquals(2, it.size) }
@@ -160,7 +160,7 @@ class StageModelsUiTest {
         show()
         compose.onNodeWithTag("dropdown:Modell").assertDoesNotExist()
         compose.onNodeWithTag("picker:Modell").assertDoesNotExist()
-        compose.onNodeWithText("Empfehlung je Stufe").assertDoesNotExist()
+        compose.onNodeWithText("Empfehlung je Modus").assertDoesNotExist()
         // Das Modell steht je Stufe, "Standard" ist die Empfehlung fuer ihre Rolle.
         compose.onNodeWithText("Standard · Claude Haiku 5.5").assertExists()
         compose.onAllNodesWithText("Standard · Claude Sonnet 5.5").fetchSemanticsNodes().let { assertEquals(2, it.size) }
@@ -215,7 +215,7 @@ class StageModelsUiTest {
         prefs.setLlmModelFor(RefineMode.BEAUTIFY, "claude-opus-5-5")
         show()
         compose.onNodeWithText("Claude Opus 5.5").assertExists()
-        compose.onNodeWithText("Ein neuer Anbieter setzt alle Stufen auf „Standard“ zurück.").assertExists()
+        compose.onNodeWithText("Ein neuer Anbieter setzt alle Modi auf „Standard“ zurück.").assertExists()
         compose.onNodeWithTag("dropdown:Anbieter").performClick()
         compose.waitForIdle()
         click("OpenRouter")
@@ -274,7 +274,7 @@ class StageModelsUiTest {
         compose.onNode(hasSetTextAction() and hasText("Modell")).performTextInput("qwen3:8b")
         compose.waitForIdle()
         assertEquals("qwen3:8b", Prefs(ctx).llmModel)
-        compose.onNodeWithText("Standard aller Stufen, je Stufe änderbar.", substring = true).assertExists()
+        compose.onNodeWithText("Standard aller Modi, je Modus änderbar.", substring = true).assertExists()
         compose.onAllNodesWithText("Standard · qwen3:8b").fetchSemanticsNodes().let { assertEquals(3, it.size) }
     }
 
@@ -284,7 +284,7 @@ class StageModelsUiTest {
         prefs.llmProviderId = "custom"
         prefs.llmUrl = "http://127.0.0.1:1/v1"
         show()
-        compose.onNodeWithText("Empfehlung je Stufe").assertDoesNotExist()
+        compose.onNodeWithText("Empfehlung je Modus").assertDoesNotExist()
         compose.onNodeWithText(NO_MODEL).assertExists()
         compose.onNodeWithText("Standard ·", substring = true).assertDoesNotExist()
     }
@@ -297,7 +297,7 @@ class StageModelsUiTest {
         show()
         compose.onNodeWithTag("picker:Modell").assertTextContains("qwen3:8b").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Empfehlung je Stufe").assertDoesNotExist()
+        compose.onNodeWithText("Empfehlung je Modus").assertDoesNotExist()
         compose.onNodeWithText("Eigenes Modell …").assertExists()
     }
 

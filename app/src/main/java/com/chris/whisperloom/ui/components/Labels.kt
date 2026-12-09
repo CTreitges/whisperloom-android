@@ -72,6 +72,7 @@ fun levelLabel(mode: RefineMode): String = when (mode) {
     RefineMode.BEAUTIFY -> stringResource(R.string.level_beautify)
     RefineMode.SUMMARIZE -> stringResource(R.string.level_summarize)
     RefineMode.PROMPT -> stringResource(R.string.level_prompt)
+    RefineMode.INSTRUCT -> stringResource(R.string.modes_level_instruct)
 }
 
 /** Optionen der Regel "Textverbesserung bei Offline-Erkennung" (E2): Titel und Unterzeile. */

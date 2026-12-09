@@ -102,6 +102,10 @@ class AnleitungsTexteTest {
         val seiten = texte.filterKeys { it.matches(Regex("tutorial_(pro_)?p\\d+_body")) }
         assertEquals("4 Einsteiger- und 6 Pro-Widgets-Seiten", 10, seiten.size)
         assertEquals(emptyMap<String, Int>(), zuLang(seiten, 180))
+        // Heft "Neue Funktionen" (WA-TUTORIAL): neue Texte nur mit Praefix tut_.
+        val neu = texte.filterKeys { it.matches(Regex("tut_feature_\\w+_body")) }
+        assertEquals("4 Seiten Neue Funktionen", 4, neu.size)
+        assertEquals(emptyMap<String, Int>(), zuLang(neu, 180))
     }
 
     @Test fun kurztexteUnterIllustrationenUndImAssistentenHabenHoechstens160Zeichen() {
@@ -127,15 +131,20 @@ class AnleitungsTexteTest {
     }
 
     @Test fun jedeIllustrationHatEinenKurzenBildtext() {
+        // ill_tutorial_feature_x -> tut_img_feature_x (Neue Funktionen, WA-TUTORIAL: neue Texte nur mit Praefix tut_),
         // ill_tutorial_x -> tutorial_img_x (Bestand), sonst ill_x -> img_x.
         val illustrationen = R.drawable::class.java.fields.map { it.name }.filter { it.startsWith("ill_") }
-        assertEquals(22, illustrationen.size)
+        assertEquals(26, illustrationen.size)
         val bildtexte = illustrationen.associateWith { ill ->
-            val name = if (ill.startsWith("ill_tutorial_")) ill.replace("ill_tutorial_", "tutorial_img_") else ill.replace("ill_", "img_")
+            val name = when {
+                ill.startsWith("ill_tutorial_feature_") -> ill.replace("ill_tutorial_", "tut_img_")
+                ill.startsWith("ill_tutorial_") -> ill.replace("ill_tutorial_", "tutorial_img_")
+                else -> ill.replace("ill_", "img_")
+            }
             texte[name]
         }
         assertEquals("ohne Bildtext", emptyList<String>(), bildtexte.filterValues { it == null }.keys.toList())
-        // Die neuen Bildtexte (img_*) sind kurz; tutorial_img_share/_result sind aeltere, laengere Texte.
-        assertEquals(emptyMap<String, Int>(), zuLang(texte.filterKeys { it.startsWith("img_") }, 120))
+        // Die neuen Bildtexte (img_*, tut_img_*) sind kurz; tutorial_img_share/_result sind aeltere, laengere Texte.
+        assertEquals(emptyMap<String, Int>(), zuLang(texte.filterKeys { it.startsWith("img_") || it.startsWith("tut_img_") }, 120))
     }
 }

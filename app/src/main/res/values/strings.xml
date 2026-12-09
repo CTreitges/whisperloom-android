@@ -340,9 +340,9 @@
     <string name="text_level_summarize_sub">Kürzt auf das Wesentliche. Namen, Zahlen und Termine bleiben genau.</string>
     <string name="text_level_prompt_sub">Formt das Diktat zu einem gegliederten Prompt für ChatGPT, Claude &amp; Co.</string>
     <string name="text_level_cost">Zweite Anfrage · ca. 1–2 s länger · geringe Zusatzkosten</string>
-    <string name="text_smart_needs_level">Braucht eine Stufe über „Aus“.</string>
+    <string name="text_smart_needs_level">Braucht einen Modus über „Aus“.</string>
     <string name="text_card_share">Bei geteilten Sprachnachrichten</string>
-    <string name="text_share_intro">Für Audios, die du per Teilen an WhisperLoom schickst (z. B. aus WhatsApp). Eigene Stufe, unabhängig vom Diktat; bei „Aus“ bleibt der Text wortgetreu.</string>
+    <string name="text_share_intro">Für Audios, die du per Teilen an WhisperLoom schickst (z. B. aus WhatsApp). Eigener Modus, unabhängig vom Diktat; bei „Aus“ bleibt der Text wortgetreu.</string>
     <string name="text_share_off_sub">Wortgetreu, Füllwörter per Schalter ausblendbar. Keine zweite Anfrage.</string>
     <string name="refine_offline">Bei Offline-Erkennung</string>
     <string name="refine_card_models">Zugang &amp; Modelle</string>
@@ -377,7 +377,7 @@
     <!-- Sprachnachrichten übernehmen das Modell des Diktats; %1$s = Modell der Stufe -->
     <string name="stage_model_like_dictation">Wie beim Diktat · %1$s</string>
     <string name="stage_model_like_dictation_plain">Wie beim Diktat</string>
-    <string name="stage_model_no_model">Trag unter „KI-Zugang“ zuerst ein Modell ein. Es ist der Standard aller Stufen, danach kannst du hier ein anderes wählen.</string>
+    <string name="stage_model_no_model">Trag unter „KI-Zugang“ zuerst ein Modell ein. Es ist der Standard aller Modi, danach kannst du hier ein anderes wählen.</string>
     <!-- Stufen-Seite „Aus“: was ohne KI mit dem Text geschieht -->
     <string name="stage_off_dictation_info">Ohne KI gelten nur die festen Regeln: die Füllwort-Liste mit deinen eigenen Wörtern und die Großschreibung am Satzanfang, je nachdem, was davon eingeschaltet ist.</string>
     <string name="stage_off_share_info">Die Nachricht bleibt wortgetreu, ohne KI und ohne die festen Regeln. Im Fenster blendet der Schalter „Füllwörter ausblenden“ die Wörter der Füllwort-Liste aus.</string>
@@ -395,18 +395,18 @@
     <string name="text_own_access">Eigenen Zugang verwenden</string>
     <string name="text_own_access_off">Nutzt Anbieter und Key der Erkennung (%1$s).</string>
     <string name="text_own_access_off_offline">Bei Offline-Erkennung geht ohne eigenen Zugang kein Text online.</string>
-    <string name="text_own_access_on">Eigener Anbieter und Key. Das Modell wählst du je Stufe.</string>
+    <string name="text_own_access_on">Eigener Anbieter und Key. Das Modell wählst du je Modus.</string>
     <string name="text_llm_provider">Anbieter</string>
     <string name="text_llm_model">Modell</string>
     <string name="text_llm_model_placeholder">z. B. qwen3:8b</string>
     <!-- Nur ohne Katalog (eigener Server, Ollama lokal): das Modell des Zugangs ist der Standard aller Stufen -->
-    <string name="text_llm_model_all">Standard aller Stufen, je Stufe änderbar. Genau so, wie der Anbieter die ID nennt.</string>
+    <string name="text_llm_model_all">Standard aller Modi, je Modus änderbar. Genau so, wie der Anbieter die ID nennt.</string>
     <string name="text_model_custom">Eigenes Modell …</string>
     <string name="text_gemini_warning">Free-Tier: Google darf Inhalte zum Training nutzen.</string>
     <string name="text_deepseek_warning">Server in China — Datenschutz beachten.</string>
     <string name="text_anthropic_note">OpenAI-Kompatibilitätsschicht — von Anthropic als Test-Werkzeug eingestuft.</string>
     <string name="text_ollama_local_note">Dein eigenes Ollama, z. B. auf einem Homeserver im gleichen WLAN oder per VPN. Dort OLLAMA_HOST=0.0.0.0 setzen, sonst hört Ollama nur lokal. Der Text bleibt in deinem Netz.</string>
-    <string name="text_ollama_cloud_note">Modelle laufen auf ollama.com. Den Key legst du unter ollama.com/settings/keys an. Weitere Modelle lädt der Knopf darunter vom Server, wählen kannst du sie auf den Seiten der Stufen.</string>
+    <string name="text_ollama_cloud_note">Modelle laufen auf ollama.com. Den Key legst du unter ollama.com/settings/keys an. Weitere Modelle lädt der Knopf darunter vom Server, wählen kannst du sie auf den Seiten der Modi.</string>
     <string name="text_ollama_url">Server-Adresse</string>
     <string name="text_ollama_url_hint">Adresse deines Ollama-Servers mit Port, meist :11434. http:// nur im eigenen Netz (LAN/VPN).</string>
     <string name="text_ollama_load_models">Modelle vom Server laden</string>
@@ -467,14 +467,14 @@
     <!-- %1$s = Regel („Lokales Textmodell“) -->
     <string name="text_hub_val_offline_missing">%1$s · Textmodell fehlt</string>
     <plurals name="text_hub_val_models_custom">
-        <item quantity="one">%d Stufe mit eigenem Modell</item>
-        <item quantity="other">%d Stufen mit eigenem Modell</item>
+        <item quantity="one">%d Modus mit eigenem Modell</item>
+        <item quantity="other">%d Modi mit eigenem Modell</item>
     </plurals>
     <!-- Modell je Stufe: "" im Modellfeld des Zugangs = die Empfehlung des Anbieters je Stufe -->
-    <string name="text_models_recommended">Empfehlung je Stufe</string>
+    <string name="text_models_recommended">Empfehlung je Modus</string>
     <!-- %1$s = Modell zum Glätten, %2$s = Modell zum Umformulieren -->
     <string name="text_models_recommended_sub">Glätten: %1$s · Umformulieren: %2$s</string>
-    <string name="text_models_title">Modell je Stufe</string>
+    <string name="text_models_title">Modell je Modus</string>
     <string name="text_models_intro">„Standard“ ist die Empfehlung des Anbieters: schnell zum Glätten, stärker zum Umformulieren; bei Ollama und eigenem Server das Modell des Zugangs. Gilt für Diktat und Sprachnachrichten.</string>
     <!-- %1$s = Modell, mit dem die Stufe ohne eigenes Modell rechnet -->
     <string name="text_models_standard">Standard · %1$s</string>
@@ -483,8 +483,8 @@
     <string name="text_models_pick_title">Modell für %1$s</string>
     <string name="text_models_no_access">Ohne Online-Zugang für die Textverbesserung gibt es hier nichts zu wählen.</string>
     <!-- Ollama lokal, eigener Server, Together/DeepInfra „wie Erkennung“: ohne Modell des Zugangs wirkt kein Stufen-Modell -->
-    <string name="text_models_no_model">Trag oben zuerst ein Modell ein — es ist der Standard aller Stufen. Danach kannst du hier je Stufe ein anderes wählen.</string>
-    <string name="text_models_reset_note">Ein neuer Anbieter setzt alle Stufen auf „Standard“ zurück.</string>
+    <string name="text_models_no_model">Trag oben zuerst ein Modell ein — es ist der Standard aller Modi. Danach kannst du hier je Modus ein anderes wählen.</string>
+    <string name="text_models_reset_note">Ein neuer Anbieter setzt alle Modi auf „Standard“ zurück.</string>
     <string name="text_models_test">Modell prüfen</string>
     <string name="fillers_title">Füllwörter</string>
     <string name="fillers_builtin">Eingebaut</string>
@@ -737,6 +737,11 @@
     <string name="kb_level_beautify">Schöner</string>
     <string name="kb_level_summarize">Kürzen</string>
     <string name="kb_level_prompt">Prompt</string>
+    <!-- WA-KB-SLOTS: Platz „Eigene“ der Modus-Leiste, Liste beim langen Drücken, gesperrte Plätze. -->
+    <string name="kb_slot_custom">Eigene</string>
+    <string name="kb_slot_edit">Bearbeiten …</string>
+    <string name="kb_slot_cd_locked">%1$s, gesperrt</string>
+    <string name="kb_slot_locked_pro">Modus gesperrt — tippe, um ihn unter Erweitert freizuschalten</string>
     <string name="refine_skipped">Textverbesserung übersprungen: %1$s</string>
     <string name="kb_space">Leer</string>
     <string name="kb_comma">,</string>
@@ -756,6 +761,14 @@
     <string name="cd_kb_discard">Aufnahme verwerfen</string>
     <string name="cd_kb_send">Aufnahme senden</string>
     <string name="cd_kb_lock">Aufnahme feststellen</string>
+    <!-- WA-KB-SEND: die Eingabe-Taste nennt die Aktion des Feldes, dazu die Verlauf-Taste. -->
+    <string name="kb_send_cd_send">Senden</string>
+    <string name="kb_send_cd_go">Los</string>
+    <string name="kb_send_cd_search">Suchen</string>
+    <string name="kb_send_cd_done">Fertig</string>
+    <string name="kb_send_cd_next">Weiter</string>
+    <string name="kb_send_cd_previous">Zurück</string>
+    <string name="kb_send_cd_history">Verlauf öffnen</string>
     <string name="cd_mic_recording">Aufnahme läuft, %1$s — antippen zum Senden</string>
     <string name="cd_mic_locked">Aufnahme festgestellt, %1$s — antippen zum Pausieren</string>
     <string name="cd_mic_locked_tap">Aufnahme läuft, %1$s — antippen zum Senden</string>
@@ -888,7 +901,7 @@
     <string name="widget_pause_long_sub">Nach dem letzten Wort 3,5 Sekunden warten, dann senden — für Denkpausen.</string>
     <string name="widget_profile_claude">Claude</string>
     <string name="widget_profile_claude_sub">Gilt für jede Session, die dieses Widget startet.</string>
-    <string name="widget_profile_claude_prompt">Dein Auftrag wird immer mit der Textverbesserung „Prompt“ aufbereitet, egal welche Stufe beim Diktat eingestellt ist.</string>
+    <string name="widget_profile_claude_prompt">Dein Auftrag wird immer mit der Textverbesserung „Prompt“ aufbereitet, egal welcher Modus beim Diktat eingestellt ist.</string>
     <string name="widget_profile_claude_model">Modell</string>
     <string name="claude_model_opus">Opus</string>
     <string name="claude_model_fable">Fable</string>
@@ -935,9 +948,9 @@
     <string name="agent_mic_missing">Für Pro Widgets fehlt die Mikrofon-Berechtigung.</string>
     <string name="agent_mic_allow">Mikrofon erlauben</string>
     <string name="agent_widget_hint">Widget platzieren: Startbildschirm lange drücken → Widgets → WhisperLoom → „Pro Widget“ → Profil wählen.</string>
-    <string name="settings_prompt_sub">Stufe „Prompt“</string>
-    <string name="prompt_enable">Stufe „Prompt“ anbieten</string>
-    <string name="prompt_enable_sub">Zusätzliche Stufe in Tastatur und Einstellungen → Textverbesserung: formt ein Diktat zu einem gegliederten Prompt für KI-Assistenten wie ChatGPT oder Claude.</string>
+    <string name="settings_prompt_sub">Modus „Prompt“</string>
+    <string name="prompt_enable">Modus „Prompt“ anbieten</string>
+    <string name="prompt_enable_sub">Zusätzlicher Modus in Tastatur und Einstellungen → Textverbesserung: formt ein Diktat zu einem gegliederten Prompt für KI-Assistenten wie ChatGPT oder Claude.</string>
     <string name="tutorial_pro_p1_title">Pro Widgets freischalten</string>
     <string name="tutorial_pro_p1_body">Unter Einstellungen → Pro-Funktionen schaltest du „Pro Widgets“ ein. Danach hat das Widget-Menü einen eigenen Tab dafür.</string>
     <string name="tutorial_pro_p2_title">Widget anlegen</string>
@@ -1068,14 +1081,14 @@
     <string name="history_note_off">Ohne KI · nur die festen Regeln</string>
     <string name="history_note_edited_origin">Bearbeiteter Ursprung</string>
     <string name="history_cd_edit">Bearbeiten</string>
-    <string name="history_other_stage">Andere Stufe …</string>
+    <string name="history_other_stage">Anderer Modus …</string>
     <string name="history_reprocess_failed">%1$s · Eintrag unverändert</string>
     <string name="history_reprocess_failed_plain">Ohne KI · Eintrag unverändert</string>
-    <!-- Die Fassung wurde bearbeitet, während „Andere Stufe …“ sie neu rechnete. -->
+    <!-- Die Fassung wurde bearbeitet, während „Anderer Modus …“ sie neu rechnete. -->
     <string name="history_reprocess_kept">Fassung inzwischen bearbeitet · deine Änderungen bleiben</string>
-    <string name="history_sheet_title">Andere Stufe</string>
-    <string name="history_sheet_hint">Aus dem Ursprung mit deinen aktuellen Einstellungen: eine Text-Anfrage, keine neue Erkennung. Deine eingestellte Stufe bleibt.</string>
-    <string name="history_sheet_more">Weitere Stufen</string>
+    <string name="history_sheet_title">Anderer Modus</string>
+    <string name="history_sheet_hint">Aus dem Ursprung mit deinen aktuellen Einstellungen: eine Text-Anfrage, keine neue Erkennung. Dein eingestellter Modus bleibt.</string>
+    <string name="history_sheet_more">Weitere Modi</string>
     <string name="history_sheet_existing">vorhanden</string>
     <string name="history_replace_title">Bearbeitete Fassung ersetzen?</string>
     <string name="history_replace_body">Deine Änderungen an „%1$s“ gehen dabei verloren.</string>
@@ -1116,7 +1129,7 @@
     <!-- Einstellungen übertragen (Format v1 mit WhisperLoom Desktop) -->
     <string name="settings_group_sync">Einstellungen übertragen</string>
     <string name="settings_sync_sub">Export und Import, auch mit WhisperLoom Desktop</string>
-    <string name="sync_intro">Überträgt Stufen, Modelle je Stufe, Kontext-Wörter, Füllwörter und Anbieter als Datei – zwischen Geräten und mit WhisperLoom Desktop. API-Keys kommen nie in die Datei.</string>
+    <string name="sync_intro">Überträgt Modi, Modelle je Modus, Kontext-Wörter, Füllwörter und Anbieter als Datei – zwischen Geräten und mit WhisperLoom Desktop. API-Keys kommen nie in die Datei.</string>
     <string name="sync_export">Exportieren</string>
     <string name="sync_import">Importieren</string>
     <string name="sync_exported">Einstellungen exportiert (ohne API-Keys)</string>
@@ -1135,4 +1148,121 @@
     </plurals>
     <string name="sync_keys_stay">Die API-Keys dieses Geräts bleiben, wie sie sind.</string>
     <string name="sync_imported">Einstellungen übernommen</string>
+    <!-- Sichtbare Namen geänderter Pfade in der Import-Vorschau; die Pfade in der Datei (refine.stage …) bleiben. -->
+    <string name="fix_sync_label_refine_stage">Modus beim Diktat</string>
+    <string name="fix_sync_label_share_stage">Modus für Sprachnachrichten</string>
+    <string name="fix_sync_label_custom_modes">Eigene Modi</string>
+    <string name="fix_sync_label_custom_active">Aktiver eigener Modus</string>
+    <string name="fix_sync_label_slots">Plätze der Modus-Leiste</string>
+    <!-- WA-MODES-CORE: eigene Modi, Plätze, „Nach Anweisung“ -->
+    <string name="modes_level_instruct">Nach Anweisung</string>
+    <string name="modes_level_instruct_short">Anweisung</string>
+    <string name="modes_level_instruct_sub">Sprich, was du willst („schreib eine höfliche Absage an Herrn Maier“) – das Textmodell schreibt den Text.</string>
+    <string name="modes_title">Modi</string>
+    <string name="modes_value_none">Sichtbare Plätze, eigene Modi anlegen</string>
+    <plurals name="modes_value_count">
+        <item quantity="one">%d eigener Modus</item>
+        <item quantity="other">%d eigene Modi</item>
+    </plurals>
+    <string name="modes_locked_hint">„Nach Anweisung“ und eigene Modi sind Pro-Funktionen wie „Prompt“: unter Erweitert freischalten. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.</string>
+    <string name="modes_slots_title">Sichtbare Plätze</string>
+    <string name="modes_slots_intro">Vier Plätze für Tastatur und Markieren-Menü, neben „Aus“ und „Eigene“. Doppelte sind erlaubt.</string>
+    <string name="modes_slot_label">Platz %d</string>
+    <string name="modes_slots_reset">Standard wiederherstellen</string>
+    <string name="modes_list_title">Eigene Modi</string>
+    <string name="modes_list_empty">Noch keine eigenen Modi. Ein Modus ist eine Anweisung an das Textmodell, z. B. „Schreib das als freundliche Kunden-E-Mail“.</string>
+    <string name="modes_add">Modus anlegen</string>
+    <string name="modes_edit_title">Modus bearbeiten</string>
+    <string name="modes_edit">%s bearbeiten</string>
+    <string name="modes_move_up">%s nach oben</string>
+    <string name="modes_move_down">%s nach unten</string>
+    <string name="modes_delete_named">%s löschen</string>
+    <string name="modes_delete_title">Modus löschen?</string>
+    <string name="modes_delete_body">„%s“ wird gelöscht. War er aktiv, gilt wieder der zuvor gewählte Modus.</string>
+    <string name="modes_delete">Löschen</string>
+    <string name="modes_save">Speichern</string>
+    <string name="modes_field_name">Name</string>
+    <string name="modes_field_instruction">Anweisung an das Textmodell</string>
+    <string name="modes_field_model">Textmodell (optional)</string>
+    <string name="modes_field_model_hint">Leer = Modell von „Glätten“</string>
+
+    <!-- Markieren-Menü (WA-SELECT): Drei-Punkte-Menü „Mit WhisperLoom verarbeiten“ -->
+    <string name="select_label">Mit WhisperLoom verarbeiten</string>
+    <string name="select_speak">Anweisung sprechen</string>
+    <string name="select_speak_sub">Sag, was mit dem markierten Text passieren soll</string>
+    <string name="select_listening">Ich höre zu … Sprich deine Anweisung.</string>
+    <string name="select_done">Fertig</string>
+    <string name="select_cancel">Abbrechen</string>
+    <string name="select_working">Wird verarbeitet …</string>
+    <string name="select_modes">Oder einen Modus wählen</string>
+    <string name="select_locked_row">Gesperrt – wie „Prompt“ freischalten</string>
+    <string name="select_locked">Freischaltung fehlt: unter Einstellungen › Erweitert die Stufe „Prompt“ anbieten. Der Text bleibt unverändert.</string>
+    <string name="select_no_instruction">Keine Anweisung erkannt – der Text bleibt unverändert.</string>
+    <string name="select_failed">Nicht verarbeitet – der Text bleibt unverändert.</string>
+    <string name="select_no_mic">Mikrofon nicht erlaubt – der Text bleibt unverändert.</string>
+    <string name="select_readonly">Das Feld ist schreibgeschützt. Kopiere das Ergebnis und füge es selbst ein.</string>
+    <string name="select_copy">Kopieren</string>
+    <string name="select_close">Schließen</string>
+    <string name="select_interrupted">Unterbrochen – der Text bleibt unverändert.</string>
+    <!-- WA-WHATSAPP: Sprachnachricht neu verarbeiten, Ursprungstext -->
+    <string name="wa_share_reprocess">Neu verarbeiten</string>
+    <string name="wa_share_reprocess_title">Neu verarbeiten</string>
+    <string name="wa_share_reprocess_hint">Aus dem erkannten Text mit einem anderen Modus: eine Text-Anfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
+    <string name="wa_share_reprocess_slots">Deine Plätze</string>
+    <string name="wa_share_reprocess_custom">Eigene Modi</string>
+    <string name="wa_share_reprocess_locked">Pro-Funktion wie „Prompt“ – unter Erweitert freischalten</string>
+    <string name="wa_share_reprocess_busy">Wird neu verarbeitet …</string>
+    <string name="wa_share_reprocess_failed">Neu verarbeiten ohne Erfolg, der bisherige Text bleibt: %s</string>
+    <string name="wa_share_original">Ursprungstext</string>
+    <string name="wa_share_custom_note">Modus „%s“ · Ursprungstext über den Chip oben</string>
+    <string name="wa_history_custom_section">Eigene Modi</string>
+    <string name="wa_history_custom_note">Eigener Modus „%1$s“ · %2$s</string>
+    <!-- WA-FIXES R4: Fehler in der Tastatur-Statuszeile ohne Code (der steht im Log), mit dem naechsten Schritt -->
+    <string name="fix_kb_error_server">Der Dienst antwortet nicht. Tippe zum Wiederholen oder prüfe den Zugang.</string>
+    <string name="fix_kb_error_busy">Der Dienst ist gerade ausgelastet. Tippe gleich noch einmal zum Wiederholen.</string>
+    <string name="fix_kb_error_denied">Der Dienst lehnt den Key ab. Prüfe den Zugang in der App.</string>
+    <string name="fix_kb_error_credit">Das Guthaben beim Anbieter ist aufgebraucht. Lade es dort auf.</string>
+    <string name="fix_kb_error_rejected">Der Dienst hat die Anfrage abgelehnt. Prüfe Adresse und Modell im Zugang.</string>
+    <!-- WA-FIXES R5: unlesbare geteilte Datei; die Ausnahme steht nur im Log -->
+    <string name="fix_share_unreadable">Diese Datei lässt sich nicht lesen. Teile sie noch einmal aus der App.</string>
+    <!-- WA-FIXES R6: Meldungen im Zugang als Anweisung -->
+    <string name="fix_err_url_invalid">Gib eine Adresse ein, die mit http:// oder https:// beginnt.</string>
+    <string name="fix_err_server">Der Server meldet einen Fehler. Versuch es gleich noch einmal oder prüfe Adresse und Modell.</string>
+    <string name="fix_err_model_missing">Trag die Modell-ID ein.</string>
+    <string name="fix_err_key_missing">Trag den API-Key ein.</string>
+    <!-- WA-FIXES Runde 3: eine Pflichtfeld-Regel für alle Formulare -->
+    <string name="fix_err_fields_missing">Es fehlen noch Angaben. Füll die rot markierten Felder aus.</string>
+    <string name="fix_err_token_missing">Trag das Token ein.</string>
+    <string name="fix_err_mode_name_missing">Gib dem Modus einen Namen.</string>
+    <string name="fix_err_instruction_missing">Schreib die Anweisung an das Textmodell.</string>
+    <string name="fix_err_text_empty">Ein leerer Text lässt sich nicht speichern. Schreib etwas oder mach die Änderung rückgängig.</string>
+
+    <!-- WA-TUTORIAL (PR 1): Tour „Neue Funktionen“, Angebot nach dem Update, Tour-Einstieg in der Hilfe -->
+    <string name="tut_offer_title">Neu: Tour ansehen?</string>
+    <string name="tut_offer_body">Eigene Modi, Senden und Verlauf in der Tastatur, das Markieren-Menü und Sprachnachrichten neu verarbeiten – vier kurze Seiten.</string>
+    <string name="tut_offer_open">Tour ansehen</string>
+    <string name="tut_offer_later">Nein, danke</string>
+    <string name="tut_entry_title">Touren</string>
+    <string name="tut_entry_basics">Einsteiger-Tour: Knopf, Tastatur, Sprachnachrichten</string>
+    <string name="tut_entry_features">Neue Funktionen: Modi, Tastatur, Markieren</string>
+    <string name="tut_done_skip_tour">Ohne Tour loslegen</string>
+    <!-- FOLGE-TUTORIAL-TEXT: Hauptknopf der Fertig-Seite, solange die Einsteiger-Tour noch aussteht — sagt, dass er sie öffnet. -->
+    <string name="tut2_done_with_tour">Mit kurzer Tour loslegen</string>
+    <string name="tut_feature_modes_title">Modi und Plätze</string>
+    <!-- FOLGE-TUTORIAL-TEXT: Tour-Texte nennen die Freischaltung (SelectionProcessor.locked, ModeSlot.needsPro). -->
+    <string name="tut_feature_modes_body">Tastatur: „Aus“, vier Plätze, „Eigene“; belegt unter Einstellungen › Modi. „Nach Anweisung“ und eigene Modi freischalten: Einstellungen › Pro-Funktionen › Modus „Prompt“ anbieten.</string>
+    <string name="tut_feature_keyboard_title">Tastatur: Senden und Verlauf</string>
+    <string name="tut_feature_keyboard_body">Die Eingabe-Taste zeigt, was das Feld tut, etwa Senden oder Suchen, und führt es aus. Die Verlauf-Taste öffnet deine letzten Diktate in der App.</string>
+    <string name="tut_feature_select_title">Markierten Text bearbeiten</string>
+    <string name="tut_feature_select_body">Text markieren, im Menü „Mit WhisperLoom verarbeiten“ (oft unter ⋮) einen Modus wählen. Anweisung sprechen freischalten: Einstellungen › Pro-Funktionen › Modus „Prompt“ anbieten.</string>
+    <string name="tut_feature_share_title">Sprachnachrichten neu verarbeiten</string>
+    <string name="tut_feature_share_body">Teilst du eine Sprachnachricht, etwa aus WhatsApp, kannst du den Text mit einem anderen Modus neu verarbeiten. Der Ursprungstext bleibt abrufbar.</string>
+    <string name="tut_feature_help_title">Modi, Tastatur und Markieren</string>
+    <string name="tut_feature_help_intro">Eigene Modi auf vier Plätzen, Senden und Verlauf in der Tastatur, das Markieren-Menü und Sprachnachrichten neu verarbeiten.</string>
+    <string name="tut_feature_help_tour">Tour zu den neuen Funktionen ansehen</string>
+    <string name="tut_feature_help_open">Modi öffnen</string>
+    <string name="tut_img_feature_modes">Tastatur mit der Leiste Aus, vier Plätze und Eigene; ein Platz ist hervorgehoben.</string>
+    <string name="tut_img_feature_keyboard">Tastatur mit hervorgehobener Senden-Taste und Verlauf-Taste.</string>
+    <string name="tut_img_feature_select">Markierter Text mit geöffnetem Menü und dem Eintrag WhisperLoom.</string>
+    <string name="tut_img_feature_share">Sprachnachricht als Text mit Chips für Ursprungstext und anderen Modus.</string>
 </resources>

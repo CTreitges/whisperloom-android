@@ -1,5 +1,6 @@
 package com.chris.whisperloom.sync
 
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.RefineMode
 import org.json.JSONArray
@@ -30,6 +31,13 @@ internal object SyncTree {
     const val AGENT_ENABLED = "agentEnabled"
     const val WELCOME_SEEN = "welcomeSeen"
     private val KNOWN_ANDROID = setOf(AGENT_ENABLED, WELCOME_SEEN)
+
+    /** Felder in `refine`, die Android fuehrt; unbekannte (neuere Versionen, Desktop) reicht der Export durch. */
+    private const val REFINE = "refine"
+    private val KNOWN_REFINE = setOf(
+        "stage", "promptEnabled", "polishCleanup", "summarizeForm", "paragraphsPolish", "paragraphsBeautify",
+        "customModes", "customActive", "slots",
+    )
 
     fun of(prefs: Prefs): JSONObject = of(SyncSettings.of(prefs))
 
@@ -66,7 +74,10 @@ internal object SyncTree {
                     .put("polishCleanup", s.polishCleanup)
                     .put("summarizeForm", s.summarizeForm)
                     .put("paragraphsPolish", s.paragraphsPolish)
-                    .put("paragraphsBeautify", s.paragraphsBeautify),
+                    .put("paragraphsBeautify", s.paragraphsBeautify)
+                    .put("customModes", CustomModes.toJson(s.customModes))
+                    .put("customActive", s.customActive)
+                    .put("slots", JSONArray(s.slots)),
             )
             .put(
                 "share",
@@ -130,6 +141,11 @@ internal object SyncTree {
                     val rest = JSONObject()
                     section.keys().forEach { if (it !in KNOWN_ANDROID) rest.put(it, section.get(it)) }
                     if (rest.length() > 0) carry.put(ANDROID, rest)
+                }
+                REFINE -> (value as? JSONObject)?.let { section ->
+                    val rest = JSONObject()
+                    section.keys().forEach { if (it !in KNOWN_REFINE) rest.put(it, section.get(it)) }
+                    if (rest.length() > 0) carry.put(REFINE, rest)
                 }
                 STT -> (value as? JSONObject)?.opt(VOCABULARY_FILE)?.let { carry.put(STT, JSONObject().put(VOCABULARY_FILE, it)) }
                 in KNOWN_TOP, SECRETS, POLICY -> Unit

@@ -35,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -248,7 +249,8 @@ class MainFlowTest {
             WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env(readyStatus)) { SetupScreen(Screen.Setup.DONE, nav) } }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Knopf starten & los").performClick()
+        // Tour steht aus: der Hauptknopf sagt das (FOLGE-TUTORIAL-TEXT).
+        compose.onNodeWithText("Mit kurzer Tour loslegen").performClick()
         compose.waitForIdle()
         // Der Knopf wuerde sonst ueber dem Tutorial schweben: Start erst beim Beenden des Tutorials.
         assertEquals(listOf(Screen.Home, Screen.Tutorial(startBubbleAfter = true)), nav.snapshot())
@@ -277,7 +279,7 @@ class MainFlowTest {
         val route = RouteRequest(AppNav.ROUTE_SETUP, Screen.Setup.DONE)
         compose.setContent { WhisperLoomTheme { WhisperLoomApp(env(readyStatus), route = route) } }
         compose.waitForIdle()
-        compose.onNodeWithText("Knopf starten & los").performClick()
+        compose.onNodeWithText("Mit kurzer Tour loslegen").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
         assertNull(startedService())
@@ -678,7 +680,12 @@ class MainFlowTest {
         prefs.llmProviderId = "ollama"
         screen(env()) { LlmAccessScreen(it) }
         compose.onNodeWithText("Dein eigenes Ollama", substring = true).assertExists()
-        compose.onNodeWithText("Modelle vom Server laden").assertIsNotEnabled()
+        // Ohne Adresse nicht still gesperrt (WA-FIXES Runde 3): der Tipp markiert das Adressfeld mit Anweisung.
+        compose.onNodeWithText("Modelle vom Server laden").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("Server-Adresse"))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        compose.onNodeWithText("Gib eine Adresse ein, die mit http:// oder https:// beginnt.").assertExists()
         compose.onNode(hasSetTextAction() and hasText("Server-Adresse")).performTextInput("http://127.0.0.1:1")
         compose.waitForIdle()
         assertEquals("http://127.0.0.1:1", Prefs(ctx).llmUrl)
@@ -694,7 +701,7 @@ class MainFlowTest {
         prefs.llmProviderId = "ollama-cloud"
         screen(env()) { LlmAccessScreen(it) }
         compose.onNodeWithText("https://ollama.com").assertExists()
-        // 3.9.1: Katalog-Anbieter waehlen das Modell je Stufe, "Standard" ist die Empfehlung fuer die Rolle.
+        // 3.9.1: Katalog-Anbieter waehlen das Modell je Modus, "Standard" ist die Empfehlung fuer die Rolle.
         compose.onNodeWithTag("dropdown:Modell").assertDoesNotExist()
         compose.onNodeWithText("Standard · Gemma 4 31B (empfohlen)").assertExists()
         compose.onAllNodesWithText("Standard · Mistral Large 3").fetchSemanticsNodes().let { assertEquals(2, it.size) }
@@ -727,7 +734,11 @@ class MainFlowTest {
         prefs.refineMode = RefineMode.POLISH
         screen(env()) { LlmAccessScreen(it) }
         compose.onNodeWithText("bietet keine Textverbesserung", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Zugang prüfen").assertIsNotEnabled() // ohne Modell ginge die Pruefung ins Leere
+        // Ohne Modell ginge die Pruefung ins Leere: der Knopf ist nicht still gesperrt, sondern nennt
+        // beim Tipp das fehlende Feld (WA-FIXES R6, Nacharbeit 1).
+        compose.onNodeWithText("Zugang prüfen").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Trag die Modell-ID ein.").assertExists()
         compose.onNode(hasSetTextAction() and hasText("Modell")).performTextInput("meta-llama/Llama-3.3-70B-Instruct-Turbo")
         compose.waitForIdle()
         assertEquals("meta-llama/Llama-3.3-70B-Instruct-Turbo", Prefs(ctx).llmModel)
@@ -899,7 +910,12 @@ class MainFlowTest {
         prefs.sttProviderId = "custom"
         prefs.apiBaseUrl = "http://192.168.1.5:8000/v1"
         screen(env()) { RecognitionScreen(it) }
+        // WA-FIXES R6: rot erst, wenn das leere Feld verlassen wurde (Leitlinie 03 §3.4).
         val modelField = compose.onNode(hasSetTextAction() and hasText("Modell"))
+        modelField.performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        modelField.performClick()
+        compose.onNode(hasSetTextAction() and hasText("Base-URL")).performScrollTo().performClick()
+        compose.waitForIdle()
         modelField.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
         modelField.performTextInput("whisper-1")
         compose.waitForIdle()
@@ -1081,7 +1097,7 @@ class MainFlowTest {
         prefs.engine = Engine.ONLINE
         screen(env()) { SettingsHubScreen(it) }
         val zeilen = listOf(
-            "Spracherkennung", "Textverbesserung", "Wörterbuch & Regeln", "Knopf & Tastatur",
+            "Spracherkennung", "Textverbesserung", "Modi", "Wörterbuch & Regeln", "Knopf & Tastatur",
             "Verlauf", "Einstellungen übertragen", "Pro-Funktionen", "Anleitung & Hilfe", "Über WhisperLoom",
         ).map { it to compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
         // Jeder Trenner gehoert zur naechsthoeheren Zeile ueber ihm.
@@ -1089,7 +1105,7 @@ class MainFlowTest {
             zeilen.filter { it.second < trenner.boundsInRoot.top }.maxBy { it.second }.first
         }
         assertEquals(
-            listOf("Spracherkennung", "Textverbesserung", "Verlauf", "Einstellungen übertragen", "Pro-Funktionen", "Anleitung & Hilfe"),
+            listOf("Spracherkennung", "Textverbesserung", "Modi", "Verlauf", "Einstellungen übertragen", "Pro-Funktionen", "Anleitung & Hilfe"),
             mitTrenner,
         )
     }
@@ -1139,7 +1155,7 @@ class MainFlowTest {
         prefs.proWidgetsEnabled = true
         prefs.promptLevelEnabled = true
         screen(env()) { SettingsHubScreen(it) }
-        compose.onNodeWithText("Pro Widgets · Stufe „Prompt“").assertExists()
+        compose.onNodeWithText("Pro Widgets · Modus „Prompt“").assertExists()
     }
 
     @Test fun modelleVomServerStehenUnterErweitert() {
@@ -1147,7 +1163,7 @@ class MainFlowTest {
         prefs.promptLevelEnabled = true
         prefs.serverModelsEnabled = true
         screen(env()) { SettingsHubScreen(it) }
-        compose.onNodeWithText("Stufe „Prompt“ · Modelle vom Server").assertExists()
+        compose.onNodeWithText("Modus „Prompt“ · Modelle vom Server").assertExists()
     }
 
     // --- Patchnotes (P): "?" neben der Versionsnummer ------------------------------

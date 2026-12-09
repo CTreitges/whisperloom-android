@@ -1,5 +1,6 @@
 package com.chris.whisperloom
 
+import com.chris.whisperloom.api.PromptBoundaryTestSupport.plain
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -172,7 +173,7 @@ class RefinePipelineTest {
         assertEquals(1, localCalls)
         val (system, user) = made[0].calls.single()
         assertTrue("derselbe Auftrag wie online", system.contains("nur Satzzeichen"))
-        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", user)
+        assertEquals("<diktat>\nalso ähm hallo welt\n</diktat>", plain(user))
     }
 
     @Test fun offlineLokalOhneModellKommtSofortOhneKiMitHinweis() {

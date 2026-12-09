@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.chris.whisperloom.AppNav
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.history.Processing
@@ -49,6 +50,9 @@ sealed class Screen(val key: String) {
     /** "Woerterbuch & Regeln" (3.9.0): Vokabular und die festen Regeln ohne KI. */
     data object Dictionary : Screen("dictionary")
 
+    /** Eigene Einstellungsseite "Modi" (Nachtrag V1): eigene Modi und Sichtbare Plaetze (Vertrag "Plaetze und eigene Modi"). */
+    data object Modes : Screen("modes")
+
     /** "Spracherkennung". */
     data object Recognition : Screen("recognition")
 
@@ -84,6 +88,9 @@ sealed class Screen(val key: String) {
     data class HistoryDetail(val id: String, val show: String? = null) : Screen("history-entry") {
         companion object {
             const val ORIGIN = "raw"
+
+            /** Praefix fuer die Fassung eines eigenen Modus: "custom-<id>" (ohne ':', das trennt im Back-Stack). */
+            const val CUSTOM = "custom-"
         }
     }
 
@@ -138,6 +145,7 @@ sealed class Screen(val key: String) {
                 "stage" -> RefineMode.entries.firstOrNull { it.key == parts.getOrNull(1) }
                     ?.let { stage -> RefineWay.fromKey(parts.getOrNull(2))?.let { Stage.of(stage, it) } } ?: Refine
                 "dictionary" -> Dictionary
+                "modes" -> Modes
                 "recognition" -> Recognition
                 "llm-access" -> LlmAccess
                 // Bis 3.8.6 der Text-Hub und seine Unterseiten: jede landet auf ihrer neuen Seite,
@@ -161,7 +169,13 @@ sealed class Screen(val key: String) {
                 "history" -> History
                 // Eine kaputte Id fuehrt zur Liste; eine unbekannte merkt erst der Eintrag selbst (dann ebenfalls zur Liste).
                 "history-entry" -> historyId(parts.getOrNull(1))?.let { id ->
-                    HistoryDetail(id, parts.getOrNull(2)?.takeIf { it == HistoryDetail.ORIGIN || Processing.fromKey(it) != null })
+                    HistoryDetail(
+                        id,
+                        parts.getOrNull(2)?.takeIf {
+                            it == HistoryDetail.ORIGIN || Processing.fromKey(it) != null ||
+                                (it.startsWith(HistoryDetail.CUSTOM) && CustomModes.isValidId(it.removePrefix(HistoryDetail.CUSTOM)))
+                        },
+                    )
                 } ?: History
                 "history-edit" -> historyId(parts.getOrNull(1))?.let { id ->
                     Processing.fromKey(parts.getOrNull(2))?.let { HistoryEdit(id, it) } ?: HistoryDetail(id)

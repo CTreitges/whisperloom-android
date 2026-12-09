@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tutorial-Illustration Neue Funktionen 4: Sprachnachricht wird zu Text, darunter Chips Ursprungstext und anderer Modus.
+     Flach und schematisch im Stil der Einsteiger-Bilder; nur @color/loom_*-Farben, kein Text
+     (Bildbeschreibung: tut_img_feature_* in strings.xml, WA-TUTORIAL).
+     VectorRaster bewusst ignoriert: Illustration in Seitengroesse, kein Icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="320dp"
+    android:height="240dp"
+    android:viewportWidth="320"
+    android:viewportHeight="240"
+    tools:ignore="VectorRaster">
+    <path
+        android:fillColor="@color/loom_surfaceContainerHigh"
+        android:pathData="M97,14 h126 a22,22 0 0 1 22,22 v226 h-170 v-226 a22,22 0 0 1 22,-22 z" />
+    <path
+        android:fillColor="@color/loom_surfaceContainerLow"
+        android:pathData="M97,20 h126 a16,16 0 0 1 16,16 v226 h-158 v-226 a16,16 0 0 1 16,-16 z" />
+    <path
+        android:fillColor="@color/loom_outlineVariant"
+        android:pathData="M157.5,25 a2.5,2.5 0 1 0 5.0,0 a2.5,2.5 0 1 0 -5.0,0 z" />
+    <path
+        android:fillColor="@color/loom_tertiaryContainer"
+        android:pathData="M107,36 h82 a14,14 0 0 1 14,14 v6 a14,14 0 0 1 -14,14 h-82 a14,14 0 0 1 -14,-14 v-6 a14,14 0 0 1 14,-14 z" />
+    <path
+        android:fillColor="@color/loom_tertiary"
+        android:pathData="M101,53 a9,9 0 1 0 18,0 a9,9 0 1 0 -18,0 z" />
+    <path
+        android:fillColor="@color/loom_onTertiary"
+        android:pathData="M107,48 L115,53 L107,58 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M127.5,50.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v3.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-3.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M134.5,46.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v11.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-11.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M141.5,48.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v7.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-7.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M148.5,44.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v15.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-15.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M155.5,49.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v5.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-5.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M162.5,47.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v9.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-9.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M169.5,45.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v13.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-13.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M176.5,50.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v3.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-3.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="@color/loom_onTertiaryContainer"
+        android:pathData="M183.5,48.0 h0.0 a1.5,1.5 0 0 1 1.5,1.5 v7.0 a1.5,1.5 0 0 1 -1.5,1.5 h-0.0 a1.5,1.5 0 0 1 -1.5,-1.5 v-7.0 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:strokeColor="@color/loom_outline"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M160,76 v18" />
+    <path
+        android:strokeColor="@color/loom_outline"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M153,88 L160,96 L167,88" />
+    <path
+        android:fillColor="@color/loom_surfaceContainerHigh"
+        android:pathData="M101,102 h118 a12,12 0 0 1 12,12 v76 a12,12 0 0 1 -12,12 h-118 a12,12 0 0 1 -12,-12 v-76 a12,12 0 0 1 12,-12 z" />
+    <path
+        android:fillColor="@color/loom_onSurface"
+        android:pathData="M103.0,114 h114.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-114.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_onSurface"
+        android:pathData="M103.0,126 h98.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-98.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_onSurface"
+        android:pathData="M103.0,138 h110.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-110.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_onSurface"
+        android:pathData="M103.0,150 h64.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-64.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:strokeColor="@color/loom_outline"
+        android:strokeWidth="1.5"
+        android:pathData="M109,170 h36 a11,11 0 0 1 11,11 v0 a11,11 0 0 1 -11,11 h-36 a11,11 0 0 1 -11,-11 v-0 a11,11 0 0 1 11,-11 z" />
+    <path
+        android:fillColor="@color/loom_onSurfaceVariant"
+        android:pathData="M111.0,178 h32.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-32.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+    <path
+        android:fillColor="@color/loom_secondaryContainer"
+        android:strokeColor="@color/loom_primary"
+        android:strokeWidth="2"
+        android:pathData="M173,170 h38 a11,11 0 0 1 11,11 v0 a11,11 0 0 1 -11,11 h-38 a11,11 0 0 1 -11,-11 v-0 a11,11 0 0 1 11,-11 z" />
+    <path
+        android:strokeColor="@color/loom_onSecondaryContainer"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M170,181 a6,6 0 1 1 3,5" />
+    <path
+        android:fillColor="@color/loom_onSecondaryContainer"
+        android:pathData="M185.0,178 h26.0 a3.0,3.0 0 0 1 3.0,3.0 v0.0 a3.0,3.0 0 0 1 -3.0,3.0 h-26.0 a3.0,3.0 0 0 1 -3.0,-3.0 v-0.0 a3.0,3.0 0 0 1 3.0,-3.0 z" />
+</vector>

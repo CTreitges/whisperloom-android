@@ -270,7 +270,7 @@ class SettingsScreenshotTest {
         prefs.setLlmModelFor(RefineMode.SUMMARIZE, "claude-opus-5-5")
         screen { LlmAccessScreen(it) }
         shot("ki-zugang-oben")
-        nachOben(hasText("Modell je Stufe"))
+        nachOben(hasText("Modell je Modus"))
         shot("ki-zugang-modelle")
     }
 
@@ -278,7 +278,7 @@ class SettingsScreenshotTest {
         prefs.sttProviderId = "elevenlabs"
         prefs.apiKey = "xi"
         screen { LlmAccessScreen(it) }
-        nachOben(hasText("Modell je Stufe"), abstandPx = 200f)
+        nachOben(hasText("Modell je Modus"), abstandPx = 200f)
         shot("ki-zugang-modelle-gesperrt")
     }
 

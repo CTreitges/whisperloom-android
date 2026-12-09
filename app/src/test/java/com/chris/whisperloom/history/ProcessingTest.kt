@@ -39,6 +39,7 @@ class ProcessingTest {
             Refinement.of(way, RefineMode.BEAUTIFY, PolishCleanup.CLEAN, true, SummarizeForm.AUTO) to Processing.BEAUTIFY,
             Refinement.of(way, RefineMode.SUMMARIZE, PolishCleanup.PLAIN, true, SummarizeForm.PROSE) to Processing.SUMMARIZE,
             Refinement.of(way, RefineMode.PROMPT, PolishCleanup.PLAIN, true, SummarizeForm.AUTO) to Processing.PROMPT,
+            Refinement.of(way, RefineMode.INSTRUCT, PolishCleanup.PLAIN, true, SummarizeForm.AUTO) to Processing.INSTRUCT,
         )
         for ((refinement, processing) in faelle) assertEquals(refinement.toString(), processing, Processing.of(refinement))
         assertEquals("ohne Bearbeitet hat jede Verarbeitung ihren Auftrag", Processing.entries - Processing.EDITED, faelle.values.toList())
@@ -62,7 +63,7 @@ class ProcessingTest {
 
     @Test fun schluesselSindStabil() {
         assertEquals(
-            listOf("off", "polish", "polish_clean", "polish_readable", "beautify", "summarize", "prompt", "edited"),
+            listOf("off", "polish", "polish_clean", "polish_readable", "beautify", "summarize", "prompt", "instruct", "edited"),
             Processing.entries.map { it.key },
         )
         assertEquals(Processing.POLISH_READABLE, Processing.fromKey("polish_readable"))

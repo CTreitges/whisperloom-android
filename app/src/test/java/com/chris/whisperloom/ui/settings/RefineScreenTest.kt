@@ -179,7 +179,7 @@ class RefineScreenTest {
         prefs.promptLevelEnabled = true
         page()
         val listen = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.CollectionInfo)).fetchSemanticsNodes()
-        assertEquals("Diktat mit Prompt, dann Sprachnachrichten", listOf(5, 4), listen.map { it.config[SemanticsProperties.CollectionInfo].rowCount })
+        assertEquals("Diktat mit Prompt und Nach Anweisung, dann Sprachnachrichten", listOf(6, 4), listen.map { it.config[SemanticsProperties.CollectionInfo].rowCount })
         fun position(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().config[SemanticsProperties.CollectionItemInfo].rowIndex
         assertEquals(0, position(zoneDiktat("Aus")))
         assertEquals(0, position(zoneSprachnachrichten("Aus")))
