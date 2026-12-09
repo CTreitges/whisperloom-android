@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Before
@@ -384,10 +385,10 @@ class ImeGestureTest {
     @Test fun eineStufeWaehlenSchreibtSieSofortInDiePrefs() {
         Prefs(app).refineMode = RefineMode.OFF
         root.findViewById<View>(R.id.key_refine).performClick()
-        refineKey(R.id.refine_beautify).performClick()
+        refineKey(R.id.refine_slot_2).performClick()
         // TranscriptionEngine liest die Prefs bei jedem Diktat frisch — die Wahl wirkt sofort.
         assertEquals(RefineMode.BEAUTIFY, Prefs(app).refineMode)
-        assertTrue(refineKey(R.id.refine_beautify).isSelected)
+        assertTrue(refineKey(R.id.refine_slot_2).isSelected)
         // Quittung in der Statuszeile — mit dem Namen der Stufe, nicht nur "gespeichert".
         assertEquals(
             app.getString(R.string.kb_refine_set, app.getString(R.string.level_beautify)),
@@ -399,9 +400,8 @@ class ImeGestureTest {
         root.findViewById<View>(R.id.key_refine).performClick()
         for ((id, label) in listOf(
             R.id.refine_off to R.string.level_off,
-            R.id.refine_polish to R.string.level_smooth,
-            R.id.refine_beautify to R.string.level_beautify,
-            R.id.refine_summarize to R.string.level_summarize,
+            R.id.refine_slot_1 to R.string.level_smooth,
+            R.id.refine_slot_2 to R.string.level_beautify,
         )) {
             refineKey(id).performClick()
             assertEquals(app.getString(R.string.kb_refine_set, app.getString(label)), statusText)
@@ -409,9 +409,9 @@ class ImeGestureTest {
     }
 
     @Test fun dieOffeneLeisteZeigtDieGespeicherteStufe() {
-        Prefs(app).refineMode = RefineMode.SUMMARIZE
+        Prefs(app).refineMode = RefineMode.BEAUTIFY
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertTrue(refineKey(R.id.refine_summarize).isSelected)
+        assertTrue(refineKey(R.id.refine_slot_2).isSelected)
         assertFalse(refineKey(R.id.refine_off).isSelected)
     }
 
@@ -419,7 +419,8 @@ class ImeGestureTest {
         Prefs(app).apiBaseUrl = ""
         root.findViewById<View>(R.id.key_refine).performClick()
         assertEquals(app.getString(R.string.kb_refine_needs_llm), statusText)
-        assertFalse(refineKey(R.id.refine_polish).isEnabled)
+        // WA-KB-SLOTS (R14): gesperrt mit Schloss statt abgeblendet, der Tipp fuehrt zum KI-Zugang.
+        assertNotNull("KI-Platz ohne Zugang ohne Schloss", (refineKey(R.id.refine_slot_1) as android.widget.Button).compoundDrawablesRelative[0])
         assertTrue("Aus bleibt waehlbar", refineKey(R.id.refine_off).isEnabled)
         // Der Hinweis muss irgendwohin fuehren, sonst ist er eine Sackgasse.
         assertTrue("Hinweis nicht antippbar", status.isClickable)
@@ -451,28 +452,32 @@ class ImeGestureTest {
         assertTrue(refineKey(R.id.refine_off).isSelected)
 
         // Der Eingabe-View wird wiederverwendet; inzwischen hat jemand die Stufe geaendert.
-        Prefs(app).refineMode = RefineMode.SUMMARIZE
+        Prefs(app).refineMode = RefineMode.BEAUTIFY
         service.onStartInputView(null, false)
 
-        assertTrue("Leiste zeigt die alte Stufe", refineKey(R.id.refine_summarize).isSelected)
+        assertTrue("Leiste zeigt die alte Stufe", refineKey(R.id.refine_slot_2).isSelected)
         assertFalse(refineKey(R.id.refine_off).isSelected)
     }
 
     @Test fun mitKiZugangKommtKeinHinweis() {
         root.findViewById<View>(R.id.key_refine).performClick()
         assertEquals(app.getString(R.string.kb_hint_hold), statusText)
-        assertTrue(refineKey(R.id.refine_polish).isEnabled)
+        assertTrue(refineKey(R.id.refine_slot_1).isEnabled)
+        assertNull("Schloss trotz KI-Zugang", (refineKey(R.id.refine_slot_1) as android.widget.Button).compoundDrawablesRelative[0])
     }
 
-    @Test fun diePromptTasteGibtEsNurMitSchalter() {
+    @Test fun diePromptTasteIstOhneSchalterGesperrt() {
+        // WA-KB-SLOTS: Platz 3 ist ab Werk "Prompt"; ohne Freischaltung sichtbar mit Hinweis, ohne Wahl.
+        Prefs(app).refineMode = RefineMode.POLISH
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertEquals("Ohne Schalter unsichtbar", View.GONE, refineKey(R.id.refine_prompt).visibility)
+        assertEquals(View.VISIBLE, refineKey(R.id.refine_slot_3).visibility)
+        refineKey(R.id.refine_slot_3).performClick()
+        assertEquals(RefineMode.POLISH, Prefs(app).refineMode)
         root.findViewById<View>(R.id.key_refine).performClick() // zu
 
         Prefs(app).promptLevelEnabled = true
         root.findViewById<View>(R.id.key_refine).performClick() // auf, liest die Prefs frisch
-        assertEquals(View.VISIBLE, refineKey(R.id.refine_prompt).visibility)
-        refineKey(R.id.refine_prompt).performClick()
+        refineKey(R.id.refine_slot_3).performClick()
         assertEquals(RefineMode.PROMPT, Prefs(app).refineMode)
         assertEquals(app.getString(R.string.kb_refine_set, app.getString(R.string.level_prompt)), statusText)
     }
@@ -480,12 +485,13 @@ class ImeGestureTest {
     @Test fun einFeldwechselFuehrtDenPromptSchalterNach() {
         Prefs(app).promptLevelEnabled = true
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertEquals(View.VISIBLE, refineKey(R.id.refine_prompt).visibility)
+        val prompt = refineKey(R.id.refine_slot_3) as android.widget.Button
+        assertNull(prompt.compoundDrawablesRelative[0])
 
         Prefs(app).promptLevelEnabled = false
         service.onStartInputView(null, false)
 
-        assertEquals("Ausgeschaltete Stufe noch in der Leiste", View.GONE, refineKey(R.id.refine_prompt).visibility)
+        assertNotNull("Ausgeschaltete Stufe nicht gesperrt", prompt.compoundDrawablesRelative[0])
     }
 
     // --- Tipp-Modus (Einstellung "Tippen statt Halten") -------------------------

@@ -737,6 +737,11 @@
     <string name="kb_level_beautify">Schöner</string>
     <string name="kb_level_summarize">Kürzen</string>
     <string name="kb_level_prompt">Prompt</string>
+    <!-- WA-KB-SLOTS: Platz „Eigene“ der Modus-Leiste, Liste beim langen Drücken, gesperrte Plätze. -->
+    <string name="kb_slot_custom">Eigene</string>
+    <string name="kb_slot_edit">Bearbeiten …</string>
+    <string name="kb_slot_cd_locked">%1$s, gesperrt</string>
+    <string name="kb_slot_locked_pro">Modus gesperrt — tippe, um ihn unter Erweitert freizuschalten</string>
     <string name="refine_skipped">Textverbesserung übersprungen: %1$s</string>
     <string name="kb_space">Leer</string>
     <string name="kb_comma">,</string>

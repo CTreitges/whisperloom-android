@@ -25,6 +25,8 @@ import com.chris.whisperloom.ui.theme.WhisperLoomTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -80,7 +82,7 @@ class StageSyncTest {
         )
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
         root.findViewById<View>(R.id.key_refine).performClick()
-        assertTrue("Leiste zeigt die gespeicherte Stufe", key(R.id.refine_polish).isSelected)
+        assertTrue("Leiste zeigt die gespeicherte Stufe", key(R.id.refine_slot_1).isSelected)
     }
 
     @After fun abbau() {
@@ -93,7 +95,7 @@ class StageSyncTest {
     private fun zone(stufe: String) = compose.onNode(hasContentDescription("$stufe für Diktat verwenden"))
 
     @Test fun eineWahlInDerTastaturZeigenDieEinstellungenSofort() {
-        key(R.id.refine_prompt).performClick()
+        key(R.id.refine_slot_3).performClick()
         compose.waitForIdle()
 
         assertEquals(RefineMode.PROMPT, Prefs(app).refineMode)
@@ -102,24 +104,27 @@ class StageSyncTest {
     }
 
     @Test fun eineWahlInDenEinstellungenZeigtDieOffeneTastaturSofort() {
-        zone("Zusammenfassen").performClick()
+        zone("Verschönern").performClick()
         compose.waitForIdle()
 
-        assertEquals(RefineMode.SUMMARIZE, Prefs(app).refineMode)
+        assertEquals(RefineMode.BEAUTIFY, Prefs(app).refineMode)
         // Ohne Feldwechsel: die Leiste steht offen, waehrend in der App gewaehlt wird.
-        assertTrue("Leiste zeigt die alte Stufe", key(R.id.refine_summarize).isSelected)
-        assertFalse(key(R.id.refine_polish).isSelected)
+        assertTrue("Leiste zeigt die alte Stufe", key(R.id.refine_slot_2).isSelected)
+        assertFalse(key(R.id.refine_slot_1).isSelected)
     }
 
     @Test fun derPromptSchalterDerAppWirktAufDieOffeneLeiste() {
-        assertEquals(View.VISIBLE, key(R.id.refine_prompt).visibility)
+        val prompt = key(R.id.refine_slot_3) as android.widget.Button
+        assertNull(prompt.compoundDrawablesRelative[0])
         settings.promptLevelEnabled = false
         compose.waitForIdle()
-        assertEquals("Ausgeschaltete Stufe noch in der Leiste", View.GONE, key(R.id.refine_prompt).visibility)
+        // WA-KB-SLOTS: der Platz bleibt sichtbar, aber gesperrt (Schloss, Tipp waehlt nicht).
+        assertEquals(View.VISIBLE, prompt.visibility)
+        assertNotNull("Ausgeschaltete Stufe nicht gesperrt", prompt.compoundDrawablesRelative[0])
     }
 
     @Test fun hinUndHerBleibenBeideGleich() {
-        key(R.id.refine_beautify).performClick()
+        key(R.id.refine_slot_2).performClick()
         compose.waitForIdle()
         zone("Verschönern").assertIsSelected()
 
@@ -127,7 +132,7 @@ class StageSyncTest {
         compose.waitForIdle()
         assertTrue(key(R.id.refine_off).isSelected)
 
-        key(R.id.refine_polish).performClick()
+        key(R.id.refine_slot_1).performClick()
         compose.waitForIdle()
         zone("Glätten").assertIsSelected()
         zone("Aus").assertIsNotSelected()
