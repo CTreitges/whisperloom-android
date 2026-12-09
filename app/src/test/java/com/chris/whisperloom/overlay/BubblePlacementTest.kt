@@ -24,7 +24,9 @@ class BubblePlacementTest {
         andere: List<Box> = emptyList(),
         gemerkt: BubblePos = ohneEigenePosition,
         tastaturOben: Int? = null,
-    ): Placement = BubblePlacement.place(FieldLayout(feld, andere, tastaturOben), size, size, gemerkt, screenW, screenH)
+    ): Placement = BubblePlacement.place(
+        FieldLayout(feld, andere, tastaturOben?.let { Box(0, it, screenW, screenH) }), size, size, gemerkt, screenW, screenH,
+    )
 
     private fun knopf(p: Placement) = Box(p.pos.x, p.pos.y, p.pos.x + size, p.pos.y + size)
 

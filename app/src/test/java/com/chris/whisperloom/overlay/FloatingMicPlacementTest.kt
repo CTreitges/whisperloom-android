@@ -82,7 +82,7 @@ class FloatingMicPlacementTest {
 
     @Test fun ohneEigenePositionErscheintDerKnopfUeberDemFeld() {
         starten()
-        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboard = null)
         fokus(feldA)
         assertEquals(View.VISIBLE, root.visibility)
         assertEquals(BubblePos(300 - rahmen(), 300 - rahmen()), lage())
@@ -90,9 +90,9 @@ class FloatingMicPlacementTest {
 
     @Test fun feldwechselSetztDenKnopfAnsNeueFeld() {
         starten()
-        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboard = null)
         fokus(feldA)
-        layout = FieldLayout(Box(10, 400, 250, 440), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 400, 250, 440), emptyList(), keyboard = null)
         fokus(feldB)
         assertEquals(BubblePos(250 - rahmen(), 400 - rahmen()), lage())
     }
@@ -110,12 +110,12 @@ class FloatingMicPlacementTest {
         sp().edit().putInt("float_x", 40).putInt("float_y", 60).commit()
         val vorher = sp().all.toMap()
         starten()
-        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboard = null)
         fokus(feldA)
         assertEquals("kein Konflikt: gemerkte Stelle bleibt", BubblePos(40, 60), lage())
 
         // Naechstes Feld genau unter dem Knopf: er rutscht hoch, gespeichert wird das nicht.
-        layout = FieldLayout(Box(10, 140, 300, 180), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 140, 300, 180), emptyList(), keyboard = null)
         fokus(feldB)
         assertEquals(BubblePos(40, 140 - rahmen()), lage())
         assertEquals(vorher - Prefs.KEY_BUBBLE_ENABLED, sp().all.toMap() - Prefs.KEY_BUBBLE_ENABLED)
@@ -125,10 +125,10 @@ class FloatingMicPlacementTest {
 
     @Test fun gleichesFeldSetztNichtNeu() {
         starten()
-        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 300, 300, 340), emptyList(), keyboard = null)
         fokus(feldA)
         val erst = lage()
-        layout = FieldLayout(Box(10, 100, 300, 140), emptyList(), keyboardTop = null)
+        layout = FieldLayout(Box(10, 100, 300, 140), emptyList(), keyboard = null)
         fokus(feldA) // weiteres Fensterereignis im selben Feld
         assertEquals(erst, lage())
     }

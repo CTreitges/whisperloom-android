@@ -1161,19 +1161,6 @@
     <string name="btn_set_hero_btn">Knopf-Einstellungen</string>
     <string name="btn_set_state_on">An</string>
     <string name="btn_set_hub_on">Knopf an</string>
-    <string name="altfield_unknown_switch">Knopf auch an unbekannten Feldern</string>
-    <string name="altfield_unknown_sub">Für Apps mit eigenem Editor (z. B. Terminal, Dokumente). Dort erkennt WhisperLoom kein Passwortfeld — der Text kommt deshalb immer in die Zwischenablage, du fügst ihn selbst ein.</string>
-    <!-- WA-KASSE-BUILD: Pause für andere Apps (Bedienungshilfe per disableSelf aus, Knopf beendet) -->
-    <string name="kasse_card_title">Pause für andere Apps</string>
-    <string name="kasse_switch">WhisperLoom pausieren</string>
-    <string name="kasse_switch_sub">Für Apps, die neben einer Bedienungshilfe nicht starten (z. B. Banking, Krankenkasse). Schaltet Bedienungshilfe und Knopf aus. Diktat-Tastatur und Teilen laufen weiter.</string>
-    <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: Bedienungshilfen-Kurzbefehl (beide Lautstärketasten halten), Kachel „WhisperLoom“ oder hier antippen.</string>
-    <string name="kasse_limits">Kein Recht wird entzogen: „Über anderen Apps einblenden“ bleibt. Ist die WhisperLoom-Tastatur aktiv, läuft WhisperLoom weiter. Startet die App nicht, wechsle kurz die Tastatur.</string>
-    <string name="kasse_already_off">Die Bedienungshilfe ist schon aus.</string>
-    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl.</string>
-    <string name="kasse_tile_label">WhisperLoom</string>
-    <string name="kasse_tile_active">Aktiv — tippen pausiert</string>
-    <string name="kasse_tile_paused">Pausiert</string>
     <!-- WA-BTN-HISTORY: Verlauf im Knopf (Doppeltipp) -->
     <string name="btn_hist_title">Verlauf</string>
     <string name="btn_hist_close">Verlauf schließen</string>
@@ -1194,6 +1181,21 @@
     <string name="btn_hist_kept">Die Fassung wurde inzwischen bearbeitet; die Bearbeitung bleibt.</string>
     <string name="btn_hist_action">Verlauf öffnen</string>
     <string name="btn_hist_meta">%1$s · %2$s · %3$s</string>
+    <!-- EXTRA-FOKUS-DIKTAT: Diktat am unbekannten Feld begonnen, Fokus jetzt an einem unklaren Ziel -->
+    <string name="fokus_unclear_blocked">Nicht übernommen: Das Ziel ist unklar. Bitte am Feld neu diktieren</string>
+    <string name="altfield_unknown_switch">Knopf auch an unbekannten Feldern</string>
+    <string name="altfield_unknown_sub">Für Apps mit eigenem Editor (z. B. Terminal, Dokumente). Dort erkennt WhisperLoom kein Passwortfeld — der Text kommt deshalb immer in die Zwischenablage, du fügst ihn selbst ein.</string>
+    <!-- WA-KASSE-BUILD: Pause für andere Apps (Bedienungshilfe per disableSelf aus, Knopf beendet) -->
+    <string name="kasse_card_title">Pause für andere Apps</string>
+    <string name="kasse_switch">WhisperLoom pausieren</string>
+    <string name="kasse_switch_sub">Für Apps, die neben einer Bedienungshilfe nicht starten (z. B. Banking, Krankenkasse). Schaltet Bedienungshilfe und Knopf aus. Diktat-Tastatur und Teilen laufen weiter.</string>
+    <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: Bedienungshilfen-Kurzbefehl (beide Lautstärketasten halten), Kachel „WhisperLoom“ oder hier antippen.</string>
+    <string name="kasse_limits">Kein Recht wird entzogen: „Über anderen Apps einblenden“ bleibt. Ist die WhisperLoom-Tastatur aktiv, läuft WhisperLoom weiter. Startet die App nicht, wechsle kurz die Tastatur.</string>
+    <string name="kasse_already_off">Die Bedienungshilfe ist schon aus.</string>
+    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl.</string>
+    <string name="kasse_tile_label">WhisperLoom</string>
+    <string name="kasse_tile_active">Aktiv — tippen pausiert</string>
+    <string name="kasse_tile_paused">Pausiert</string>
     <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
     <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, Modus wählen oder ✕. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
     <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>
