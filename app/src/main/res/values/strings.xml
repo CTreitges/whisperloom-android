@@ -84,7 +84,6 @@
     <string name="home_banner_model">Offline gewählt, aber kein Modell geladen.</string>
     <string name="home_banner_text_model">Offline ohne Textmodell — der Text kommt ohne KI.</string>
     <string name="home_banner_text_model_online">Offline ohne Textmodell — ohne Netz kommt der Text ohne KI.</string>
-    <string name="home_banner_notif">Ohne Benachrichtigung kannst du den Knopf nur hier beenden.</string>
     <string name="home_banner_fix">Beheben</string>
     <string name="home_status_title">Status</string>
     <string name="home_row_recognition">Spracherkennung</string>
@@ -1189,13 +1188,22 @@
     <string name="kasse_card_title">Pause für andere Apps</string>
     <string name="kasse_switch">WhisperLoom pausieren</string>
     <string name="kasse_switch_sub">Für Apps, die neben einer Bedienungshilfe nicht starten (z. B. Banking, Krankenkasse). Schaltet Bedienungshilfe und Knopf aus. Diktat-Tastatur und Teilen laufen weiter.</string>
-    <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: Bedienungshilfen-Kurzbefehl (beide Lautstärketasten halten), Kachel „WhisperLoom“ oder hier antippen.</string>
+    <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: hier antippen, Kachel „WhisperLoom“ oder Kurzbefehl, falls eingerichtet (Einstellungen › Bedienungshilfen › WhisperLoom › Kurzbefehl).</string>
     <string name="kasse_limits">Kein Recht wird entzogen: „Über anderen Apps einblenden“ bleibt. Ist die WhisperLoom-Tastatur aktiv, läuft WhisperLoom weiter. Startet die App nicht, wechsle kurz die Tastatur.</string>
     <string name="kasse_already_off">Die Bedienungshilfe ist schon aus.</string>
-    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl.</string>
+    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen oder Bedienungshilfen-Kurzbefehl, falls eingerichtet (Einstellungen › Bedienungshilfen › WhisperLoom › Kurzbefehl).</string>
     <string name="kasse_tile_label">WhisperLoom</string>
     <string name="kasse_tile_active">Aktiv — tippen pausiert</string>
     <string name="kasse_tile_paused">Pausiert</string>
+    <!-- FOLGE-HOME-STATUS: Pause und "aus" richtig benennen (Startseite, Knopf-Seite, Kachel) -->
+    <string name="hst_blocked_paused">Pausiert — wieder einschalten</string>
+    <string name="hst_banner_paused_title">Pausiert</string>
+    <string name="hst_banner_paused">WhisperLoom ist für andere Apps pausiert. Der Knopf kommt zurück, sobald du die Bedienungshilfe wieder einschaltest.</string>
+    <string name="hst_resume">Wieder einschalten</string>
+    <string name="hst_val_perms_paused">Mikrofon ✓ · Über Apps ✓ · Bedienungshilfe pausiert</string>
+    <string name="hst_btn_paused">Pausiert — wieder ein unten bei „Pause für andere Apps“</string>
+    <string name="hst_perm_a11y_paused">Pausiert — wieder ein oben bei „Pause für andere Apps“</string>
+    <string name="hst_tile_off">Aus — tippen öffnet die App</string>
     <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
     <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, Modus wählen oder ✕. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
     <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>
@@ -1221,6 +1229,6 @@
     <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: Diktate kopieren oder mit anderem Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App.</string>
     <string name="tut_img_bubble_history">Knopf mit zwei Tipp-Ringen, daneben ein Fenster mit drei Verlauf-Einträgen.</string>
     <string name="tut_bubble_pause_title">Pause für Banking-Apps</string>
-    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben einer Bedienungshilfe: „WhisperLoom pausieren“ oder die Kachel „WhisperLoom“. Wieder ein: Kachel oder Bedienungshilfen-Kurzbefehl.</string>
+    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben einer Bedienungshilfe: „WhisperLoom pausieren“ oder die Kachel „WhisperLoom“. Wieder ein: Kachel oder Kurzbefehl, falls eingerichtet.</string>
     <string name="tut_img_bubble_pause">Schnelleinstellungen mit Kachel mit Pause-Zeichen, unten der Knopf blass.</string>
 </resources>
