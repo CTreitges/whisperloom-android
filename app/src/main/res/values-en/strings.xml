@@ -19,4 +19,5 @@
     <string name="select_readonly">The field is read-only. Copy the result and paste it yourself.</string>
     <string name="select_copy">Copy</string>
     <string name="select_close">Close</string>
+    <string name="select_interrupted">Interrupted – the text stays unchanged.</string>
 </resources>

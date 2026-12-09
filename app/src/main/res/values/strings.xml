@@ -1184,4 +1184,5 @@
     <string name="select_readonly">Das Feld ist schreibgeschützt. Kopiere das Ergebnis und füge es selbst ein.</string>
     <string name="select_copy">Kopieren</string>
     <string name="select_close">Schließen</string>
+    <string name="select_interrupted">Unterbrochen – der Text bleibt unverändert.</string>
 </resources>

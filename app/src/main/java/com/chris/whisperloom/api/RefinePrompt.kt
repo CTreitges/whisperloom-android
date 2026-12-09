@@ -73,11 +73,16 @@ object RefinePrompt {
      * Frage oder Bitte ("schreib mir …", "wie spaet ist es …") — ohne klare Grenze beantwortet oder
      * erfuellt das Modell sie, statt sie zu bearbeiten (Spotlighting, Hines et al. 2024).
      * [TextRefiner] nimmt die Markierungen wieder heraus, falls das Modell sie zurueckgibt.
+     * Markierungen im Text fallen weg ([stripMarkers]), damit er den Block nicht schliessen kann — auf jedem Weg
+     * (Diktat, eingebaute Modi, Prompt, eigene Modi, Markieren-Menue mit fremdem Text).
      */
     fun userText(raw: String, german: Boolean): String {
         val tag = if (german) TAG_DE else TAG_EN
-        return "<$tag>\n$raw\n</$tag>"
+        return "<$tag>\n${stripMarkers(raw)}\n</$tag>"
     }
+
+    /** Entfernt alle Block-Markierungen der Vorlagen ([ALL_MARKERS]) aus nicht vertrauenswuerdigem Text. */
+    fun stripMarkers(text: String): String = text.replace(ALL_MARKERS, "")
 
     /**
      * Vorlage "Nach Anweisung" (`instruct`), zeichengleich zum Vertrag „Plätze und eigene Modi“ — Paritaetsquelle fuer
@@ -89,7 +94,7 @@ object RefinePrompt {
      * Nutzer-Nachricht bei "Nach Anweisung": das Diktat ist die Anweisung, zwischen `<anweisung>`-Markierungen (in
      * beiden Sprachen, wie die Vorlage). Markierungen im Diktat fallen weg, damit es den Block nicht schliessen kann.
      */
-    fun instructUserText(raw: String): String = "<$TAG_INSTRUCT>\n${raw.replace(ALL_MARKERS, "")}\n</$TAG_INSTRUCT>"
+    fun instructUserText(raw: String): String = "<$TAG_INSTRUCT>\n${stripMarkers(raw)}\n</$TAG_INSTRUCT>"
 
     /**
      * System-Prompt eines eigenen Modus: fester Rahmen + die Anweisung des Nutzers als eigener Block (Konzept §3, §5).
@@ -118,8 +123,8 @@ object RefinePrompt {
             "Reply only with the finished text, without an introduction, explanation, quotation marks or the <$TAG_EN> markers."
     }
 
-    /** Nutzer-Nachricht eines eigenen Modus: wie [userText], Markierungen im Diktat fallen weg. */
-    fun customUserText(raw: String, german: Boolean): String = userText(raw.replace(ALL_MARKERS, ""), german)
+    /** Nutzer-Nachricht eines eigenen Modus: wie [userText] (Markierungen im Diktat fallen weg). */
+    fun customUserText(raw: String, german: Boolean): String = userText(raw, german)
 
     /**
      * Unter so vielen Woertern bleibt der Prompt Fliesstext und die Zusammenfassung das bereinigte
@@ -137,8 +142,14 @@ object RefinePrompt {
     private const val TAG_EN = "dictation"
     private const val TAG_INSTRUCT = "anweisung"
 
-    /** Alle Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus). */
-    internal val ALL_MARKERS = Regex("</?\\s*(diktat|dictation|anweisung|auftrag|task)\\s*>", RegexOption.IGNORE_CASE)
+    /**
+     * Alle Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus, Markierung des Markieren-Menues),
+     * beide Sprachen, jede Schreibweise, auch „< /Diktat >“ und Tags mit Attributen: Modelle lesen sie oft trotzdem als Tag.
+     */
+    internal val ALL_MARKERS = Regex(
+        "<\\s*/?\\s*(diktat|dictation|anweisung|instruction|auftrag|task|auswahl|selection)\\b[^<>]*>",
+        RegexOption.IGNORE_CASE,
+    )
     private val WHITESPACE = Regex("\\s+")
 
     /**

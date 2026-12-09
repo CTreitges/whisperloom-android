@@ -22,8 +22,10 @@ import com.chris.whisperloom.R
 import com.chris.whisperloom.Refinement
 import com.chris.whisperloom.TranscriptionEngine
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 /**
  * Markieren-Menue: Android bietet „Mit WhisperLoom verarbeiten“ im Drei-Punkte-Menue einer Markierung an
@@ -41,10 +43,14 @@ class ProcessTextActivity : ComponentActivity() {
 
     private var selection = ""
     private var readOnly = false
-    private var state by mutableStateOf<SelectState>(SelectState.Choose())
-    private val worker: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "loom-select") }
+    private var sessionId = ""
+    private var session: SelectSession? = null
+    private var state: SelectState
+        get() = session!!.state
+        set(value) {
+            session!!.state = value
+        }
     private val main = Handler(Looper.getMainLooper())
-    private var recorder: InstructionRecorder? = null
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startRecording() else state = SelectState.Choose(getString(R.string.select_no_mic))
@@ -61,6 +67,10 @@ class ProcessTextActivity : ComponentActivity() {
         }
         selection = text.toString()
         readOnly = intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
+        // Neuaufbau (Drehen): dieselbe Sitzung mit laufender Aufnahme bzw. Anfrage. Prozess-Tod: Zustand aus dem Bundle.
+        sessionId = savedInstanceState?.getString(KEY_SESSION) ?: UUID.randomUUID().toString()
+        val current = sessions.getOrPut(sessionId) { SelectSession(restore(savedInstanceState)) }
+        session = current
         val prefs = Prefs(this)
         val choices = SelectionProcessor.choices(prefs.visibleSlots(), prefs.customModes)
         setContent {
@@ -78,11 +88,43 @@ class ProcessTextActivity : ComponentActivity() {
                 )
             }
         }
+        // Ein Ergebnis, das waehrend des Neuaufbaus kam, gilt genau einmal — in dieser Instanz.
+        current.deliver = ::finishWith
+        current.pending?.let {
+            current.pending = null
+            finishWith(it)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val current = session ?: return
+        outState.putString(KEY_SESSION, sessionId)
+        when (val s = current.state) {
+            is SelectState.Choose -> outState.putString(KEY_HINT, s.hint)
+            is SelectState.Result -> outState.putString(KEY_RESULT, s.text)
+            SelectState.Recording, SelectState.Working -> outState.putBoolean(KEY_BUSY, true)
+        }
+    }
+
+    /** Zustand nach Prozess-Tod: das Ergebnis bleibt, eine unterbrochene Aufnahme oder Anfrage endet mit Hinweis. */
+    private fun restore(saved: Bundle?): SelectState = when {
+        saved == null -> SelectState.Choose()
+        saved.getString(KEY_RESULT) != null -> SelectState.Result(saved.getString(KEY_RESULT)!!)
+        saved.getBoolean(KEY_BUSY) -> SelectState.Choose(getString(R.string.select_interrupted))
+        else -> SelectState.Choose(saved.getString(KEY_HINT))
     }
 
     override fun onDestroy() {
-        recorder?.cancel()
-        worker.shutdownNow()
+        session?.let { current ->
+            current.deliver = null
+            // Nur das echte Ende bricht ab; beim Neuaufbau laeuft die Arbeit fuer die neue Instanz weiter.
+            if (isFinishing) {
+                sessions.remove(sessionId)
+                current.recorder?.cancel()
+                current.job?.cancel(true)
+            }
+        }
         super.onDestroy()
     }
 
@@ -100,32 +142,47 @@ class ProcessTextActivity : ComponentActivity() {
             state = SelectState.Choose(getString(R.string.select_no_mic))
             return
         }
-        recorder = r
+        session!!.recorder = r
         state = SelectState.Recording
     }
 
     private fun stopRecording() {
-        val samples = recorder?.stop() ?: return
-        recorder = null
+        val current = session!!
+        val samples = current.recorder?.stop() ?: return
+        current.recorder = null
+        val app = applicationContext
+        val text = selection
         process {
-            val dictation = TranscriptionEngine.transcribe(this, samples, fixedRefinement = Refinement.OFF)
-            SelectionProcessor.byInstruction(this, Prefs(this), selection, dictation.raw, dictation.language)
+            val dictation = TranscriptionEngine.transcribe(app, samples, fixedRefinement = Refinement.OFF)
+            SelectionProcessor.byInstruction(app, Prefs(app), text, dictation.raw, dictation.language)
         }
     }
 
-    private fun pick(choice: SelectionProcessor.Choice) = process { SelectionProcessor.byMode(this, Prefs(this), selection, choice) }
+    private fun pick(choice: SelectionProcessor.Choice) {
+        val app = applicationContext
+        val text = selection
+        process { SelectionProcessor.byMode(app, Prefs(app), text, choice) }
+    }
 
-    /** Arbeit im Hintergrund, Ausgang auf dem Main-Thread. Fehler (Erkennung, Zugang) lassen die Markierung stehen. */
+    /**
+     * Arbeit im Hintergrund, Ausgang auf dem Main-Thread an die gerade lebende Instanz (nach einem Neuaufbau die neue).
+     * Die Arbeit haelt nur den App-Kontext, nie die Activity. Fehler (Erkennung, Zugang) lassen die Markierung stehen.
+     */
     private fun process(work: () -> SelectionProcessor.Outcome) {
         state = SelectState.Working
-        worker.execute {
+        val current = session!!
+        val failed = getString(R.string.select_failed)
+        current.job = worker.submit {
             val outcome = try {
                 work()
             } catch (e: Exception) {
                 Log.w(TAG, "Markierung nicht verarbeitet: ${e.javaClass.simpleName}")
-                SelectionProcessor.Outcome.Unchanged(e.message ?: getString(R.string.select_failed))
+                SelectionProcessor.Outcome.Unchanged(e.message ?: failed)
             }
-            main.post { finishWith(outcome) }
+            main.post {
+                current.job = null
+                current.deliver?.invoke(outcome) ?: run { current.pending = outcome }
+            }
         }
     }
 
@@ -157,6 +214,18 @@ class ProcessTextActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "ProcessText"
+        private const val KEY_SESSION = "select_session"
+        private const val KEY_HINT = "select_hint"
+        private const val KEY_RESULT = "select_result"
+        private const val KEY_BUSY = "select_busy"
+
+        /** Sitzungen je Activity-Aufruf, nur auf dem Main-Thread; leer nach Prozess-Tod. */
+        private val sessions = HashMap<String, SelectSession>()
+        private val worker: ExecutorService = Executors.newCachedThreadPool { r -> Thread(r, "loom-select").apply { isDaemon = true } }
+
+        /** Prozess-Tod im Test: alle Sitzungen weg, nur das gespeicherte Bundle bleibt. */
+        @VisibleForTesting
+        internal fun forgetSessions() = sessions.clear()
 
         @VisibleForTesting
         internal var recorderFactory: () -> InstructionRecorder = {
@@ -168,6 +237,19 @@ class ProcessTextActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/**
+ * Was einen Neuaufbau der Activity (Drehen, Dunkelmodus, Fenstergroesse) ueberlebt: Zustand des Sheets, laufende
+ * Aufnahme und Anfrage. [deliver] zeigt auf die lebende Instanz; kommt das Ergebnis dazwischen, wartet es in [pending]
+ * und wird genau einmal zugestellt (kein doppeltes Ersetzen).
+ */
+internal class SelectSession(initial: SelectState) {
+    var state by mutableStateOf(initial)
+    var recorder: ProcessTextActivity.InstructionRecorder? = null
+    var job: Future<*>? = null
+    var deliver: ((SelectionProcessor.Outcome) -> Unit)? = null
+    var pending: SelectionProcessor.Outcome? = null
 }
 
 /** Was das Sheet zeigt. */
