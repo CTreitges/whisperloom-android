@@ -4,8 +4,16 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-12-10
+
 ### Hinzugefügt
 
+- **Eigene Modi.** Unter Einstellungen › **Modi** legst du eigene Modi mit eigener Anweisung an und verteilst Modi auf vier **Plätze**. Die Plätze erscheinen in der Tastatur und im Markieren-Menü. Der neue Modus **Nach Anweisung** setzt um, was du ins Diktat sprichst; er ist nur nutzbar, wenn du ihn freischaltest.
+- **Modus-Leiste der Tastatur.** Die Diktat-Tastatur zeigt **Aus**, deine vier Plätze und **Eigene**. Ein Tipp auf Eigene wählt den nächsten eigenen Modus, langes Drücken zeigt alle eigenen Modi und **Bearbeiten …**.
+- **Senden-Taste und Verlauf in der Tastatur.** Die Eingabe-Taste folgt dem Feld (Senden, Los, Suchen, Fertig, Weiter) und zeigt das passende Symbol. Eine Verlauf-Taste holt frühere Diktate.
+- **Markieren-Menü „Mit WhisperLoom verarbeiten“.** Markierst du Text in einer App, verarbeitest du ihn über das Menü mit einem Modus oder sprichst eine Anweisung dazu.
+- **Sprachnachrichten neu verarbeiten.** Eine geteilte Sprachnachricht (z. B. aus WhatsApp) lässt sich im Teilen-Fenster mit einem anderen Modus erneut verarbeiten. Der Ursprungstext bleibt über den Chip **Ursprungstext** sichtbar.
+- **Tour „Neue Funktionen“.** Nach dem Update bietet die App eine kurze Tour zu den Neuerungen an; alle Touren findest du auch in der Hilfe.
 - **Sprache „Deutsch + Englisch“.** Unter Einstellungen › **Spracherkennung** › Sprache gibt es die neue Wahl **Deutsch + Englisch**, gedacht für deutsche Diktate mit englischen Wörtern. GPT Transcribe (OpenAI) bekommt beide Sprachen als Hinweis, alle anderen Dienste erkennen die Sprache selbst. Für Füllwörter und Textverbesserung gilt die erkannte Sprache, sonst Deutsch. Das Offline-Modell erkennt nur eine Sprache je Diktat; das steht auch unter der Auswahl.
 - **Tastatur: Tippen statt Halten.** Unter **Knopf & Tastatur** › Diktat-Tastatur gibt es den Schalter **Tippen statt Halten**: Ein Tipp aufs Mikrofon startet die Aufnahme, ein zweiter Tipp sendet. Nach links wischen verwirft wie gewohnt. Ab Werk bleibt es beim Halten mit Wischen nach rechts zum Feststellen.
 - **Sprache je Widget.** Im Editor eines Pro Widgets wählst du unter **Sprache**, in welcher Sprache dieses Widget erkennt, z. B. ein Widget für englische Aufträge. Ab Werk steht dort **Wie in der App**, es bleibt also alles wie bisher.
@@ -20,6 +28,11 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 - **Nie in Passwortfelder.** Ist das Feld ein Passwortfeld, fügt der Knopf nichts ein. Der Text kommt auch nicht in die Zwischenablage und nicht in den Verlauf. Du siehst nur einen Hinweis. Zahlen- und Telefonfelder gehen weiter.
 
 - **Vokabular kommt bei mehr Anbietern an.** GPT Transcribe bekommt dein Vokabular zusätzlich als einzelne Schlüsselwörter. Mistral (Voxtral) bekommt es jetzt als Wortliste, bisher kam dort gar nichts an: höchstens 100 Wörter, Begriffe aus mehreren Wörtern werden mit _ verbunden, für Deutsch ist das bei Mistral noch im Test. Begriffe, die ein Anbieter ablehnen würde, lässt WhisperLoom weg, statt das Diktat scheitern zu lassen.
+
+### Sicherheit
+
+- **Fremder Text bleibt Text.** Markierter Text, geteilte Nachrichten und Diktate gehen nur abgegrenzt an das Sprachmodell; Anweisungen darin werden nicht ausgeführt.
+- **Sicherer Import von Einstellungen.** Ein Import schaltet nie selbst einen Modus ein. Die Vorschau warnt, wenn sich ein Ziel-Server ändert oder der aktive Modus wegfällt; verdächtige Adressen werden abgelehnt.
 
 ### Behoben
 

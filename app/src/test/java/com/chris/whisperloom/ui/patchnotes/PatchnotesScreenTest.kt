@@ -127,7 +127,9 @@ class PatchnotesScreenTest {
 
     @Test fun altversionenStehenUnterVorVersion3() {
         show()
-        scrollZu("VOR VERSION 3")
+        // Bis ans Listenende scrollen: Seit 4.0.0 ist die Liste laenger, und beim Scrollen nur bis "VOR VERSION 3"
+        // liegen Zeilen ausserhalb des Sichtbereichs (boundsInRoot wird dort auf 0 geklemmt).
+        scrollZu("Version 1.0")
         compose.onNodeWithText("Die erste App-Generation – manches gibt es so nicht mehr.").assertExists()
         val reihenfolge = listOf("Version 3.0.0", "VOR VERSION 3", "Version 2.1.0", "Version 2.0.0", "Version 1.0")
         val y = reihenfolge.map(::oben)
