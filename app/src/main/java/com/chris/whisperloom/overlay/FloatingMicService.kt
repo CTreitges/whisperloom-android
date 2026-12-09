@@ -611,6 +611,7 @@ class FloatingMicService : Service() {
             onTap()
             return
         }
+        // Synchron wie discard(): ein sofortiger neuer Tipp darf keinen halb freigegebenen Recorder sehen.
         recorder.cancel()
         pendingSamples = null
         applyState(BubbleState.IDLE)

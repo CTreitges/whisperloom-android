@@ -275,7 +275,7 @@ class HistoryPanel(
                 val source = ctx.getString(
                     if (e.source == HistorySource.BUBBLE) R.string.history_source_bubble else R.string.history_source_keyboard,
                 )
-                meta.text = "${HistoryText.date(day, today)} · ${HistoryText.time(e.createdAt, zone)} · $source"
+                meta.text = ctx.getString(R.string.btn_hist_meta, HistoryText.date(day, today), HistoryText.time(e.createdAt, zone), source)
                 text.text = preview(e)
             }
         }
