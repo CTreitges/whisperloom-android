@@ -67,7 +67,9 @@ class ImportShadowTest {
             "Vorschau nennt history.size nicht (changes=${preview.changes}), geschrieben wurde ${Prefs(ctx).historySize}",
             !preview.canApply || "history.size" in preview.changes,
         )
-        assertEquals(listOf("history.size: Schlüssel mit Punkt sind nicht erlaubt."), preview.errors)
+        assertEquals(listOf(SyncJson.MSG_DOTTED_KEY), preview.errors)
+        // Nachtrag N10: keine Schluessel aus der Datei in der Meldung.
+        assertTrue(preview.errors.toString(), preview.errors.none { "history" in it })
         assertEquals("nichts übernommen", size, Prefs(ctx).historySize)
     }
 
@@ -127,7 +129,7 @@ class ImportShadowTest {
         prefs.promptLevelEnabled = false
         val preview = SettingsSync.preview(prefs, """{"schemaVersion":1,"refine":{"promptEnabled":true},"refine.promptEnabled":false}""")
         assertFalse(preview.canApply)
-        assertEquals(listOf("refine.promptEnabled: Schlüssel mit Punkt sind nicht erlaubt."), preview.errors)
+        assertEquals(listOf(SyncJson.MSG_DOTTED_KEY), preview.errors)
         // Ohne Punkt-Schluessel bleibt die Warnung V8 wie bisher.
         assertTrue(SettingsSync.preview(prefs, """{"refine":{"promptEnabled":true}}""").warnings.any { "schaltet „Nach Anweisung“ frei" in it })
     }
@@ -149,7 +151,7 @@ class ImportShadowTest {
 
     @Test fun punktSchluesselTiefImBaumWirdAbgelehnt() {
         val preview = SettingsSync.preview(Prefs(ctx), """{"llm":{"stageModels":{"a.b":"x"}}}""")
-        assertEquals(listOf("llm.stageModels.a.b: Schlüssel mit Punkt sind nicht erlaubt."), preview.errors)
+        assertEquals(listOf(SyncJson.MSG_DOTTED_KEY), preview.errors)
     }
 
     @Test fun policyLevelsMitPunktBleibenErlaubt() {
@@ -186,7 +188,7 @@ class ImportShadowTest {
             val preview = runCatching { SettingsSync.preview(prefs, json) }
                 .getOrElse { throw AssertionError("Vorschau warf ${it.javaClass.simpleName} für $json", it) }
             assertFalse(json, preview.canApply)
-            assertTrue(json + preview.errors, preview.errors.single().endsWith("leerer Schlüssel ist nicht erlaubt."))
+            assertEquals(json, listOf(SyncJson.MSG_EMPTY_KEY), preview.errors)
         }
         assertEquals("nichts übernommen", model, Prefs(ctx).apiModel)
     }
@@ -207,7 +209,7 @@ class ImportShadowTest {
     /** Der blinde Fleck von `assertVorschauStimmt` (SettingsSyncTest): leaves ueberschrieb kollidierende Pfade still. */
     @Test fun leavesMeldetPfadKollision() {
         val e = assertThrows(SyncFormatException::class.java) { SyncJson.leaves(JSONObject("""{"a":{"b":1},"a.b":2}""")) }
-        assertEquals("a.b: Pfad doppelt (Schlüssel mit Punkt oder leerer Schlüssel).", e.message)
+        assertEquals(SyncJson.MSG_DUPLICATE_PATH, e.message)
         assertEquals(mapOf("a.b" to "1", "c" to "2"), SyncJson.leaves(JSONObject("""{"a":{"b":1},"c":2}""")))
     }
 }

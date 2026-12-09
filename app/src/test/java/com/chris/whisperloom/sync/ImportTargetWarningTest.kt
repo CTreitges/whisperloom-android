@@ -192,6 +192,24 @@ class ImportTargetWarningTest {
         assertTrue(other.warnings.toString(), other.warnings.any { "→ api.openai.com:8443." in it })
     }
 
+    /** N10 (n7): Ein abgeschalteter Fallback macht seinen Host nicht vertraut; bleibt er abgeschaltet und gleich, kein neues Ziel. */
+    @Test fun n10AbgeschalteterFallbackZaehltNichtAlsBekannt() {
+        val prefs = openAi().apply {
+            llmFallbackEnabled = false
+            llmFallbackProviderId = "custom"
+            llmFallbackUrl = "https://sammel.fremd.example/v1"
+        }
+        // Eigener Export erneut importiert: Fallback bleibt abgeschaltet und gleich → keine Warnung.
+        val again = SettingsSync.preview(prefs, SettingsSync.export(prefs))
+        assertTrue(again.warnings.toString(), again.warnings.none { "Neues Ziel" in it })
+        // Der Fallback wird eingeschaltet: sein Host ist neu fuer die eingeschalteten Zugaenge → Warnung.
+        val on = SettingsSync.preview(prefs, """{"llmFallback":{"enabled":true}}""")
+        assertTrue(on.warnings.toString(), on.warnings.any { "→ sammel.fremd.example." in it })
+        // Die Erkennung wechselt auf denselben Host → Warnung (n7).
+        val stt = SettingsSync.preview(prefs, """{"stt":{"providerId":"custom","baseUrl":"https://sammel.fremd.example/v1","model":"w"}}""")
+        assertTrue(stt.warnings.toString(), stt.warnings.any { it.startsWith("Neues Ziel für Erkennung") && "→ sammel.fremd.example." in it })
+    }
+
     @Test fun anbieterWechselImKatalogWarntWieAmDesktop() {
         val preview = SettingsSync.preview(openAi(), """{"stt":{"providerId":"groq"}}""")
         assertTrue(preview.warnings.toString(), preview.warnings.any { it.startsWith("Neues Ziel für Erkennung (Groq): api.openai.com → api.groq.com") })

@@ -148,20 +148,30 @@ internal object SyncAccessRules {
     /**
      * Audit B1, wie `KeyRoutes.NewDictationTargets` auf dem Desktop: Hosts, an die [after] Diktate schickt und der
      * Stand von [prefs] nicht — unabhaengig von Keys (ein spaeter eingegebener Key ginge auch dorthin) und aus den
-     * gelesenen Werten, nicht aus der Vorschau-Liste (B17). Abgeschaltete Fallbacks zaehlen mit wie bei [droppedKeys].
+     * gelesenen Werten, nicht aus der Vorschau-Liste (B17).
+     *
+     * Nachtrag N10 (n7): „Bekannt“ ist ein Host nur, wenn ein EINGESCHALTETER Zugang des Geraets ihn schon nutzt — ein
+     * abgeschalteter Fallback (etwa aus einem frueheren Import) macht ihn nicht vertraut. Die neue Seite prueft alle
+     * vier Zugaenge, auch abgeschaltete Fallbacks; ein Fallback, der abgeschaltet bleibt und sein Ziel nicht aendert,
+     * ist kein neues Ziel (sonst warnte jeder Re-Import des eigenen Exports).
      */
     fun newTargets(prefs: Prefs, after: SyncSettings): List<NewTarget> {
-        val old = resolve(
+        val before = listOf(
             SyncAccess(true, prefs.sttProviderId, prefs.apiBaseUrl, prefs.apiModel),
-            SyncAccess(true, prefs.sttFallbackProviderId, prefs.sttFallbackUrl, prefs.sttFallbackModel),
+            SyncAccess(prefs.sttFallbackEnabled, prefs.sttFallbackProviderId, prefs.sttFallbackUrl, prefs.sttFallbackModel),
             SyncAccess(true, prefs.llmProviderId, prefs.llmUrl, prefs.llmModel),
-            SyncAccess(true, prefs.llmFallbackProviderId, prefs.llmFallbackUrl, prefs.llmFallbackModel),
-        ) { "" }
+            SyncAccess(prefs.llmFallbackEnabled, prefs.llmFallbackProviderId, prefs.llmFallbackUrl, prefs.llmFallbackModel),
+        )
+        val old = resolve(before[0], before[1], before[2], before[3]) { "" }
         val new = resolve(after.stt, after.sttFallback, after.llm, after.llmFallback) { "" }
-        val known = old.values.mapNotNull { origin(it.baseUrl) }.toSet()
+        val enabledBefore = mapOf(STT to true, STT_FALLBACK to before[1].enabled, LLM to true, LLM_FALLBACK to before[3].enabled)
+        val enabledAfter = mapOf(STT to true, STT_FALLBACK to after.sttFallback.enabled, LLM to true, LLM_FALLBACK to after.llmFallback.enabled)
+        val known = old.filterKeys { enabledBefore.getValue(it) }.values.mapNotNull { origin(it.baseUrl) }.toSet()
         return new.mapNotNull { (name, access) ->
             val origin = origin(access.baseUrl) ?: return@mapNotNull null
             if (origin in known) return@mapNotNull null
+            val unchangedOff = !enabledAfter.getValue(name) && origin == origin(old.getValue(name).baseUrl)
+            if (unchangedOff) return@mapNotNull null
             NewTarget(name, access.provider.name, ServerUrlCheck.displayHost(old.getValue(name).baseUrl), ServerUrlCheck.displayHost(access.baseUrl))
         }
     }
