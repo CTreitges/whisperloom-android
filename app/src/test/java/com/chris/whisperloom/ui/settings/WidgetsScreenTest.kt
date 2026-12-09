@@ -703,14 +703,25 @@ class WidgetsScreenTest {
         compose.onNodeWithText("Gib eine Adresse ein, die mit http:// oder https:// beginnt.").assertIsDisplayed()
     }
 
-    @Test fun pruefenBleibtGesperrtSolangeEtwasFehlt() {
+    @Test fun pruefenMarkiertWasNochFehlt() {
+        // WA-FIXES Runde 3: nicht still gesperrt — der Tipp markiert die fehlenden Felder mit Anweisung.
+        val rot = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
         store.create("Einkauf")
         show()
         bearbeiten("Einkauf")
-        compose.onNodeWithText("Verbindung prüfen").assertIsNotEnabled()
+        compose.onNode(adressFeld).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        compose.onNodeWithText("Verbindung prüfen").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNode(adressFeld).assert(rot)
+        compose.onNode(tokenFeld).assert(rot)
+        compose.onNodeWithText("Trag das Token ein.").assertExists()
         compose.onNode(adressFeld).performTextInput("https://bridge.example.de")
         compose.waitForIdle()
-        compose.onNodeWithText("Verbindung prüfen").assertIsNotEnabled()
+        compose.onNodeWithText("Verbindung prüfen").performClick()
+        compose.waitForIdle()
+        compose.onNode(adressFeld).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        compose.onNode(tokenFeld).assert(rot)
+        compose.onNodeWithText("Es fehlen noch Angaben. Füll die rot markierten Felder aus.").assertExists()
     }
 
     @Test fun pruefenWirdMitAdresseUndTokenMoeglich() {

@@ -24,7 +24,10 @@ import com.chris.whisperloom.api.Provider
 import com.chris.whisperloom.ui.components.LinkRow
 import com.chris.whisperloom.ui.components.SnackController
 import com.chris.whisperloom.ui.components.LoomSheet
+import com.chris.whisperloom.ui.components.MissingFieldsNote
 import com.chris.whisperloom.ui.components.providerLabel
+import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 
 /** B1 "Wo bekomme ich einen Key?": je Anbieter Kurzschritte + Link zur Key-Seite (Spec §2.10). */
 @Composable
@@ -67,9 +70,14 @@ fun CustomModelSheet(
     onDismiss: () -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
+    // Pflichtfeld (WA-FIXES Runde 3): „Uebernehmen“ ist nie still gesperrt, leer markiert es das Feld.
+    val field = rememberRequiredField()
+    var missing by rememberSaveable { mutableStateOf(false) }
+    val error = field.error(text.isBlank())
     LoomSheet(title = stringResource(R.string.model_custom_title), onDismiss = onDismiss) { dismiss ->
         val apply = {
-            if (text.isNotBlank()) {
+            missing = !submitRequired(field to text.isBlank())
+            if (!missing) {
                 onApply(text.trim())
                 dismiss()
             }
@@ -77,17 +85,19 @@ fun CustomModelSheet(
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(field.modifier),
             label = { Text(stringResource(R.string.model_custom_hint)) },
             placeholder = { Text(placeholder) },
             singleLine = true,
-            supportingText = { Text(stringResource(R.string.model_custom_info)) },
+            isError = error,
+            supportingText = { Text(stringResource(if (error) R.string.fix_err_model_missing else R.string.model_custom_info)) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { apply() }),
         )
+        MissingFieldsNote(missing)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             TextButton(onClick = dismiss) { Text(stringResource(R.string.common_cancel)) }
-            Button(onClick = apply, enabled = text.isNotBlank()) { Text(stringResource(R.string.common_apply)) }
+            Button(onClick = apply) { Text(stringResource(R.string.common_apply)) }
         }
     }
 }

@@ -1211,6 +1211,12 @@
     <string name="fix_err_server">Der Server meldet einen Fehler. Versuch es gleich noch einmal oder prüfe Adresse und Modell.</string>
     <string name="fix_err_model_missing">Trag die Modell-ID ein.</string>
     <string name="fix_err_key_missing">Trag den API-Key ein.</string>
+    <!-- WA-FIXES Runde 3: eine Pflichtfeld-Regel für alle Formulare -->
+    <string name="fix_err_fields_missing">Es fehlen noch Angaben. Füll die rot markierten Felder aus.</string>
+    <string name="fix_err_token_missing">Trag das Token ein.</string>
+    <string name="fix_err_mode_name_missing">Gib dem Modus einen Namen.</string>
+    <string name="fix_err_instruction_missing">Schreib die Anweisung an das Textmodell.</string>
+    <string name="fix_err_text_empty">Ein leerer Text lässt sich nicht speichern. Schreib etwas oder mach die Änderung rückgängig.</string>
 
     <!-- Markieren-Menü (WA-SELECT): Drei-Punkte-Menü „Mit WhisperLoom verarbeiten“ -->
     <string name="select_label">Mit WhisperLoom verarbeiten</string>

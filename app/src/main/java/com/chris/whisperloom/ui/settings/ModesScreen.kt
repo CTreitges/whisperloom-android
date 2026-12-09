@@ -34,7 +34,11 @@ import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.ui.components.LoomDropdown
 import com.chris.whisperloom.ui.components.LoomIcon
+import com.chris.whisperloom.ui.components.MissingFieldsNote
+import com.chris.whisperloom.ui.components.RequiredField
 import com.chris.whisperloom.ui.components.SectionCard
+import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.components.levelLabel
 import com.chris.whisperloom.ui.history.ConfirmDialog
 import com.chris.whisperloom.ui.nav.NavState
@@ -207,12 +211,25 @@ internal class ModeDraft(
     private val name: MutableState<String>,
     private val instruction: MutableState<String>,
     private val model: MutableState<String>,
+    val nameField: RequiredField,
+    val instructionField: RequiredField,
+    missing: MutableState<Boolean>,
 ) {
     var nameText by name
     var instructionText by instruction
     var modelText by model
 
+    /** Zuletzt mit fehlenden Pflichtfeldern gespeichert: Ansage unter den Feldern (WA-FIXES Runde 3). */
+    var missing by missing
+        private set
+
     val complete: Boolean get() = nameText.isNotBlank() && instructionText.isNotBlank()
+
+    /** „Speichern“: markiert leere Pflichtfelder rot; true = vollstaendig, darf gespeichert werden. */
+    fun submit(): Boolean {
+        missing = !submitRequired(nameField to nameText.isBlank(), instructionField to instructionText.isBlank())
+        return !missing
+    }
 
     fun applyTo(mode: CustomMode) =
         mode.copy(name = nameText.trim(), instruction = instructionText.trim(), model = modelText.trim())
@@ -223,25 +240,35 @@ internal fun rememberModeDraft(mode: CustomMode) = ModeDraft(
     rememberSaveable { mutableStateOf(mode.name) },
     rememberSaveable { mutableStateOf(mode.instruction) },
     rememberSaveable { mutableStateOf(mode.model) },
+    rememberRequiredField(),
+    rememberRequiredField(),
+    rememberSaveable { mutableStateOf(false) },
 )
 
 /** Die drei Felder des Bearbeiten-Dialogs (eigene Funktion, damit sie ohne Dialogfenster testbar sind). */
 @Composable
 internal fun ModeEditFields(draft: ModeDraft) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Pflicht: Name und Anweisung — rot erst nach Verlassen oder Speichern, mit Anweisung (WA-FIXES Runde 3).
+        val nameError = draft.nameField.error(draft.nameText.isBlank())
+        val instructionError = draft.instructionField.error(draft.instructionText.isBlank())
         OutlinedTextField(
             value = draft.nameText,
             onValueChange = { draft.nameText = it },
             label = { Text(stringResource(R.string.modes_field_name)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("mode-name"),
+            isError = nameError,
+            supportingText = if (nameError) ({ Text(stringResource(R.string.fix_err_mode_name_missing)) }) else null,
+            modifier = Modifier.fillMaxWidth().then(draft.nameField.modifier).testTag("mode-name"),
         )
         OutlinedTextField(
             value = draft.instructionText,
             onValueChange = { draft.instructionText = it },
             label = { Text(stringResource(R.string.modes_field_instruction)) },
             minLines = 3,
-            modifier = Modifier.fillMaxWidth().testTag("mode-instruction"),
+            isError = instructionError,
+            supportingText = if (instructionError) ({ Text(stringResource(R.string.fix_err_instruction_missing)) }) else null,
+            modifier = Modifier.fillMaxWidth().then(draft.instructionField.modifier).testTag("mode-instruction"),
         )
         OutlinedTextField(
             value = draft.modelText,
@@ -251,7 +278,17 @@ internal fun ModeEditFields(draft: ModeDraft) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("mode-model"),
         )
+        MissingFieldsNote(draft.missing)
     }
+}
+
+/** „Speichern“ des Dialogs: nie still gesperrt, sondern markiert leere Pflichtfelder (WA-FIXES Runde 3). */
+@Composable
+internal fun ModeSaveButton(draft: ModeDraft, mode: CustomMode, onSave: (CustomMode) -> Unit) {
+    Button(
+        onClick = { if (draft.submit()) onSave(draft.applyTo(mode)) },
+        modifier = Modifier.testTag("mode-save"),
+    ) { Text(stringResource(R.string.modes_save)) }
 }
 
 @Composable
@@ -262,13 +299,7 @@ private fun ModeEditDialog(mode: CustomMode, onSave: (CustomMode) -> Unit, onDis
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         title = { Text(stringResource(if (mode.id.isEmpty()) R.string.modes_add else R.string.modes_edit_title)) },
         text = { ModeEditFields(draft) },
-        confirmButton = {
-            Button(
-                onClick = { onSave(draft.applyTo(mode)) },
-                enabled = draft.complete,
-                modifier = Modifier.testTag("mode-save"),
-            ) { Text(stringResource(R.string.modes_save)) }
-        },
+        confirmButton = { ModeSaveButton(draft, mode, onSave) },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
