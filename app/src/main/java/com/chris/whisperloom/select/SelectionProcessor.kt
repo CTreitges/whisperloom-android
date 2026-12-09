@@ -58,7 +58,7 @@ object SelectionProcessor {
         val spoken = instruction.trim()
         if (spoken.isEmpty()) return Outcome.Unchanged(context.getString(R.string.select_no_instruction))
         val german = language == "de"
-        val prompt = RewritePrompt.system(german) to RewritePrompt.userText(spoken, selection, german)
+        val prompt = RewritePrompt.messages(spoken, selection, german)
         val refined = refine(context, selection, language, Refinement(RefineMode.INSTRUCT, prompt = prompt))
         return outcome(context, refined) { RewritePrompt.cleanOutput(it) }
     }

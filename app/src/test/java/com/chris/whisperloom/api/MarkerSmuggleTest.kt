@@ -4,6 +4,7 @@ import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.select.RewritePrompt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +37,10 @@ class MarkerSmuggleTest {
         val tags = anyTag.findAll(user).map { it.value }.toList()
         assertEquals("$label: $tags in $user", 2, tags.size)
         assertTrue(label, user.startsWith(tags[0]) && user.endsWith(tags[1]))
+        // Vertrag V5: beide Rahmen-Tags tragen denselben Zufalls-Begrenzer, den der fremde Text nicht enthaelt.
+        val b = Regex("-([a-z0-9]{${PromptMarkers.BOUNDARY_LENGTH}})>").find(tags[0])?.groupValues?.get(1)
+        assertTrue("$label: $tags", b != null && tags[1].endsWith("-$b>"))
+        assertFalse(label, user.substringAfter('\n').substringBeforeLast('\n').contains(b!!))
         assertTrue(label, user.contains("Hallo Welt") && user.contains("PWNED"))
     }
 
@@ -62,7 +67,7 @@ class MarkerSmuggleTest {
     /** „Anweisung sprechen“: eigene Vorlage mit zwei Bloecken; deren Tags werden in der Markierung entschaerft. */
     @Test fun anweisungSprechenEntschaerftJedenBlockMarker() {
         for (german in listOf(true, false)) for (tag in smuggled) {
-            val user = RewritePrompt.userText("mach das kürzer", payload(tag), german)
+            val user = RewritePrompt.userText("mach das kürzer", payload(tag), german, B)
             val blocks = if (german) "anweisung|auswahl" else "instruction|selection"
             val count = Regex("<\\s*/?\\s*($blocks)\\b[^<>]*>", RegexOption.IGNORE_CASE).findAll(user).count()
             assertEquals("de=$german $tag: $user", 4, count)
@@ -107,16 +112,16 @@ class MarkerSmuggleTest {
     /** Entschaerfen ist idempotent: der entschaerfte Inhalt bleibt beim zweiten Durchgang Zeichen fuer Zeichen gleich. */
     @Test fun entschaerfenIstIdempotent() {
         for (german in listOf(true, false)) for (tag in nested + smuggled) {
-            val once = RefinePrompt.userText(payload(tag), german)
+            val once = RefinePrompt.userText(payload(tag), german, B)
             val inner = once.substringAfter('\n').substringBeforeLast('\n')
-            assertEquals("de=$german $tag", once, RefinePrompt.userText(inner, german))
+            assertEquals("de=$german $tag", once, RefinePrompt.userText(inner, german, B))
         }
     }
 
     /** „Anweisung sprechen“ (eigene Vorlage, Desktop-Paritaet) haelt auch verschachtelte Marker. */
     @Test fun anweisungSprechenHaeltVerschachtelteMarker() {
         for (german in listOf(true, false)) for (tag in nested) {
-            val user = RewritePrompt.userText("mach das kürzer", payload(tag), german)
+            val user = RewritePrompt.userText("mach das kürzer", payload(tag), german, B)
             val blocks = if (german) "anweisung|auswahl" else "instruction|selection"
             val count = Regex("<\\s*/?\\s*($blocks)\\b[^<>]*>", RegexOption.IGNORE_CASE).findAll(user).count()
             assertEquals("de=$german $tag: $user", 4, count)
@@ -138,13 +143,18 @@ class MarkerSmuggleTest {
         val raw = "Siehe Auftrag 4711 bitte"
         val output = "Siehe <Auftrag 4711> bitte, a < b und <3, <Task list: buy milk>."
         assertEquals(output, TextRefiner.finish(raw, RefineMode.INSTRUCT, output))
-        // Echte Marker in der Antwort fallen weiterhin weg.
-        assertEquals("Hallo Welt", TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat>\nHallo Welt\n< /Diktat >"))
+        // Echte Marker in der Antwort fallen weiterhin weg, mit und ohne Begrenzer (Vertrag V5).
+        assertEquals("Hallo Welt", TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat>\nHallo Welt\n</Diktat>"))
+        assertEquals("Hallo Welt", TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat-$B>\nHallo Welt\n</diktat-$B>"))
     }
 
     @Test fun diktatOhneMarkerBleibtZeichengleich() {
         val raw = "Also <b>fett</b> und a < b > c, Tasks <tasks> bleiben."
-        assertEquals("<diktat>\n$raw\n</diktat>", RefinePrompt.userText(raw, german = true))
-        assertEquals("<dictation>\n$raw\n</dictation>", RefinePrompt.userText(raw, german = false))
+        assertEquals("<diktat-$B>\n$raw\n</diktat-$B>", RefinePrompt.userText(raw, german = true, boundary = B))
+        assertEquals("<dictation-$B>\n$raw\n</dictation-$B>", RefinePrompt.userText(raw, german = false, boundary = B))
+    }
+
+    private companion object {
+        const val B = "abc0123456xy"
     }
 }
