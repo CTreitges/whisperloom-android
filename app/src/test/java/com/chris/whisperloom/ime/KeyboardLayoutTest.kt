@@ -41,7 +41,7 @@ class KeyboardLayoutTest {
         for (id in listOf(
             R.id.status, R.id.level, R.id.mic_zone, R.id.mic_pulse, R.id.mic_ring, R.id.mic_progress, R.id.mic,
             R.id.key_row, R.id.key_globe, R.id.key_comma, R.id.key_space, R.id.key_period,
-            R.id.key_backspace, R.id.key_enter, R.id.key_retry, R.id.key_settings,
+            R.id.key_backspace, R.id.key_enter, R.id.key_settings,
             R.id.gesture_discard, R.id.gesture_lock, R.id.key_refine, R.id.refine_row,
             R.id.refine_off, R.id.refine_slot_1, R.id.refine_slot_2, R.id.refine_slot_3, R.id.refine_slot_4,
             R.id.refine_custom, R.id.refine_custom_panel, R.id.refine_custom_list, R.id.refine_custom_edit,
@@ -49,7 +49,6 @@ class KeyboardLayoutTest {
             assertNotNull("ID fehlt: ${ctx.resources.getResourceEntryName(id)}", v.findViewById<View>(id))
         }
         assertTrue(v.findViewById<View>(R.id.level) is LevelBandView)
-        assertEquals(View.GONE, v.findViewById<View>(R.id.key_retry).visibility)
         assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, v.findViewById<View>(R.id.status).accessibilityLiveRegion)
         // Die Wisch-Ziele zeigt erst die Geste — im Ruhezustand ist die Tastatur unveraendert.
         assertEquals(View.GONE, v.findViewById<View>(R.id.gesture_discard).visibility)

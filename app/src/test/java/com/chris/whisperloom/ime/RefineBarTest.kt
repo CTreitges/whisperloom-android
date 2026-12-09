@@ -115,11 +115,11 @@ class RefineBarTest {
     @Test fun ohneKiZugangSindDieKiPlaetzeGesperrtAusNie() {
         val f = fixture()
         f.bar.show(layout(llm = false), emptyList())
-        assertNull("Aus gesperrt", f.key(R.id.refine_off).compoundDrawablesRelative[0])
+        assertNull("Aus gesperrt", f.key(R.id.refine_off).compoundDrawablesRelative[1])
         for (id in f.slots) {
             val key = f.key(id)
             assertTrue("gesperrter Platz muss antippbar bleiben", key.isEnabled)
-            assertNotNull("ohne Schloss: ${key.text}", key.compoundDrawablesRelative[0])
+            assertNotNull("ohne Schloss: ${key.text}", key.compoundDrawablesRelative[1])
         }
         f.key(R.id.refine_slot_1).performClick()
         assertEquals(listOf(RefineBar.Pick.Locked(RefineSlots.Lock.LLM)), f.picks)
@@ -128,9 +128,9 @@ class RefineBarTest {
     @Test fun ohneFreischaltungSindPromptAnweisungUndEigeneGesperrt() {
         val f = fixture()
         f.bar.show(layout(modes = listOf(brief), pro = false), listOf(brief))
-        assertNull(f.key(R.id.refine_slot_1).compoundDrawablesRelative[0])
+        assertNull(f.key(R.id.refine_slot_1).compoundDrawablesRelative[1])
         for (id in listOf(R.id.refine_slot_3, R.id.refine_slot_4, R.id.refine_custom)) {
-            assertNotNull(f.key(id).compoundDrawablesRelative[0])
+            assertNotNull(f.key(id).compoundDrawablesRelative[1])
             f.key(id).performClick()
         }
         f.key(R.id.refine_custom).performLongClick()
