@@ -3,6 +3,7 @@ package com.chris.whisperloom
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * Ein eigener Modus (Konzept `docs/design/custom-modes.md` §4, Vertrag „Plätze und eigene Modi“):
@@ -44,15 +45,19 @@ object CustomModes {
 
     fun isValidId(id: String): Boolean = ID.matches(id)
 
-    /** Neue, freie ID aus dem Namen (a–z, 0–9, `-`, höchstens 32), eindeutig gegenüber [taken]. */
-    fun newId(name: String, taken: Collection<String>): String {
+    /**
+     * Neue ID aus dem Namen plus Zufallsteil (a–z, 0–9, `-`, höchstens 32), eindeutig gegenüber [taken].
+     * Der Zufallsteil sorgt dafür, dass ein neuer Modus nie die ID eines gelöschten bekommt: sonst säße er still auf
+     * dessen Platz und dessen alte Verlauf-Fassungen passten auf ihn (FOLGE-SLOTS-DELETED).
+     */
+    fun newId(name: String, taken: Collection<String>, random: () -> String = { UUID.randomUUID().toString().take(8) }): String {
         val base = name.lowercase()
             .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-            .replace(Regex("[^a-z0-9]+"), "-").trim('-').take(24).ifEmpty { "modus" }
-        if (base !in taken) return base
-        var n = 2
-        while ("$base-$n" in taken) n++
-        return "$base-$n"
+            .replace(Regex("[^a-z0-9]+"), "-").take(23).trim('-').ifEmpty { "modus" }
+        while (true) {
+            val id = "$base-${random()}"
+            if (id !in taken) return id
+        }
     }
 
     /** Liste aus dem gespeicherten bzw. importierten JSON-Array; Einträge ohne Objekt-Form fallen weg. */
@@ -140,6 +145,29 @@ object CustomModes {
         },
         modes,
     )
+
+    /**
+     * Gespeicherte Plätze [text] nach dem Entfernen von Modi: jeder `custom:<id>`-Platz ohne Modus in [modes] wird
+     * frei (Standard derselben Position), alles andere bleibt roh stehen. `null` = nichts zu ändern.
+     */
+    fun freeRemovedSlots(text: String, modes: List<CustomMode>): String? {
+        val list = try {
+            JSONArray(text)
+        } catch (_: JSONException) {
+            return null
+        }
+        if (list.length() != SLOT_COUNT) return null
+        val ids = modes.mapTo(HashSet()) { it.id }
+        var changed = false
+        for (i in 0 until SLOT_COUNT) {
+            val key = list.opt(i) as? String ?: continue
+            if (key.startsWith(CUSTOM_PREFIX) && key.removePrefix(CUSTOM_PREFIX) !in ids) {
+                list.put(i, DEFAULT_SLOTS[i])
+                changed = true
+            }
+        }
+        return if (changed) list.toString() else null
+    }
 
     /** Die 4 Plätze als Modi — die eine Lese-Funktion für Tastatur (WA-KB-SLOTS) und Markieren-Menü (WA-SELECT). */
     fun slots(keys: List<String>, modes: List<CustomMode>): List<ModeSlot> = keys.map { key ->

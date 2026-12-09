@@ -296,6 +296,8 @@ class Prefs(context: Context) {
             putString(KEY_CUSTOM_MODES, CustomModes.toJson(v).toString())
             // Ein geloeschter aktiver Modus: es gilt wieder die Stufe (Konzept 2.2).
             if (v.none { it.id == customActiveId }) putString(KEY_CUSTOM_ACTIVE, "")
+            // Ein Platz mit einem entfernten Modus wird frei, statt roh als custom:<id> stehen zu bleiben (FOLGE-SLOTS-DELETED).
+            CustomModes.freeRemovedSlots(sp.getString(KEY_SLOTS, "") ?: "", v)?.let { putString(KEY_SLOTS, it) }
         }
 
     /** ID des aktiven eigenen Modus, roh; `""` = keiner. */

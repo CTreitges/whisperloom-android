@@ -112,6 +112,12 @@ data class HistoryEntry(
     val versions: Map<Processing, HistoryVersion>,
     /** Fassungen aus eigenen Modi, in der Reihenfolge des Entstehens. */
     val custom: List<CustomVersion> = emptyList(),
+    /**
+     * Modus-ID des eigenen Modus, mit dem das Diktat damals verarbeitet wurde (FOLGE-HISTORY-CUSTOM); seine
+     * Fassung liegt in [custom], [processing] bleibt dann "Nach Anweisung". null = eingebaute Verarbeitung
+     * (auch jeder Eintrag von vor diesem Feld).
+     */
+    val customMode: String? = null,
     /** Unbekannte Felder der Datei als JSON-Text ("" = keine); als Text, damit equals vergleichen kann. */
     val unknown: String = "",
     /** Fassungen mit unbekannter Verarbeitung, je als JSON-Text, in ihrer Reihenfolge. */
@@ -123,10 +129,13 @@ data class HistoryEntry(
     override fun toString(): String =
         "HistoryEntry(id=$id, source=$source, language=$language, durationMs=$durationMs, " +
             "raw=${raw.length} Zeichen, processing=$processing, versions=${versions.keys.map { it.key }}, " +
-            "custom=${custom.map { it.modeId }})"
+            "custom=${custom.map { it.modeId }}, customMode=$customMode)"
 
     /** Die Fassung des eigenen Modus [modeId]; null = keine. */
     fun customVersion(modeId: String): CustomVersion? = custom.firstOrNull { it.modeId == modeId }
+
+    /** Die damalige Fassung, wenn das Diktat mit einem eigenen Modus verarbeitet wurde; sonst null. */
+    fun recordedCustom(): CustomVersion? = customMode?.let(::customVersion)
 
     /** Fassung des eigenen Modus setzen oder an ihrem Platz ersetzen. */
     fun withCustom(cv: CustomVersion): HistoryEntry {
@@ -153,6 +162,7 @@ data class HistoryEntry(
         if (custom.isNotEmpty()) {
             o.put(K_CUSTOM, JSONArray().apply { custom.forEach { put(it.version.toJson(null).put(K_MODE_ID, it.modeId).put(K_NAME, it.name)) } })
         }
+        o.putOpt(K_CUSTOM_MODE, customMode)
         return o
     }
 
@@ -198,7 +208,8 @@ data class HistoryEntry(
                 processing = Processing.fromKey(text(o, K_PROCESSING)) ?: Processing.OFF,
                 versions = versions,
                 custom = custom,
-                unknown = if (unknown.length() == 0) "" else unknown.toString(),
+                customMode = text(o, K_CUSTOM_MODE).ifEmpty { null },
+                unknown =if (unknown.length() == 0) "" else unknown.toString(),
                 foreignVersions = foreign,
                 format = maxOf(o.optInt(K_FORMAT, FORMAT), FORMAT),
             )
@@ -238,8 +249,9 @@ data class HistoryEntry(
         private const val K_CUSTOM = "customVersions"
         private const val K_MODE_ID = "modeId"
         private const val K_NAME = "name"
+        private const val K_CUSTOM_MODE = "customMode"
 
         /** Felder, die [toJson] selbst schreibt — alles andere bleibt in [unknown]. */
-        private val KNOWN = setOf(K_FORMAT, K_CREATED, K_SOURCE, K_LANGUAGE, K_DURATION, K_RAW, K_PROCESSING, K_VERSIONS, K_CUSTOM)
+        private val KNOWN = setOf(K_FORMAT, K_CREATED, K_SOURCE, K_LANGUAGE, K_DURATION, K_RAW, K_PROCESSING, K_VERSIONS, K_CUSTOM, K_CUSTOM_MODE)
     }
 }

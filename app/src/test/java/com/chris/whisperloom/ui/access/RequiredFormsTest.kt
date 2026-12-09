@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -98,11 +99,14 @@ class RequiredFormsTest {
         compose.waitForIdle()
     }
 
-    /** Die Ansage nach dem Absenden ist da und als Live-Region markiert (TalkBack spricht sie sofort). */
+    /**
+     * Die Ansage nach dem Absenden ist da und als Live-Region markiert (TalkBack spricht sie sofort). Jede
+     * Absende-Zeile hat ihren Ansage-Knoten immer (FOLGE-MODI-UI, leer bis zum Absenden); gemeint ist der mit Text.
+     */
     private fun announcesMissing() {
-        compose.onNodeWithTag(MISSING_FIELDS_TAG, useUnmergedTree = true)
+        val message = ctx.getString(R.string.fix_err_fields_missing)
+        compose.onNode(hasTestTag(MISSING_FIELDS_TAG) and hasText(message), useUnmergedTree = true)
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
-        text(R.string.fix_err_fields_missing).assertExists()
     }
 
     // --- Fallback der Spracherkennung --------------------------------------------------------------
