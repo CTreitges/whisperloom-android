@@ -181,21 +181,59 @@ class FloatingMicService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        // Fenster ueber die WindowManager-Instanz der Bedienungshilfe: nur sie darf TYPE_ACCESSIBILITY_OVERLAY anlegen.
-        val a11yWm = TextInserterAccessibilityService.overlayWindowManager()
-        wm = a11yWm ?: getSystemService(WINDOW_SERVICE) as WindowManager
-        if (a11yWm != null) windowType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-        cancelTarget = CancelTarget(this, wm, windowType)
-        crossWindow = ModeCrossWindow(this, wm, windowType)
+        useWindowManager(TextInserterAccessibilityService.overlayWindowManager())
         // Die Bedienungshilfe bindet nur mit Overlay-Recht; entzogen zwischen Pruefung und Start: kein Knopf.
         if (!Settings.canDrawOverlays(this)) {
             toast(getString(R.string.float_no_overlay))
             return
         }
-        addBubble()
         prefs.observe(onPrefsChange)
         instance = this
-        _running.value = true
+        attachBubble()
+    }
+
+    /**
+     * Fenster ueber die WindowManager-Instanz der Bedienungshilfe: nur sie darf TYPE_ACCESSIBILITY_OVERLAY anlegen.
+     * Ohne verbundene Bedienungshilfe (Tests) bleibt es beim App-Overlay.
+     */
+    private fun useWindowManager(a11yWm: WindowManager?) {
+        wm = a11yWm ?: getSystemService(WINDOW_SERVICE) as WindowManager
+        windowType = if (a11yWm != null) {
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        } else {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        }
+        cancelTarget = CancelTarget(this, wm, windowType)
+        crossWindow = ModeCrossWindow(this, wm, windowType)
+    }
+
+    /** Knopf-Fenster anlegen; lehnt Android das Fenster ab, bleibt der Knopf aus, bis die Bedienungshilfe neu verbindet. */
+    private fun attachBubble() {
+        if (bubbleView == null) addBubble()
+        _running.value = bubbleView != null
+    }
+
+    /**
+     * Die Bedienungshilfe hat (neu) verbunden (K3): Fehlte das Fenster, weil ihr Fenster-Token beim Anlegen
+     * schon ungueltig war, jetzt mit ihrem WindowManager erneut versuchen. Steht der Knopf noch auf dem
+     * WindowManager einer frueheren Verbindung, in Ruhe umziehen — nie mitten in Aufnahme oder Geste.
+     */
+    private fun overlayOwnerChanged() {
+        val a11yWm = TextInserterAccessibilityService.overlayWindowManager() ?: return
+        if (bubbleView != null && (a11yWm === wm || state != BubbleState.IDLE || touching)) return
+        removeWindows()
+        useWindowManager(a11yWm)
+        attachBubble()
+    }
+
+    /** Alle Knopf-Fenster weg; ein Token, das Android schon verworfen hat, wirft hier nicht. */
+    private fun removeWindows() {
+        cancelTarget.hide()
+        crossWindow.hide()
+        renderer?.release()
+        renderer = null
+        runCatching { bubbleView?.let { wm.removeView(it) } }
+        bubbleView = null
     }
 
     /**
@@ -236,7 +274,15 @@ class FloatingMicService : Service() {
         recorder.onAmplitude = { amp -> r.level = amp }
         // Erst am naechsten Textfeld mit offener Tastatur sichtbar, nicht sofort auf dem Home-Screen.
         v.visibility = View.GONE
-        wm.addView(v, lp)
+        try {
+            wm.addView(v, lp)
+        } catch (e: WindowManager.BadTokenException) {
+            // Token der Bedienungshilfe schon ungueltig (Neu-Binden nach Umschalten oder Update): kein Absturz,
+            // sonst fuehrt Android die Bedienungshilfe als abgestuerzt und bindet sie nicht neu (K3).
+            Log.w(TAG, "Knopf-Fenster abgelehnt, warte auf neue Verbindung der Bedienungshilfe", e)
+            renderer = null
+            return
+        }
         bubbleView = v
         applyState(BubbleState.IDLE)
         refreshActions()
@@ -809,12 +855,7 @@ class FloatingMicService : Service() {
         main.removeCallbacks(tick)
         main.removeCallbacks(clearCopiedHint)
         main.removeCallbacks(holdStart)
-        cancelTarget.hide()
-        crossWindow.hide()
-        renderer?.release()
-        renderer = null
-        runCatching { bubbleView?.let { wm.removeView(it) } }
-        bubbleView = null
+        removeWindows()
         if (recorder.hasSession) recorder.cancel()
         io.shutdown()
         super.onDestroy()
@@ -863,6 +904,12 @@ class FloatingMicService : Service() {
         fun focusChanged(focus: FieldFocus?) {
             val service = instance ?: return
             service.main.post { service.onFocus(focus) }
+        }
+
+        /** Die Bedienungshilfe hat verbunden: fehlendes oder veraltetes Knopf-Fenster neu anlegen ([overlayOwnerChanged]). */
+        fun overlayConnected() {
+            val service = instance ?: return
+            service.main.post { service.overlayOwnerChanged() }
         }
 
     }
