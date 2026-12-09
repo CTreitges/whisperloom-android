@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.SharedPreferences
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.Settings
@@ -14,6 +15,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.history.HistoryPolicy
+import com.chris.whisperloom.overlay.Box
+import com.chris.whisperloom.overlay.FieldLayout
 import com.chris.whisperloom.overlay.FloatingMicService
 
 /**
@@ -97,6 +100,14 @@ class TextInserterAccessibilityService : AccessibilityService() {
     /** Momentaufnahme ueber alle Fenster (flagRetrieveInteractiveWindows). */
     private fun currentFocusState(): FieldFocus =
         focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT))
+
+    /** Lage des Fokusfelds fuer die Knopf-Position (WA-BTN-POS); nur Rechtecke, kein Inhalt. */
+    private fun currentFieldLayout(): FieldLayout? {
+        val focused = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable } ?: return null
+        val keyboardTop = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.let { w -> Rect().also { w.getBoundsInScreen(it) }.top }
+        return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardTop)
+    }
 
     override fun onInterrupt() { /* nicht benoetigt */ }
 
@@ -219,6 +230,33 @@ class TextInserterAccessibilityService : AccessibilityService() {
          */
         internal fun passwordFocus(anyWindow: AccessibilityNodeInfo?, active: AccessibilityNodeInfo?): Boolean =
             listOfNotNull(anyWindow, active).any(::isPassword)
+
+        /** Lage von Fokusfeld, Nachbarfeldern und Tastatur fuer die Knopf-Position; null = Dienst aus oder kein Feld. */
+        fun fieldLayout(): FieldLayout? = instance?.currentFieldLayout()
+
+        /** Obergrenze fuer den Gang durch den Fensterbaum: lange Listen sollen den Fokuswechsel nicht bremsen. */
+        internal const val MAX_LAYOUT_NODES = 400
+
+        internal fun boxOf(node: AccessibilityNodeInfo): Box =
+            Rect().also { node.getBoundsInScreen(it) }.let { Box(it.left, it.top, it.right, it.bottom) }
+
+        /**
+         * Rechtecke der uebrigen sichtbaren, editierbaren Felder unter [root] ohne [focused] — gelesen werden nur
+         * isEditable, isVisibleToUser und die Lage, nie Text. Breitensuche bis [MAX_LAYOUT_NODES] Knoten.
+         */
+        internal fun otherEditables(root: AccessibilityNodeInfo?, focused: AccessibilityNodeInfo): List<Box> {
+            val out = mutableListOf<Box>()
+            val queue = ArrayDeque<AccessibilityNodeInfo>()
+            root?.let(queue::add)
+            var seen = 0
+            while (queue.isNotEmpty() && seen < MAX_LAYOUT_NODES) {
+                val node = queue.removeFirst()
+                seen++
+                if (node.isEditable && node.isVisibleToUser && node != focused) out += boxOf(node)
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+            }
+            return out
+        }
 
         /** Passwortfeld laut Knoten oder Eingabetyp; ein Inkognito-Flag kennt die Bedienungshilfe nicht. */
         internal fun isPassword(node: AccessibilityNodeInfo): Boolean =
