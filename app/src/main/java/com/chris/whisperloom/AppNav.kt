@@ -26,6 +26,8 @@ object AppNav {
     const val ROUTE_MODELS = "models"
     const val ROUTE_REFINE = "refine"
     const val ROUTE_LLM_ACCESS = "llm-access"
+    const val ROUTE_HISTORY = "history"
+    const val ROUTE_MODES = "modes"
 
     /** Home (H): Notification-Tipp. */
     fun home(ctx: Context): Intent = intent(ctx, ROUTE_HOME)
@@ -47,6 +49,12 @@ object AppNav {
 
     /** KI-Zugang: Tastatur-Hinweis "KI-Zugang fehlt". */
     fun llmAccess(ctx: Context): Intent = intent(ctx, ROUTE_LLM_ACCESS)
+
+    /** Verlauf: Verlauf-Taste der Tastatur. */
+    fun history(ctx: Context): Intent = intent(ctx, ROUTE_HISTORY)
+
+    /** Seite „Modi“ (eigene Modi und Plätze): „Bearbeiten …“ in der Liste der eigenen Modi der Tastatur. */
+    fun modes(ctx: Context): Intent = intent(ctx, ROUTE_MODES)
 
     /** "Erweitert": Widget-Tipp, solange Pro Widgets aus sind. */
     fun advanced(ctx: Context): Intent = intent(ctx, ROUTE_ADVANCED)

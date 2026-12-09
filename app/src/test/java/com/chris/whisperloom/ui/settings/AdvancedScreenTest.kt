@@ -104,7 +104,7 @@ class AdvancedScreenTest {
             assertFalse(it.name, Prefs(ctx).isEnabled(it))
         }
         compose.onNodeWithText("Pro Widgets").assertExists()
-        compose.onNodeWithText("Stufe „Prompt“ anbieten").assertExists()
+        compose.onNodeWithText("Modus „Prompt“ anbieten").assertExists()
         compose.onNodeWithText("Modelle vom Server").assertExists()
     }
 
@@ -128,7 +128,7 @@ class AdvancedScreenTest {
 
     @Test fun derSchalterPromptSchreibtSofortDurch() {
         show()
-        click("Stufe „Prompt“ anbieten")
+        click("Modus „Prompt“ anbieten")
         assertTrue(Prefs(ctx).promptLevelEnabled)
         assertFalse(Prefs(ctx).proWidgetsEnabled)
     }

@@ -112,20 +112,29 @@ fun HistoryDetailScreen(screen: Screen.HistoryDetail, nav: NavState) {
     var hideFillers by rememberSaveable(id) { mutableStateOf(false) }
 
     val e = entry
-    val loading = running.filter { it.id == id }.map { it.processing }
+    val loading = running.filter { it.id == id && it.modeId == null }.map { it.processing }
+    // Eigene Modi (WA-WHATSAPP): Fassungen unter "custom:<id>", Rechnungen mit modeId.
+    val customLoading = running.filter { it.id == id }.mapNotNull { it.modeId }
+    // Ohne Wahl die damalige Fassung — bei einem Diktat mit eigenem Modus dessen (FOLGE-HISTORY-CUSTOM).
+    val customKey = if (screen.show == null) e?.recordedCustom()?.modeId
+    else screen.show.takeIf { it.startsWith(CUSTOM_SHOW) }?.removePrefix(CUSTOM_SHOW)
+    val shownCustom: String? = customKey?.takeIf { e == null || e.customVersion(it) != null || it in customLoading }
     // Sichtbar: die gewaehlte Fassung, solange es sie gibt oder sie gerechnet wird; sonst die damalige.
-    val chosen: Processing? = when (screen.show) {
-        null -> e?.let { HistoryText.initial(it) }
-        Screen.HistoryDetail.ORIGIN -> null
+    val chosen: Processing? = when {
+        customKey != null && shownCustom == null -> e?.let { HistoryText.initial(it) }
+        screen.show == null -> e?.let { HistoryText.initial(it) }
+        screen.show == Screen.HistoryDetail.ORIGIN || shownCustom != null -> null
         else -> Processing.fromKey(screen.show)
     }
     val shown: Processing? = if (e == null || chosen == null || chosen in e.versions || chosen in loading) chosen else HistoryText.initial(e)
     val text: String? = when {
         e == null -> null
+        shownCustom != null -> e.customVersion(shownCustom)?.version?.text
         shown == null -> if (hideFillers) withoutFillers(e) else e.raw
         else -> e.versions[shown]?.text
     }
     val show: (Processing?) -> Unit = { p -> nav.replaceTop(Screen.HistoryDetail(id, p?.key ?: Screen.HistoryDetail.ORIGIN)) }
+    val showCustom: (String) -> Unit = { modeId -> nav.replaceTop(Screen.HistoryDetail(id, CUSTOM_SHOW + modeId)) }
     val start: (Processing) -> Unit = { p ->
         HistoryJobs.start(ctx, id, p)
         show(p)
@@ -141,7 +150,8 @@ fun HistoryDetailScreen(screen: Screen.HistoryDetail, nav: NavState) {
                 },
                 actions = {
                     // Nicht waehrend diese Fassung neu gerechnet wird: das Ergebnis ersetzte die Bearbeitung.
-                    IconButton(onClick = { nav.push(Screen.HistoryEdit(id, shown ?: Processing.EDITED)) }, enabled = text != null && shown !in loading) {
+                    // Fassungen eigener Modi sind nicht bearbeitbar (das Bearbeiten-Fenster kennt nur Verarbeitungen).
+                    IconButton(onClick = { nav.push(Screen.HistoryEdit(id, shown ?: Processing.EDITED)) }, enabled = text != null && shown !in loading && shownCustom == null) {
                         LoomIcon(R.drawable.ic_edit, stringResource(R.string.history_cd_edit))
                     }
                     EntryMenu(
@@ -175,17 +185,31 @@ fun HistoryDetailScreen(screen: Screen.HistoryDetail, nav: NavState) {
         ) {
             TranscriptText(Modifier.weight(1f)) {
                 item(key = "head") { DisableSelection { HeadCard(e) } }
-                item(key = "chips") { DisableSelection { VersionChips(e, shown, loading, show) } }
+                item(key = "chips") { DisableSelection { VersionChips(e, shown, loading, show, shownCustom, customLoading, showCustom) } }
                 if (text == null) item(key = "loading") { DisableSelection { SkeletonLines() } }
                 else transcriptParagraphs("text", HistoryText.paragraphs(text), nothing)
             }
-            if (shown != null) VersionNote(e, shown)
-            else FillerToggleBar(hideFillers) { hideFillers = it }
+            when {
+                shownCustom != null -> CustomNote(e, shownCustom)
+                shown != null -> VersionNote(e, shown)
+                else -> FillerToggleBar(hideFillers) { hideFillers = it }
+            }
         }
     }
 
     if (showSheet && e != null) {
-        StageSheet(e, loading, LocalAppEnv.current.prefs.promptLevelEnabled, onDismiss = { showSheet = false }) { p ->
+        val prefs = LocalAppEnv.current.prefs
+        val customModes = remember { prefs.prefs.customModes }
+        StageSheet(
+            e, loading, prefs.promptLevelEnabled, onDismiss = { showSheet = false },
+            customModes = customModes,
+            customLoading = customLoading,
+            onPickCustom = { mode ->
+                showSheet = false
+                HistoryJobs.startCustom(ctx, id, mode)
+                showCustom(mode.id)
+            },
+        ) { p ->
             showSheet = false
             if (e.versions[p]?.edited == true) replaceKey = p.key else start(p)
         }
@@ -240,15 +264,44 @@ private fun HeadCard(entry: HistoryEntry) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VersionChips(entry: HistoryEntry, shown: Processing?, loading: List<Processing>, onShow: (Processing?) -> Unit) {
+private fun VersionChips(
+    entry: HistoryEntry,
+    shown: Processing?,
+    loading: List<Processing>,
+    onShow: (Processing?) -> Unit,
+    shownCustom: String?,
+    customLoading: List<String>,
+    onShowCustom: (String) -> Unit,
+) {
     val busy = stringResource(R.string.history_busy)
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        VersionChip(stringResource(R.string.history_origin), selected = shown == null, busy = false, busyLabel = busy) { onShow(null) }
+        VersionChip(stringResource(R.string.history_origin), selected = shown == null && shownCustom == null, busy = false, busyLabel = busy) { onShow(null) }
         (entry.versions.keys + loading.filter { it !in entry.versions }).forEach { p ->
-            VersionChip(processingLabel(p), selected = shown == p, busy = p in loading, busyLabel = busy) { onShow(p) }
+            VersionChip(processingLabel(p), selected = shownCustom == null && shown == p, busy = p in loading, busyLabel = busy) { onShow(p) }
+        }
+        // Eigene Modi (WA-WHATSAPP): Name von damals; noch ohne Fassung zeigt der Chip die Ladeanzeige.
+        val names = entry.custom.associate { it.modeId to it.name }
+        (entry.custom.map { it.modeId } + customLoading.filter { it !in names }).forEach { modeId ->
+            VersionChip(names[modeId] ?: busy, selected = shownCustom == modeId, busy = modeId in customLoading, busyLabel = busy) { onShowCustom(modeId) }
         }
     }
 }
+
+/** ⓘ Eigener Modus „Name“ · Modell bzw. in Fehlerfarbe, warum ohne KI (Diktat ohne Netz). */
+@Composable
+private fun CustomNote(entry: HistoryEntry, modeId: String) {
+    val cv = entry.customVersion(modeId) ?: return
+    val failed = HistoryText.failed(Processing.INSTRUCT, cv.version)
+    val text = when {
+        failed && cv.version.failed != null -> stringResource(R.string.history_note_failed, cv.name, cv.version.failed)
+        failed -> stringResource(R.string.history_note_failed_plain, cv.name)
+        else -> stringResource(R.string.wa_history_custom_note, cv.name, cv.version.model.orEmpty())
+    }
+    TranscriptNote(text, error = failed, icon = if (failed) R.drawable.ic_error else R.drawable.ic_info)
+}
+
+/** Schluessel-Praefix in [Screen.HistoryDetail.show] fuer die Fassung eines eigenen Modus. */
+private const val CUSTOM_SHOW = Screen.HistoryDetail.CUSTOM
 
 @Composable
 private fun VersionChip(label: String, selected: Boolean, busy: Boolean, busyLabel: String, onClick: () -> Unit) {

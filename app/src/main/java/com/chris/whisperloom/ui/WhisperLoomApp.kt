@@ -38,6 +38,7 @@ import com.chris.whisperloom.ui.patchnotes.PatchnotesScreen
 import com.chris.whisperloom.ui.settings.AdvancedScreen
 import com.chris.whisperloom.ui.settings.ButtonKeyboardScreen
 import com.chris.whisperloom.ui.settings.DictionaryScreen
+import com.chris.whisperloom.ui.settings.ModesScreen
 import com.chris.whisperloom.ui.settings.HelpScreen
 import com.chris.whisperloom.ui.settings.LlmAccessScreen
 import com.chris.whisperloom.ui.settings.OfflineTextScreen
@@ -130,6 +131,7 @@ fun WhisperLoomApp(
                 Screen.Refine -> RefineScreen(nav)
                 is Screen.Stage -> StageScreen(screen.stage, screen.way, nav)
                 Screen.Dictionary -> DictionaryScreen(nav)
+                Screen.Modes -> ModesScreen(nav)
                 Screen.Recognition -> RecognitionScreen(nav)
                 Screen.LlmAccess -> LlmAccessScreen(nav)
                 Screen.ButtonKeyboard -> ButtonKeyboardScreen(nav)
@@ -175,11 +177,11 @@ fun startStack(facts: SetupFacts, tutorialSeen: Boolean): List<Screen> {
 
 /**
  * Tutorial beendet ("Los geht's", "Ueberspringen", Zurueck auf Seite 1): das Einsteiger-Heft fuehrt
- * nach Home (Auto-Start, W9). Pro Widgets fuehrt dorthin zurueck, wo es geoeffnet wurde
- * (Widgets-Tab, Hilfe, Erweitert) — nur ohne vorigen Screen nach Home.
+ * nach Home (Auto-Start, W9). Pro Widgets und Neue Funktionen fuehren dorthin zurueck, wo sie geoeffnet
+ * wurden (Widgets-Tab, Hilfe, Erweitert, Angebot auf Home) — nur ohne vorigen Screen nach Home.
  */
 fun finishTutorial(nav: NavState, kind: TutorialKind) {
-    if (kind == TutorialKind.PRO_WIDGETS && nav.canPop) nav.pop() else nav.replaceAll(Screen.Home)
+    if (kind != TutorialKind.BASICS && nav.canPop) nav.pop() else nav.replaceAll(Screen.Home)
 }
 
 /**
@@ -198,6 +200,10 @@ fun applyRoute(nav: NavState, route: RouteRequest, facts: SetupFacts) {
         AppNav.ROUTE_LLM_ACCESS -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Refine, Screen.LlmAccess)
         // Sprachnachrichten-Fenster: "aenderbar unter Einstellungen › Textverbesserung".
         AppNav.ROUTE_REFINE -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Refine)
+        // Verlauf-Taste der Tastatur: Zurueck fuehrt wie aus Home dorthin.
+        AppNav.ROUTE_HISTORY -> nav.replaceAll(startScreen(facts), Screen.History)
+        // „Bearbeiten …“ in der Liste der eigenen Modi der Tastatur: Zurueck fuehrt in die Einstellungen.
+        AppNav.ROUTE_MODES -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Modes)
         // Pro Widgets aus. "agent" kommt noch aus Intents von 3.7.0.
         AppNav.ROUTE_ADVANCED, AppNav.ROUTE_AGENT -> nav.replaceAll(startScreen(facts), Screen.SettingsHub, Screen.Advanced)
         // Kein Mikrofon oder Aufnahme-Notification; mit Profil: dessen Server fehlt, der Editor oeffnet sich.

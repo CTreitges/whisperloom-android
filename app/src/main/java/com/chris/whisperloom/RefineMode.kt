@@ -17,16 +17,23 @@ enum class RefineMode(val key: String) {
     READABLE("readable"),
 
     /** Formt das Diktat zu einem Prompt fuer einen KI-Assistenten (ChatGPT, Claude, Gemini). */
-    PROMPT("prompt");
+    PROMPT("prompt"),
+
+    /**
+     * „Nach Anweisung“: das Diktat ist die Anweisung, das Textmodell schreibt daraus den Text (Vertrag „Plätze und
+     * eigene Modi“). Freigeschaltet wie [PROMPT]. Traegt auch eigene Modi ([Refinement.custom]).
+     */
+    INSTRUCT("instruct");
 
     /**
      * Unter welcher Stufe das Textmodell eingestellt ist ([Prefs.llmModelFor]): die Bereinigung
-     * "Lesbar" rechnet mit dem Glaetten-Modell. null = aus, kein Modell.
+     * "Lesbar" rechnet mit dem Glaetten-Modell. null = aus, kein Modell. "Nach Anweisung" und eigene Modi
+     * ebenso: `llm.stageModels` bekommt keinen neuen Eintrag (aeltere Versionen lehnten ihn ab).
      */
     val modelStage: RefineMode?
         get() = when (this) {
             OFF -> null
-            POLISH, READABLE -> POLISH
+            POLISH, READABLE, INSTRUCT -> POLISH
             BEAUTIFY, SUMMARIZE, PROMPT -> this
         }
 
@@ -40,8 +47,8 @@ enum class RefineMode(val key: String) {
         /** Stufen mit eigenem Schalter "Absaetze" beim Diktat ([Prefs.paragraphsFor]). */
         val PARAGRAPH_STAGES = listOf(POLISH, BEAUTIFY)
 
-        /** Die waehlbaren Stufen — "Prompt" nur fuer die, die sie eingeschaltet haben. */
-        fun settings(promptEnabled: Boolean): List<RefineMode> = if (promptEnabled) SETTINGS + PROMPT else SETTINGS
+        /** Die waehlbaren Stufen — "Prompt" und "Nach Anweisung" nur fuer die, die "Prompt" eingeschaltet haben. */
+        fun settings(promptEnabled: Boolean): List<RefineMode> = if (promptEnabled) SETTINGS + PROMPT + INSTRUCT else SETTINGS
 
         fun fromKey(key: String?): RefineMode = entries.firstOrNull { it.key == key } ?: OFF
     }

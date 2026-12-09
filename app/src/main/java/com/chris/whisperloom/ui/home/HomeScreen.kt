@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -81,6 +82,8 @@ import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.settings.recognitionValue
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
+import com.chris.whisperloom.ui.tutorial.TutorialKind
+import com.chris.whisperloom.ui.tutorial.TutorialOfferCard
 
 /** H — Home (UX-Spec §2.1): Hero-Karte, ReadinessBanner, Status-Karte, Teilen-Hinweis, Fusszeile. */
 @Composable
@@ -108,6 +111,8 @@ fun HomeScreen(nav: NavState) {
         snackbarHost = { SnackbarHost(snack.host) },
     ) { padding ->
         ScrollColumn(padding) {
+            // Bestandsnutzer nach dem Update: einmal "Neu: Tour ansehen?" (WA-TUTORIAL).
+            TutorialOfferCard(prefs.prefs) { nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES)) }
             val ctx = LocalContext.current
             // Pause fuer andere Apps: einschalten kann nur der Nutzer in der Bedienungshilfen-Einstellung.
             val resume = { openOrSnack(ctx, SystemIntents.accessibility(), snack) }
@@ -327,7 +332,8 @@ private fun ReadinessBanner(banner: HomeStatus.Banner, onlineFirst: Boolean, onF
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            FilledTonalButton(onClick = onFix, modifier = Modifier.height(40.dp)) {
+            // Mindesthoehe statt fester Hoehe: bei 200 % Schrift sonst abgeschnitten (WA-FIXES R1, gleiche Klasse).
+            FilledTonalButton(onClick = onFix, modifier = Modifier.heightIn(min = 40.dp)) {
                 Text(stringResource(if (banner == HomeStatus.Banner.PAUSED) R.string.hst_resume else R.string.home_banner_fix))
             }
         }

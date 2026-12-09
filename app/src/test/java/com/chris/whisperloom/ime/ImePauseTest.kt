@@ -6,6 +6,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
 import android.widget.TextView
@@ -29,6 +30,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAudioRecord
+import com.sun.net.httpserver.HttpServer
+import java.net.InetSocketAddress
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -236,7 +239,7 @@ class ImePauseTest {
             idle()
         }
         assertNotEquals(app.getString(R.string.kb_hint_hold), statusText)
-        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.key_retry).visibility)
+        assertEquals(app.getString(R.string.cd_mic_error), mic.contentDescription)
     }
 
     /** Stirbt der Aufnahme-Thread, zeigt die Tastatur die Pause — das Aufgenommene bleibt zum Senden. */
@@ -468,8 +471,41 @@ class ImePauseTest {
         idle()
     }
 
+    /**
+     * WA-FIXES R4: der Dienst antwortet mit 500 — die Statuszeile sagt, was los ist und was hilft, ohne
+     * Code und ohne „API-Fehler“; das Audio bleibt fuer den Tipp auf die Mikro-Taste.
+     */
+    @Test fun serverfehlerZeigtKlartextOhneCode() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { ex ->
+            val body = "keine Antwort".toByteArray()
+            ex.sendResponseHeaders(500, body.size.toLong())
+            ex.responseBody.use { it.write(body) }
+        }
+        server.start()
+        try {
+            Prefs(app).apiBaseUrl = "http://127.0.0.1:${server.address.port}/v1"
+            down()
+            mikro.sprechen(1_000)
+            up()
+            val bis = System.currentTimeMillis() + 20_000
+            while (statusText == app.getString(R.string.kb_transcribing)) {
+                if (System.currentTimeMillis() > bis) fail("Uebertragung endet nicht")
+                Thread.sleep(10)
+                idle()
+            }
+            assertEquals(app.getString(R.string.fix_kb_error_server), statusText)
+            assertFalse(statusText, statusText.contains("500"))
+            assertEquals(app.getString(R.string.cd_mic_error), mic.contentDescription)
+        } finally {
+            server.stop(0)
+        }
+    }
+
     /** Ohne Pause (gehalten): der Zugang fehlt beim Senden — das Audio bleibt fuer "Erneut senden". */
     @Test fun ohneZugangBeimSendenBleibtDasAudio() {
+        val reihe = root.findViewById<ViewGroup>(R.id.key_row)
+        val sichtbarInRuhe = (0 until reihe.childCount).count { reihe.getChildAt(it).visibility == View.VISIBLE }
         down()
         mikro.sprechen(1_000)
         Prefs(app).apiBaseUrl = ""
@@ -482,7 +518,10 @@ class ImePauseTest {
             idle()
         }
         assertEquals(app.getString(R.string.kb_not_configured), statusText)
-        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.key_retry).visibility)
+        // Erneut senden ueber die Mikro-Taste; die Tastenreihe bleibt wie in Ruhe (WA-FIXES R3: keine Zusatztaste,
+        // die die Leertaste staucht).
+        assertEquals(app.getString(R.string.cd_mic_error), mic.contentDescription)
+        assertEquals(sichtbarInRuhe, (0 until reihe.childCount).count { reihe.getChildAt(it).visibility == View.VISIBLE })
     }
 
     /**
@@ -501,20 +540,21 @@ class ImePauseTest {
             Thread.sleep(10)
             idle()
         }
-        val retry = root.findViewById<View>(R.id.key_retry)
-        assertEquals(View.VISIBLE, retry.visibility)
+        // Erneut senden traegt die Mikro-Taste (WA-FIXES R3); ihre Beschreibung zeigt den Fehlerzustand.
+        val fehler = app.getString(R.string.cd_mic_error)
+        assertEquals(fehler, mic.contentDescription)
 
         // Umweg ueber die eigene App (dort ein Eingabefeld, etwa fuer den Schluessel) und zurueck.
         service.onFinishInputView(true)
         service.onStartInputView(feld(app.packageName, 3), false)
-        assertEquals("Feld der eigenen App", View.VISIBLE, retry.visibility)
+        assertEquals("Feld der eigenen App", fehler, mic.contentDescription)
         service.onFinishInputView(true)
         service.onStartInputView(feld(chat.packageName, chat.fieldId), false)
-        assertEquals("Zurueck im selben Feld", View.VISIBLE, retry.visibility)
+        assertEquals("Zurueck im selben Feld", fehler, mic.contentDescription)
 
         service.onFinishInputView(true)
         service.onStartInputView(feld(chat.packageName, 8), false)
-        assertEquals("Anderes Feld beginnt frisch", View.GONE, retry.visibility)
+        assertNotEquals("Anderes Feld beginnt frisch", fehler, mic.contentDescription)
     }
 
     @Test fun offlineGibtEsKeineHoechstlaenge() {

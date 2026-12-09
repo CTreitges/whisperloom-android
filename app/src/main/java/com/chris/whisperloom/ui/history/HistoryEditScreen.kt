@@ -165,6 +165,10 @@ private fun Editor(entry: HistoryEntry, processing: Processing, nav: NavState) {
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 textStyle = MaterialTheme.typography.bodyLarge,
                 label = { Text(stringResource(R.string.history_edit_of, of)) },
+                // „Speichern“ ist bei leerem Text gesperrt — der Grund steht am Feld (WA-FIXES Runde 3).
+                // Leer wird der Text erst durch eine Eingabe: gespeicherte Eintraege sind nie leer.
+                isError = text.isBlank(),
+                supportingText = if (text.isBlank()) ({ Text(stringResource(R.string.fix_err_text_empty)) }) else null,
                 lineLimits = TextFieldLineLimits.MultiLine(),
                 shape = RoundedCornerShape(16.dp),
                 colors = TextFieldDefaults.colors(

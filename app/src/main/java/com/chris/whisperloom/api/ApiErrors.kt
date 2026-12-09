@@ -97,6 +97,24 @@ class ApiNetworkException(cause: IOException) :
 }
 
 /**
+ * Was ein Fehlerstatus des Servers fuer Nutzer bedeutet (WA-FIXES R4): die Oberflaeche zeigt dazu den
+ * naechsten Schritt in Alltagssprache, der Code bleibt in der Meldung der Ausnahme und damit im Log.
+ */
+enum class ApiTrouble { SERVER_DOWN, BUSY, ACCESS_DENIED, NO_CREDIT, REJECTED }
+
+/** null = kein Fehlerstatus vom Server (Netz, Zugang fehlt …); deren Meldungen sind schon Klartext. */
+fun Throwable.apiTrouble(): ApiTrouble? {
+    val code = (this as? ApiHttpException)?.code ?: return null
+    return when {
+        code == 401 || code == 403 -> ApiTrouble.ACCESS_DENIED
+        code == 402 -> ApiTrouble.NO_CREDIT
+        code == 429 -> ApiTrouble.BUSY
+        code == 408 || code >= 500 -> ApiTrouble.SERVER_DOWN
+        else -> ApiTrouble.REJECTED
+    }
+}
+
+/**
  * Ob ein erneuter Versuch ueberhaupt Sinn hat. Netzprobleme und serverseitige
  * Aussetzer sind voruebergehend; ein falscher Key oder ein unbekanntes Modell
  * bleiben auch beim zehnten Versuch falsch.

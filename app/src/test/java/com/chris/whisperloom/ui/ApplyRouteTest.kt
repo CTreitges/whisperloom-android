@@ -59,6 +59,11 @@ class ApplyRouteTest {
         assertEquals(listOf(Screen.Home, Screen.SettingsHub, Screen.Refine), stapel(RouteRequest(AppNav.ROUTE_REFINE)))
     }
 
+    @Test fun modesOeffnetDieSeiteModiUeberDenEinstellungen() {
+        // „Bearbeiten …“ in der Liste der eigenen Modi der Tastatur (WA-KB-SLOTS).
+        assertEquals(listOf(Screen.Home, Screen.SettingsHub, Screen.Modes), stapel(RouteRequest(AppNav.ROUTE_MODES)))
+    }
+
     @Test fun eineUnbekannteRouteLaesstDenStapelInRuhe() {
         // Die Activity ist exportiert: was sie nicht kennt, aendert nichts.
         assertEquals(listOf(Screen.Home, Screen.OfflineText), stapel(RouteRequest("unbekannt")))

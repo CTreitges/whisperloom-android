@@ -1,0 +1,222 @@
+package com.chris.whisperloom.ui.tutorial
+
+import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.Engine
+import com.chris.whisperloom.Prefs
+import com.chris.whisperloom.overlay.FloatingMicService
+import com.chris.whisperloom.ui.WhisperLoomApp
+import com.chris.whisperloom.ui.nav.NavState
+import com.chris.whisperloom.ui.nav.Screen
+import com.chris.whisperloom.ui.nav.SystemStatus
+import com.chris.whisperloom.ui.setup.SetupScreen
+import com.chris.whisperloom.ui.state.AppEnv
+import com.chris.whisperloom.ui.state.LocalAppEnv
+import com.chris.whisperloom.ui.state.PrefsState
+import com.chris.whisperloom.ui.theme.WhisperLoomTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * WA-TUTORIAL Akzeptanz 1: ueber die echte Start-Logik (WhisperLoomApp mit echten Prefs, kein Ersatz fuer den
+ * Versionsstand) zeigt der Erststart die Einsteiger-Tour, ein Bestandsnutzer sieht nach dem Update genau einmal
+ * "Neu: Tour ansehen?", und "Tour gesehen" mit Versionsstand kommt additiv dazu (Vorbestand-Prefs bleiben).
+ * Bewusst nur sichtbare Texte und rohe Pref-Schluessel, damit der Test auch auf der Basis ohne Aenderung laeuft (Rot-Lauf).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h2400dp-xxhdpi")
+class TutorialOfferTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val raw: SharedPreferences get() = ctx.getSharedPreferences("whisperloom", Context.MODE_PRIVATE)
+    private val ready = SystemStatus(micGranted = true, canDrawOverlays = true, a11yRunning = true)
+
+    @Before fun setUp() {
+        raw.edit().clear().commit()
+        Prefs(ctx).apply {
+            engine = Engine.ONLINE
+            apiKey = "sk-test"
+        }
+    }
+
+    private fun env() = AppEnv(PrefsState(Prefs(ctx)), ready) { ready }
+
+    /** Startet die echte App-Wurzel; [restart] baut sie neu auf wie ein neuer App-Start (frischer Back-Stack). */
+    private fun startApp(): () -> Unit {
+        var run by mutableIntStateOf(0)
+        compose.setContent { WhisperLoomTheme { key(run) { WhisperLoomApp(env()) } } }
+        compose.waitForIdle()
+        return {
+            run++
+            compose.waitForIdle()
+        }
+    }
+
+    /** Stand eines Bestandsnutzers vor dem Update: Einsteiger-Tour gesehen, kein Versionsstand der Tour. */
+    private fun bestandVorDemUpdate() {
+        raw.edit()
+            .putBoolean("tutorial_seen", true)
+            .putBoolean("agent_tutorial_seen", true)
+            .putBoolean("welcome_seen", true)
+            .commit()
+    }
+
+    private fun edition(): Int = raw.getInt("tutorial_edition", 0)
+
+    @Test fun erststartZeigtEinsteigerTourUndDanachKeinAngebot() {
+        val restart = startApp()
+        compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
+        // Die automatische Tour bleibt kurz: vier Seiten, keine neuen Kapitel (Pruefer-Befund PR 2, 03 §3.8).
+        compose.onNodeWithContentDescription("Seite 1 von 4").assertIsDisplayed()
+        compose.onNodeWithText("Überspringen").performClick()
+        compose.waitForIdle()
+        assertTrue(Prefs(ctx).tutorialSeen)
+        assertTrue("Versionsstand der Tour gesetzt", edition() >= 1)
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+        restart()
+        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+        compose.onNodeWithText("Diktieren mit dem Knopf").assertDoesNotExist()
+    }
+
+    @Test fun updateZeigtAngebotGenauEinmal() {
+        bestandVorDemUpdate()
+        val restart = startApp()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertIsDisplayed()
+        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Diktieren mit dem Knopf").assertDoesNotExist()
+        // Schon das Erscheinen zaehlt: auch wer die Karte uebergeht, sieht sie beim naechsten Start nicht wieder.
+        assertTrue(edition() >= 1)
+        restart()
+        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+        restart()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+    }
+
+    @Test fun angebotOeffnetTourNeueFunktionenUndFuehrtZurueckNachHome() {
+        bestandVorDemUpdate()
+        startApp()
+        compose.onNodeWithText("Tour ansehen").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 1 von 4").assertIsDisplayed()
+        listOf("Tastatur: Senden und Verlauf", "Markierten Text bearbeiten", "Sprachnachrichten neu verarbeiten").forEach { titel ->
+            compose.onNodeWithText("Weiter").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText(titel).assertIsDisplayed()
+        }
+        compose.onNodeWithText("Los geht's").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+    }
+
+    @Test fun neinDankeBlendetAngebotAus() {
+        bestandVorDemUpdate()
+        startApp()
+        compose.onNodeWithText("Nein, danke").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+        compose.onNodeWithText("Modi und Plätze").assertDoesNotExist()
+        assertTrue(edition() >= 1)
+    }
+
+    @Test fun versionsstandKommtAdditivDazuVorbestandBleibt() {
+        bestandVorDemUpdate()
+        raw.edit().putString("history_mode", "on").putInt("bubble_x", 42).commit()
+        val vorher = raw.all.toMap()
+        startApp()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertIsDisplayed()
+        val nachher = raw.all.toMap()
+        // Alle alten Schluessel unveraendert, neu ist nur der Versionsstand der Tour.
+        assertEquals(vorher, nachher - "tutorial_edition")
+        assertEquals(setOf("tutorial_edition"), nachher.keys - vorher.keys)
+        assertTrue(Prefs(ctx).tutorialSeen)
+        assertTrue(Prefs(ctx).agentTutorialSeen)
+    }
+
+    @Test fun fertigSeiteBietetTourNurAnOhneTourGehtsDirektNachHome() {
+        // R15: nach "Fertig" ist die Tour ein Angebot — "Ohne Tour loslegen" startet den Knopf und fuehrt nach Home.
+        val nav = NavState(listOf(Screen.Setup(Screen.Setup.DONE)))
+        compose.setContent {
+            WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env()) { SetupScreen(Screen.Setup.DONE, nav) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Mit kurzer Tour loslegen").assertIsDisplayed()
+        compose.onNodeWithText("Ohne Tour loslegen").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Screen.Home), nav.snapshot())
+        assertTrue(Prefs(ctx).tutorialSeen)
+        assertTrue(edition() >= 1)
+        val started = shadowOf(ctx as Application).nextStartedService?.component?.className
+        assertEquals(FloatingMicService::class.java.name, started)
+    }
+
+    @Test fun fertigSeiteOhneTourAngebotWennTourSchonGesehen() {
+        bestandVorDemUpdate()
+        val nav = NavState(listOf(Screen.Setup(Screen.Setup.DONE)))
+        compose.setContent {
+            WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env()) { SetupScreen(Screen.Setup.DONE, nav) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Ohne Tour loslegen").assertDoesNotExist()
+    }
+
+    @Test fun hilfeZeigtTourenObenUndOeffnetNeueFunktionen() {
+        raw.edit().putBoolean("tutorial_seen", true).putInt("tutorial_edition", 1).commit()
+        startApp()
+        compose.onNodeWithContentDescription("Anleitung und Hilfe").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Touren").assertIsDisplayed()
+        compose.onNodeWithText("Einsteiger-Tour: Knopf, Tastatur, Sprachnachrichten").assertIsDisplayed()
+        compose.onNodeWithText("Neue Funktionen: Modi, Tastatur, Markieren").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
+        compose.onNodeWithText("Überspringen").performClick()
+        compose.waitForIdle()
+        // Zurueck in die Hilfe, nicht nach Home: die Tour wurde von dort geoeffnet.
+        compose.onNodeWithText("Touren").assertIsDisplayed()
+    }
+
+    @Test fun hilfeAbschnittNeueFunktionenNenntAlleKapitelUndLaesstSichDirektOeffnen() {
+        raw.edit().putBoolean("tutorial_seen", true).putInt("tutorial_edition", 1).commit()
+        val nav = NavState(listOf(Screen.Home, Screen.Help(10)))
+        compose.setContent {
+            WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env()) { com.chris.whisperloom.ui.settings.HelpScreen(10, nav) } }
+        }
+        compose.waitForIdle()
+        listOf(
+            "Modi, Tastatur und Markieren", "Modi und Plätze", "Tastatur: Senden und Verlauf",
+            "Markierten Text bearbeiten", "Sprachnachrichten neu verarbeiten", "Tour zu den neuen Funktionen ansehen",
+        ).forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        compose.onNodeWithText("Modi öffnen").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(Screen.Modes, nav.snapshot().last())
+        assertFalse("Hilfe setzt kein Flag zurueck", raw.getInt("tutorial_edition", 0) < 1)
+    }
+}

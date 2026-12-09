@@ -53,7 +53,7 @@ object HistoryText {
 
     /** Die Verarbeitungen, die "Andere Stufe …" anbietet — wie in den Einstellungen, ohne "Aus", Prompt nur mit Pro. */
     fun stages(prompt: Boolean): List<Processing> =
-        Processing.entries.filter { it != Processing.OFF && it != Processing.EDITED && (prompt || it != Processing.PROMPT) }
+        Processing.entries.filter { it != Processing.OFF && it != Processing.EDITED && (prompt || (it != Processing.PROMPT && it != Processing.INSTRUCT)) }
 
     /** Was der Eintrag beim Oeffnen zeigt: die damals erzeugte Fassung, ohne sie den Ursprung (null). */
     fun initial(entry: HistoryEntry): Processing? = entry.processing.takeIf { it in entry.versions }

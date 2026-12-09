@@ -54,6 +54,9 @@ class SettingsSyncTest {
 
         val exported = JSONObject(SettingsSync.export(Prefs(ctx)))
         val expected = JSONObject(fixture("settings-v1.json"))
+        // Die Fixture ist aelter als die eigenen Modi (WA-MODES-CORE): der Export hat deren Standardwerte zusaetzlich.
+        expected.getJSONObject("refine").put("customModes", JSONArray()).put("customActive", "")
+            .put("slots", JSONArray(listOf("polish", "beautify", "prompt", "instruct")))
         // Fuellwoerter speichert Android als Menge: Reihenfolge ist keine Bedeutung.
         assertEquals(canonical(expected), canonical(exported))
     }
@@ -181,7 +184,7 @@ class SettingsSyncTest {
             """{"schemaVersion": "1"}""" to "schemaVersion",
             """{"language": "en", "history": {"size": 33}}""" to "history.size: eine von 10, 25, 50, 100, 250, 500",
             """{"stt": {"providerId": "gibtsnicht"}}""" to "stt.providerId: Anbieter unbekannt",
-            """{"llm": {"stageModels": {"foo": "x"}}}""" to "llm.stageModels.foo: Stufe unbekannt",
+            """{"llm": {"stageModels": {"foo": "x"}}}""" to "llm.stageModels.foo: Modus unbekannt",
             """{"stt": {"baseUrl": "ftp://x"}}""" to "stt.baseUrl: leer oder http(s)-URL",
             """{"stt": {"readTimeoutSec": 5}}""" to "stt.readTimeoutSec: 0 oder 30–1800",
             """{"refine": {"stage": "laut"}}""" to "refine.stage: eines von",

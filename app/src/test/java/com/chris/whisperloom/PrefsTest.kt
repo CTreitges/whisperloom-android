@@ -195,7 +195,7 @@ class PrefsTest {
     @Test fun promptStufeIstStandardmaessigAus() {
         assertFalse(Prefs(ctx).promptLevelEnabled)
         assertEquals(RefineMode.SETTINGS, RefineMode.settings(promptEnabled = false))
-        assertEquals(RefineMode.SETTINGS + RefineMode.PROMPT, RefineMode.settings(promptEnabled = true))
+        assertEquals(RefineMode.SETTINGS + RefineMode.PROMPT + RefineMode.INSTRUCT, RefineMode.settings(promptEnabled = true))
     }
 
     @Test fun promptGiltNurMitSchalterUndKommtDanachZurueck() {

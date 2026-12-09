@@ -2,6 +2,7 @@ package com.chris.whisperloom.ui.history
 
 import android.content.Context
 import android.util.Log
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.history.History
 import com.chris.whisperloom.history.Processing
 import kotlinx.coroutines.CoroutineScope
@@ -23,8 +24,11 @@ object HistoryJobs {
 
     private const val TAG = "HistoryJobs"
 
-    /** Eine Rechnung: Eintrag + Verarbeitung. */
-    data class Job(val id: String, val processing: Processing)
+    /**
+     * Eine Rechnung: Eintrag + Verarbeitung. Bei einem eigenen Modus (WA-WHATSAPP) steht seine ID in
+     * [modeId], [processing] ist dann [Processing.INSTRUCT].
+     */
+    data class Job(val id: String, val processing: Processing, val modeId: String? = null)
 
     /**
      * Ergebnis einer Rechnung. [saved] = die Fassung liegt im Eintrag. Sonst blieb der Eintrag
@@ -50,17 +54,23 @@ object HistoryJobs {
     val finished: StateFlow<List<Finished>> = _finished.asStateFlow()
 
     /** Startet die Rechnung; laeuft dieselbe schon, nichts. @return true = gestartet */
-    fun start(context: Context, id: String, processing: Processing): Boolean {
-        val job = Job(id, processing)
+    fun start(context: Context, id: String, processing: Processing): Boolean =
+        launch(context, Job(id, processing)) { History.reprocess(it, id, processing) }
+
+    /** Wie [start] mit einem eigenen Modus (WA-WHATSAPP). @return true = gestartet */
+    fun startCustom(context: Context, id: String, mode: CustomMode): Boolean =
+        launch(context, Job(id, Processing.INSTRUCT, mode.id)) { History.reprocessCustom(it, id, mode) }
+
+    private fun launch(context: Context, job: Job, reprocess: (Context) -> History.Reprocessed?): Boolean {
         if (job in _running.getAndUpdate { it + job }) return false
         val app = context.applicationContext
         scope.launch {
             val done = try {
-                val reprocessed = History.reprocess(app, id, processing)
+                val reprocessed = reprocess(app)
                 when {
                     reprocessed == null -> Finished(job, saved = false, gone = true)
                     reprocessed.kept -> Finished(job, saved = false, kept = true)
-                    processing == Processing.OFF || reprocessed.result.refined -> Finished(job, saved = true, note = reprocessed.result.note)
+                    job.processing == Processing.OFF || reprocessed.result.refined -> Finished(job, saved = true, note = reprocessed.result.note)
                     else -> Finished(job, saved = false, reason = reprocessed.result.skipped)
                 }
             } catch (e: Exception) {

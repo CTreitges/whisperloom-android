@@ -29,7 +29,10 @@ import com.chris.whisperloom.api.ServerUrlCheck
 import com.chris.whisperloom.ui.components.ApiKeyField
 import com.chris.whisperloom.ui.components.LoomDropdown
 import com.chris.whisperloom.ui.components.SwitchRow
+import com.chris.whisperloom.ui.components.RequiredField
 import com.chris.whisperloom.ui.components.modelLabel
+import com.chris.whisperloom.ui.components.rememberRequiredField
+import com.chris.whisperloom.ui.components.submitRequired
 import com.chris.whisperloom.ui.components.providerLabel
 import com.chris.whisperloom.ui.components.providerShortName
 import com.chris.whisperloom.ui.state.LocalAppEnv
@@ -46,6 +49,14 @@ fun SttFallbackSection() {
     val access = prefs.sttFallbackAccess()
     val provider = access.provider
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
+    // Pflichtfelder wie im ersten Zugang (WA-FIXES Runde 3): rot erst nach Verlassen oder „Fallback pruefen“.
+    val urlField = rememberRequiredField()
+    val keyField = rememberRequiredField()
+    val modelField = rememberRequiredField()
+    val urlMissing = provider.needsUrl && access.baseUrl.isBlank()
+    val keyMissing = provider.needsKey && !provider.isCustom && access.apiKey.isBlank()
+    val modelMissing = provider.isCustom && prefs.sttFallbackModel.isBlank()
+    val modelError = modelField.error(modelMissing)
 
     FallbackFrame(
         enabled = prefs.sttFallbackEnabled,
@@ -65,6 +76,10 @@ fun SttFallbackSection() {
             key = prefs.sttFallbackKey,
             keyFrom = primary.takeIf { it.provider.id == provider.id && prefs.sttFallbackKey.isBlank() && it.apiKey.isNotBlank() }
                 ?.let { stringResource(R.string.fallback_key_from_stt) },
+            urlField = urlField,
+            urlMissing = urlMissing,
+            keyField = keyField,
+            keyMissing = keyMissing,
             onProvider = { p ->
                 if (p.id != prefs.sttFallbackProviderId) {
                     // Wie beim ersten Anbieter: kein Key und kein Modell gehen an einen anderen Anbieter.
@@ -81,12 +96,12 @@ fun SttFallbackSection() {
             OutlinedTextField(
                 value = prefs.sttFallbackModel,
                 onValueChange = { prefs.sttFallbackModel = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(modelField.modifier),
                 label = { Text(stringResource(R.string.fallback_model)) },
                 placeholder = { Text("whisper-1") },
                 singleLine = true,
-                isError = prefs.sttFallbackModel.isBlank(),
-                supportingText = { Text(stringResource(R.string.model_custom_info)) },
+                isError = modelError,
+                supportingText = { Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.model_custom_info)) },
             )
         } else {
             LoomDropdown(
@@ -99,7 +114,10 @@ fun SttFallbackSection() {
                 onExtra = { showCustomModel = true },
             )
         }
-        TestAccessRow(label = stringResource(R.string.fallback_test)) {
+        TestAccessRow(
+            label = stringResource(R.string.fallback_test),
+            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+        ) {
             AccessTest.stt(prefs.sttFallbackAccess(), Vocabulary.prompt(Vocabulary.entries(prefs.apiPrompt)).text, prefs.language)
         }
         PrivacyLine(stringResource(R.string.fallback_stt_privacy, providerShortName(provider)))
@@ -131,6 +149,13 @@ fun LlmFallbackSection() {
     val provider = access.provider
     var showCustomModel by rememberSaveable { mutableStateOf(false) }
     val catalog = provider.llmModels.isNotEmpty()
+    val urlField = rememberRequiredField()
+    val keyField = rememberRequiredField()
+    val modelField = rememberRequiredField()
+    val urlMissing = provider.needsUrl && access.baseUrl.isBlank()
+    val keyMissing = provider.needsKey && access.apiKey.isBlank()
+    val modelMissing = !catalog && prefs.llmFallbackModel.isBlank()
+    val modelError = modelField.error(modelMissing)
     val recommended = stringResource(R.string.text_models_recommended)
     val recommendedSub = stringResource(
         R.string.text_models_recommended_sub,
@@ -161,6 +186,10 @@ fun LlmFallbackSection() {
             url = prefs.llmFallbackUrl,
             key = prefs.llmFallbackKey,
             keyFrom = keyFrom,
+            urlField = urlField,
+            urlMissing = urlMissing,
+            keyField = keyField,
+            keyMissing = keyMissing,
             onProvider = { p ->
                 if (p.id != prefs.llmFallbackProviderId) {
                     prefs.llmFallbackProviderId = p.id
@@ -188,15 +217,19 @@ fun LlmFallbackSection() {
             OutlinedTextField(
                 value = prefs.llmFallbackModel,
                 onValueChange = { prefs.llmFallbackModel = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(modelField.modifier),
                 label = { Text(stringResource(R.string.fallback_model)) },
                 placeholder = { Text(stringResource(R.string.text_llm_model_placeholder)) },
                 singleLine = true,
-                isError = prefs.llmFallbackModel.isBlank(),
-                supportingText = { Text(stringResource(R.string.model_custom_info)) },
+                isError = modelError,
+                supportingText = { Text(stringResource(if (modelError) R.string.fix_err_model_missing else R.string.model_custom_info)) },
             )
         }
-        TestAccessRow(label = stringResource(R.string.fallback_test), enabled = access.model.isNotBlank()) {
+        // Nicht still gesperrt (WA-FIXES Runde 3): ohne Modell markiert der Tipp das Feld.
+        TestAccessRow(
+            label = stringResource(R.string.fallback_test),
+            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+        ) {
             AccessTest.llm(prefs.llmFallbackAccess(), prefs.language, prefs.prefs.modelCache::rememberNoTemperature)
         }
         PrivacyLine(stringResource(R.string.fallback_llm_privacy, providerShortName(provider)))
@@ -251,6 +284,10 @@ private fun FallbackProviderFields(
     url: String,
     key: String,
     keyFrom: String?,
+    urlField: RequiredField,
+    urlMissing: Boolean,
+    keyField: RequiredField,
+    keyMissing: Boolean,
     onProvider: (Provider) -> Unit,
     onUrl: (String) -> Unit,
     onKey: (String) -> Unit,
@@ -267,19 +304,22 @@ private fun FallbackProviderFields(
     )
     if (provider.needsUrl) {
         val problem = if (url.isBlank()) null else ServerUrlCheck.check(url, provider)
+        val urlError = urlField.error(urlMissing)
         OutlinedTextField(
             value = url,
             onValueChange = onUrl,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(urlField.modifier),
             label = { Text(stringResource(R.string.fallback_url)) },
             placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "https://server:8000/v1") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            isError = access.baseUrl.isBlank() || problem?.severity == ServerUrlCheck.Severity.ERROR,
+            // Rot erst nach Verlassen oder Pruefen, nicht schon beim Einschalten (WA-FIXES Runde 3).
+            isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
             supportingText = {
                 Text(
                     when {
                         problem != null -> urlProblemText(problem)
+                        urlError -> stringResource(R.string.fix_err_url_invalid)
                         provider.isOllama -> stringResource(R.string.text_ollama_url_hint)
                         else -> stringResource(R.string.rec_base_url_hint)
                     },
@@ -290,7 +330,9 @@ private fun FallbackProviderFields(
     ApiKeyField(
         value = key,
         onValueChange = onKey,
+        modifier = keyField.modifier,
         optional = !provider.needsKey || keyFrom != null,
+        error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
         label = stringResource(if (!provider.needsKey || keyFrom != null) R.string.fallback_key_optional else R.string.fallback_key),
     )
     if (keyFrom != null) {

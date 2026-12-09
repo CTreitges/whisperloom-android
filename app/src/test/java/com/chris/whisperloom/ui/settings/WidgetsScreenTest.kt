@@ -700,17 +700,28 @@ class WidgetsScreenTest {
         bearbeiten("Einkauf")
         compose.onNode(adressFeld).performTextInput("bridge.example.de")
         compose.waitForIdle()
-        compose.onNodeWithText("URL muss mit http:// oder https:// beginnen").assertIsDisplayed()
+        compose.onNodeWithText("Gib eine Adresse ein, die mit http:// oder https:// beginnt.").assertIsDisplayed()
     }
 
-    @Test fun pruefenBleibtGesperrtSolangeEtwasFehlt() {
+    @Test fun pruefenMarkiertWasNochFehlt() {
+        // WA-FIXES Runde 3: nicht still gesperrt — der Tipp markiert die fehlenden Felder mit Anweisung.
+        val rot = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
         store.create("Einkauf")
         show()
         bearbeiten("Einkauf")
-        compose.onNodeWithText("Verbindung prüfen").assertIsNotEnabled()
+        compose.onNode(adressFeld).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        compose.onNodeWithText("Verbindung prüfen").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNode(adressFeld).assert(rot)
+        compose.onNode(tokenFeld).assert(rot)
+        compose.onNodeWithText("Trag das Token ein.").assertExists()
         compose.onNode(adressFeld).performTextInput("https://bridge.example.de")
         compose.waitForIdle()
-        compose.onNodeWithText("Verbindung prüfen").assertIsNotEnabled()
+        compose.onNodeWithText("Verbindung prüfen").performClick()
+        compose.waitForIdle()
+        compose.onNode(adressFeld).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        compose.onNode(tokenFeld).assert(rot)
+        compose.onNodeWithText("Es fehlen noch Angaben. Füll die rot markierten Felder aus.").assertExists()
     }
 
     @Test fun pruefenWirdMitAdresseUndTokenMoeglich() {
@@ -743,7 +754,8 @@ class WidgetsScreenTest {
     private fun pruefen() {
         click("Verbindung prüfen")
         compose.waitUntil(10_000) {
-            compose.onAllNodes(hasText("Verbunden", substring = true) or hasText("Fehler:", substring = true))
+            // Fehler stehen seit WA-FIXES R6 ohne Vorsatz „Fehler:“; die Pruef-Fehler hier enden auf „Adresse prüfen“.
+            compose.onAllNodes(hasText("Verbunden", substring = true) or hasText("Adresse prüfen", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -805,7 +817,7 @@ class WidgetsScreenTest {
         } finally {
             server.stop(0)
         }
-        compose.onNodeWithText("Fehler: Server ist keine claude-bridge — Adresse prüfen").assertExists()
+        compose.onNodeWithText("Server ist keine claude-bridge — Adresse prüfen").assertExists()
     }
 
     @Test fun derDatenschutzHinweisStehtDa() {
