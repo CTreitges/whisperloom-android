@@ -1,5 +1,6 @@
 package com.chris.whisperloom.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -7,6 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.chris.whisperloom.R
 
 /**
  * Pflichtfeld nach Leitlinie 03 §3.4 (WA-FIXES R6): rot erst, wenn es leer verlassen oder abgeschickt
@@ -42,3 +46,22 @@ fun rememberRequiredField(): RequiredField {
     val left = rememberSaveable { mutableStateOf(false) }
     return remember(left) { RequiredField(left) }
 }
+
+/**
+ * Ansage nach einem Absenden mit fehlenden Feldern (WA-FIXES Runde 3, Leitlinie 03): sichtbar unter dem
+ * Knopf und als Live-Region, damit TalkBack den Fehler sofort meldet, nicht erst beim Wischen zum Feld.
+ */
+@Composable
+fun MissingFieldsNote(visible: Boolean) {
+    if (!visible) return
+    StatusChip(
+        stringResource(R.string.fix_err_fields_missing),
+        R.drawable.ic_error,
+        MaterialTheme.colorScheme.errorContainer,
+        MaterialTheme.colorScheme.onErrorContainer,
+        Modifier.testTag(MISSING_FIELDS_TAG),
+        live = true,
+    )
+}
+
+const val MISSING_FIELDS_TAG = "missing-fields"

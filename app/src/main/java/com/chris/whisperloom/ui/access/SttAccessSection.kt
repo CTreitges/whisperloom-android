@@ -135,7 +135,8 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 isError = provider.isCustom && modelError,
                 supportingText = if (provider.isCustom) modelSupport else null,
             )
-            LoadModelsButton(server, enabled = access.baseUrl.isNotBlank(), snack = snack) { prefs.sttAccess() }
+            // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
+            LoadModelsButton(server, validate = { submitRequired(urlField to urlMissing) }, snack = snack) { prefs.sttAccess() }
         } else if (provider.isCustom) {
             OutlinedTextField(
                 value = prefs.apiModel,

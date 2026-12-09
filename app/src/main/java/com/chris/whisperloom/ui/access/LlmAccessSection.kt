@@ -96,7 +96,8 @@ fun LlmAccessSection(snack: SnackController) {
     // Together/DeepInfra "wie Erkennung": ihre Liste taugt nur fuer die Erkennung (ModelLists) —
     // also kein Picker, sondern das freie Feld wie ohne Pro.
     val pickable = pro && provider.hasLlm
-    val loadable = !noLlmWithoutOwn && (pickable || provider.isOllama)
+    // "Wie Erkennung" ohne Adresse der Erkennung: hier gibt es kein Feld dafuer, also auch keinen Knopf.
+    val loadable = !noLlmWithoutOwn && (pickable || provider.isOllama) && (useOwn || llm.baseUrl.isNotBlank())
     val modelValue = if (llm.model.isBlank()) "" else modelLabel(llm)
 
     // Lokal gibt es kein Default-Modell: das erste gefundene uebernehmen.
@@ -249,9 +250,10 @@ fun LlmAccessSection(snack: SnackController) {
 
         if (loadable) {
             // Ohne Pro nur Ollama, mit Knopftext wie bisher.
+            // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
             LoadModelsButton(
                 server,
-                enabled = llm.baseUrl.isNotBlank(),
+                validate = { submitRequired(urlField to urlMissing) },
                 snack = snack,
                 label = if (pro) R.string.models_refresh else R.string.text_ollama_load_models,
                 icon = if (pro) R.drawable.ic_refresh else R.drawable.ic_download_for_offline,

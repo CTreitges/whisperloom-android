@@ -679,7 +679,12 @@ class MainFlowTest {
         prefs.llmProviderId = "ollama"
         screen(env()) { LlmAccessScreen(it) }
         compose.onNodeWithText("Dein eigenes Ollama", substring = true).assertExists()
-        compose.onNodeWithText("Modelle vom Server laden").assertIsNotEnabled()
+        // Ohne Adresse nicht still gesperrt (WA-FIXES Runde 3): der Tipp markiert das Adressfeld mit Anweisung.
+        compose.onNodeWithText("Modelle vom Server laden").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("Server-Adresse"))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        compose.onNodeWithText("Gib eine Adresse ein, die mit http:// oder https:// beginnt.").assertExists()
         compose.onNode(hasSetTextAction() and hasText("Server-Adresse")).performTextInput("http://127.0.0.1:1")
         compose.waitForIdle()
         assertEquals("http://127.0.0.1:1", Prefs(ctx).llmUrl)

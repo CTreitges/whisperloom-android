@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
+import com.chris.whisperloom.ui.components.MissingFieldsNote
 import com.chris.whisperloom.ui.components.StatusChip
 import com.chris.whisperloom.ui.components.LoomIcon
 import com.chris.whisperloom.ui.theme.loom
@@ -42,13 +43,16 @@ fun TestAccessRow(
 ) {
     var working by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<AccessTest.Outcome?>(null) }
+    // Abgeschickt mit fehlenden Pflichtfeldern: Ansage unter dem Knopf (WA-FIXES Runde 3).
+    var missing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalButton(
             onClick = onClick@{
                 outcome = null
-                if (!validate()) return@onClick
+                missing = !validate()
+                if (missing) return@onClick
                 working = true
                 scope.launch {
                     val result = withContext(Dispatchers.IO) { test() }
@@ -67,6 +71,7 @@ fun TestAccessRow(
             Spacer(Modifier.width(8.dp))
             Text(label)
         }
+        MissingFieldsNote(missing)
         AnimatedVisibility(visible = outcome != null) {
             outcome?.let { ResultChip(it) }
         }
