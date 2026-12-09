@@ -186,6 +186,17 @@ class BubbleRotationPlacementTest {
         assertEquals(BubblePos(380 - rahmen(), 420), lage())
     }
 
+    @Test fun schwebendeLeisteImQuerformat_reichtFastBisUntenUndIstTrotzdemKeinBoden() {
+        // Emulator-Befund quer: Leiste (21,268)-(169,828) bei 1080 Hoehe; ohne Breiten-Regel galt sie als angedockt.
+        starten()
+        konfiguration("+land")
+        val leiste = Box(8, 100, 60, 380)
+        layout = FieldLayout(querNachname, listOf(querVorname), leiste)
+        melden(leiste)
+        regelEingehalten(querNachname, listOf(querVorname, leiste), tastatur = null)
+        assertEquals(BubblePos(780 - rahmen(), 160), lage())
+    }
+
     @Test fun gegenprobe_verschobenerKnopfBleibtNachDrehenUndTastaturWechsel() {
         sp().edit().putInt("float_x", 40).putInt("float_y", 170).commit()
         val vorher = sp().all.toMap()
@@ -207,10 +218,11 @@ class BubbleRotationPlacementTest {
     }
 
     @Test fun angedocktOderSchwebend() {
-        assertTrue("Hochformat, Navigationsleiste darunter", BubblePlacement.isDocked(Box(0, 1580, 1080, 2337), 2400))
-        assertTrue("Querformat mit Drei-Tasten-Leiste", BubblePlacement.isDocked(Box(0, 560, 2400, 954), 1080))
-        assertTrue("Einhand-Modus unten", BubblePlacement.isDocked(Box(120, 1600, 1080, 2400), 2400))
-        assertFalse("Gboard-Leiste links (Emulator)", BubblePlacement.isDocked(Box(21, 928, 169, 1488), 2400))
-        assertFalse("schwebende Tastatur mitten im Bild", BubblePlacement.isDocked(Box(100, 700, 900, 1300), 2400))
+        assertTrue("Hochformat, Navigationsleiste darunter", BubblePlacement.isDocked(Box(0, 1580, 1080, 2337), 1080, 2400))
+        assertTrue("Querformat mit Drei-Tasten-Leiste", BubblePlacement.isDocked(Box(0, 560, 2400, 954), 2400, 1080))
+        assertTrue("Einhand-Modus unten", BubblePlacement.isDocked(Box(120, 1600, 1080, 2400), 1080, 2400))
+        assertFalse("Gboard-Leiste links (Emulator)", BubblePlacement.isDocked(Box(21, 928, 169, 1488), 1080, 2400))
+        assertFalse("Gboard-Leiste links quer (Emulator)", BubblePlacement.isDocked(Box(21, 268, 169, 828), 2400, 1080))
+        assertFalse("schwebende Tastatur mitten im Bild", BubblePlacement.isDocked(Box(100, 700, 900, 1300), 1080, 2400))
     }
 }

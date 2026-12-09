@@ -68,7 +68,7 @@ object BubblePlacement {
     ): Placement {
         val field = layout.field
         val keyboard = layout.keyboard
-        val dockedTop = keyboard?.takeIf { isDocked(it, screenH) }?.top
+        val dockedTop = keyboard?.takeIf { isDocked(it, screenW, screenH) }?.top
         val usableBottom = (dockedTop ?: screenH).coerceIn(0, screenH)
         fun fit(x: Int, y: Int) = BubblePosition.clamp(x, y, width, height, screenW, usableBottom)
         fun box(p: BubblePos) = Box(p.x, p.y, p.x + width, p.y + height)
@@ -101,10 +101,12 @@ object BubblePlacement {
     }
 
     /**
-     * Unten angedockt = der Abstand unter der Tastatur ist kleiner als sie hoch ist (nur Navigationsleiste darunter).
-     * Schwebende Leisten und Tastaturen mitten im Bild sind es nicht: ihre Oberkante ist kein Boden fuer den Knopf.
+     * Unten angedockt = mindestens halb so breit wie der Bildschirm und der Abstand darunter kleiner als ihre Hoehe
+     * (nur Navigationsleiste darunter). Schwebende Leisten (Gboard bei Maus oder Hardware-Tastatur, auch quer, wo die
+     * Leiste fast bis unten reicht) und Tastaturen mitten im Bild sind es nicht: ihre Oberkante ist kein Boden.
      */
-    fun isDocked(keyboard: Box, screenH: Int): Boolean = screenH - keyboard.bottom < keyboard.bottom - keyboard.top
+    fun isDocked(keyboard: Box, screenW: Int, screenH: Int): Boolean =
+        (keyboard.right - keyboard.left) * 2 >= screenW && screenH - keyboard.bottom < keyboard.bottom - keyboard.top
 
     /** Schiebt den Knopf unter jedes ueberlappende Feld, bis er frei steht; null = unten kein Platz. */
     private fun dodgeDown(start: BubblePos, width: Int, height: Int, blockers: List<Box>, usableBottom: Int): BubblePos? {
