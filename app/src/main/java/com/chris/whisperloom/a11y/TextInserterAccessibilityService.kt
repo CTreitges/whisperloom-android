@@ -13,6 +13,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.annotation.VisibleForTesting
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.history.HistoryPolicy
 import com.chris.whisperloom.overlay.Box
@@ -130,11 +131,11 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
     /** Momentaufnahme ueber alle Fenster (flagRetrieveInteractiveWindows). */
     private fun currentFocusState(): FieldFocus =
-        focusOf(windows.map { it.type }, findFocus(AccessibilityNodeInfo.FOCUS_INPUT), prefs?.bubbleUnknownFields == true)
+        focusOf(windows.map { it.type }, inputFocusLookup(this), prefs?.bubbleUnknownFields == true)
 
     /** Lage des Fokusfelds fuer die Knopf-Position (WA-BTN-POS); nur Rechtecke, kein Inhalt. */
     private fun currentFieldLayout(): FieldLayout? {
-        val focused = resolveInputFocus(findFocus(AccessibilityNodeInfo.FOCUS_INPUT))?.takeIf { it.isEditable } ?: return null
+        val focused = resolveInputFocus(inputFocusLookup(this))?.takeIf { it.isEditable } ?: return null
         val keyboardTop = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             ?.let { w -> Rect().also { w.getBoundsInScreen(it) }.top }
         return FieldLayout(boxOf(focused), otherEditables(focused.window?.root, focused), keyboardTop)
@@ -175,6 +176,14 @@ class TextInserterAccessibilityService : AccessibilityService() {
         private var instance: TextInserterAccessibilityService? = null
 
         fun isRunning(): Boolean = instance != null
+
+        /**
+         * Eingabefokus ueber alle Fenster (`findFocus(FOCUS_INPUT)` der Bedienungshilfe). Naht fuer Tests: Robolectric
+         * bildet diese Abfrage nicht nach; die Entscheidung darueber (Passwort, Wirt, Einfuegen) bleibt echt.
+         */
+        @VisibleForTesting
+        internal var inputFocusLookup: (AccessibilityService) -> AccessibilityNodeInfo? =
+            { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
 
         /** Fuer andere Apps pausieren ([pauseForOtherApps]); false = Bedienungshilfe war schon aus. Nur auf Nutzer-Aktion. */
         fun pause(): Boolean {
@@ -327,7 +336,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
          */
         fun focusedIsPassword(): Boolean =
             instance?.let {
-                passwordFocus(resolveInputFocus(it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)), it.focusedField())
+                passwordFocus(resolveInputFocus(inputFocusLookup(it)), it.focusedField())
             } ?: false
 
         /**
