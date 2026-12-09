@@ -2,6 +2,8 @@ package com.chris.whisperloom.a11y
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -47,6 +49,16 @@ class PauseTileService : TileService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = sub
         tile.contentDescription = "${tile.label}, $sub"
         tile.updateTile()
+    }
+
+    companion object {
+        /**
+         * Kachel neu zeichnen lassen, wenn sich der Zustand ausserhalb der Kachel aendert (Kurzbefehl, Einstellungen,
+         * Schalter in der App). Ohne das zeigte sie im Emulator nach dem Wiedereinschalten kurz noch "Pausiert".
+         */
+        fun refresh(context: Context) {
+            runCatching { requestListeningState(context, ComponentName(context, PauseTileService::class.java)) }
+        }
     }
 
     // Unter API 34 gibt es nur die Intent-Variante; ab 34 nimmt der Zweig unten die PendingIntent-Variante.

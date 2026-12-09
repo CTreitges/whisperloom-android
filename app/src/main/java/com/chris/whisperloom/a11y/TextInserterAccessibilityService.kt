@@ -35,6 +35,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
         instance = this
         // Verbunden heisst: der Nutzer hat die Bedienungshilfe (wieder) eingeschaltet — eine Pause ist vorbei.
         prefs = Prefs(this).also { it.kassePaused = false; it.observe(onPrefsChange) }
+        PauseTileService.refresh(this)
         syncBubble()
         FloatingMicService.overlayConnected() // laeuft der Knopf schon, holt er sein Fenster mit diesem Token nach (K3)
         report()
@@ -46,6 +47,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
      */
     override fun onUnbind(intent: Intent?): Boolean {
         release()
+        PauseTileService.refresh(this) // Kachel zeigt "Pausiert" bzw. aus, auch wenn die Einstellung den Dienst trennt
         return super.onUnbind(intent)
     }
 

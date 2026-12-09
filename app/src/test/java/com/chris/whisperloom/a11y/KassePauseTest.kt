@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.provider.Settings
+import android.service.quicksettings.Tile
+import android.service.quicksettings.TileService
 import android.widget.TextView
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsOff
@@ -49,6 +51,7 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowAccessibilityService
 import org.robolectric.shadows.ShadowSettings
+import org.robolectric.shadows.ShadowTileService
 import org.robolectric.util.ReflectionHelpers
 
 /**
@@ -62,7 +65,11 @@ import org.robolectric.util.ReflectionHelpers
  * Einstellung gestrichen) zeigt die Pruef-App im Emulator.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w411dp-h2400dp-xxhdpi", shadows = [KassePauseTest.ShadowDisableSelf::class])
+@Config(
+    sdk = [35],
+    qualifiers = "w411dp-h2400dp-xxhdpi",
+    shadows = [KassePauseTest.ShadowDisableSelf::class, KassePauseTest.ShadowTileRefresh::class],
+)
 class KassePauseTest {
 
     @Implements(AccessibilityService::class)
@@ -77,6 +84,20 @@ class KassePauseTest {
         }
     }
 
+    /** Zaehlt, wie oft die Kachel zum Neuzeichnen angestossen wird (System-Aufruf an die Statusleiste). */
+    @Implements(TileService::class)
+    class ShadowTileRefresh : ShadowTileService() {
+        companion object {
+            var calls = 0
+
+            @JvmStatic
+            @Implementation
+            fun requestListeningState(context: Context, component: ComponentName) {
+                if (component.className == PauseTileService::class.java.name) calls++
+            }
+        }
+    }
+
     @get:Rule
     val compose = createComposeRule()
 
@@ -86,6 +107,7 @@ class KassePauseTest {
     @Before fun aufbau() {
         sp().edit().clear().commit()
         ShadowDisableSelf.calls = 0
+        ShadowTileRefresh.calls = 0
         ShadowSettings.setCanDrawOverlays(true)
     }
 
@@ -205,6 +227,31 @@ class KassePauseTest {
         assertTrue(ShareTranscribeActivity::class.java.name in ziele)
         val activity = Robolectric.buildActivity(ShareTranscribeActivity::class.java, share).setup().get()
         assertFalse("Teilen-Activity laeuft", activity.isDestroyed)
+    }
+
+    /** Emulator-Fund: nach dem Wiedereinschalten per Kurzbefehl zeigte die Kachel kurz noch "Pausiert". */
+    @Test fun kachelZeigtZustandPausiertPerTippUndWirdBeiJedemWechselAngestossen() {
+        Prefs(app).bubbleEnabled = true
+        bedienungshilfeVerbinden()
+        assertEquals("Verbinden stoesst die Kachel an", 1, ShadowTileRefresh.calls)
+
+        val kachel = Robolectric.buildService(PauseTileService::class.java).create().get()
+        kachel.onStartListening()
+        assertEquals(Tile.STATE_ACTIVE, kachel.qsTile.state)
+        assertEquals(app.getString(R.string.kasse_tile_active), kachel.qsTile.subtitle)
+
+        kachel.onClick()
+        assertEquals("Tipp auf die aktive Kachel pausiert", 1, ShadowDisableSelf.calls)
+        assertEquals(0, gebunden())
+        assertEquals(Tile.STATE_INACTIVE, kachel.qsTile.state)
+        assertEquals(app.getString(R.string.kasse_tile_paused), kachel.qsTile.subtitle)
+
+        systemTrenntDieBedienungshilfe()
+        assertEquals("Trennen stoesst die Kachel an", 2, ShadowTileRefresh.calls)
+        bedienungshilfeVerbinden()
+        assertEquals("Wiedereinschalten stoesst die Kachel an", 3, ShadowTileRefresh.calls)
+        kachel.onStartListening()
+        assertEquals(Tile.STATE_ACTIVE, kachel.qsTile.state)
     }
 
     @Test fun kachelEntscheidetNachZustand() {
