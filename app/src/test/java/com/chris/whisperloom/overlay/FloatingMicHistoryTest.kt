@@ -134,6 +134,23 @@ class FloatingMicHistoryTest {
         assertFalse(TextInserterAccessibilityService.isPassword(knoten(false, text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)))
     }
 
+    /** Naht fuer Wege ohne Diktat (Verlauf-Panel, #65): folgt [FloatingMicService.targetLock], unklarer Wirt sperrt mit. */
+    @Test fun targetIsPasswordFolgtDerSperreStreng() {
+        val originalIsPassword = FloatingMicService.targetIsPassword
+        try {
+            FloatingMicService.targetLock = { strict -> if (strict) FocusLock.UNCLEAR_HOST else FocusLock.NONE }
+            assertTrue("unklarer Wirt sperrt das Panel", FloatingMicService.targetIsPassword())
+            FloatingMicService.targetLock = { FocusLock.PASSWORD }
+            assertTrue(FloatingMicService.targetIsPassword())
+            FloatingMicService.targetLock = { FocusLock.NONE }
+            assertFalse(FloatingMicService.targetIsPassword())
+            FloatingMicService.targetIsPassword = { true }
+            assertTrue("setzbar wie vorher", FloatingMicService.targetIsPassword())
+        } finally {
+            FloatingMicService.targetIsPassword = originalIsPassword
+        }
+    }
+
     @Test fun ohneBedienungshilfeIstDasZielUnbekannt() {
         assertEquals(FocusLock.NONE, TextInserterAccessibilityService.focusLock(startedAtUnknownHost = true))
     }

@@ -893,6 +893,13 @@ class FloatingMicService : Service() {
         @VisibleForTesting
         internal var targetLock: (Boolean) -> FocusLock = TextInserterAccessibilityService::focusLock
 
+        /**
+         * Gesperrtes Ziel ohne Diktat-Bezug (Verlauf-Panel u. a.): streng wie vor dieser Aenderung, also auch ein
+         * unklarer Wirt sperrt. Setzbare Naht fuer Tests, Standard zeigt auf [targetLock].
+         */
+        @VisibleForTesting
+        internal var targetIsPassword: () -> Boolean = { targetLock(true) != FocusLock.NONE }
+
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur (Tests setzen sie direkt). */
         internal var fieldLayout: () -> FieldLayout? = TextInserterAccessibilityService::fieldLayout
 
