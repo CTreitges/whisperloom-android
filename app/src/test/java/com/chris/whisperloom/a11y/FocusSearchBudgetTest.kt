@@ -145,6 +145,21 @@ class FocusSearchBudgetTest {
         assertTrue(wirt.suchen - vorher <= 1)
     }
 
+    @Test fun scrollUndInhaltsaenderungImUngeloestenWebfeldSuchenNicht() {
+        // Zusammenspiel mit FOLGE-BTN-SCROLL: Scroll- und Inhalts-Ereignisse melden die Feldlage nur mit gefundenem
+        // Feld neu; im ungeloesten Web-Feld (lastField null) umgehen sie die Drossel der Auswahl-Ereignisse nicht.
+        val feld = Knoten(editable = true, focused = true)
+        val wirt = wirtHinterGrenze(feld).also { fokus = it }
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        val vorher = wirt.suchen
+        repeat(50) {
+            ereignis(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, feld)
+            ereignis(AccessibilityEvent.TYPE_VIEW_SCROLLED, feld)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TextInserterAccessibilityService.MOVE_CHECK_MS))
+        }
+        assertEquals("ungeloestes Feld: Scrollen und Inhaltsaenderung suchen nicht", vorher, wirt.suchen)
+    }
+
     // --- Invalidierung: Fenster-, Fokus- und Feldwechsel suchen neu ---------------
 
     @Test fun nachFensterwechselWirdNeuGesucht() {
