@@ -8,7 +8,8 @@ Mit `--secrets-job <job>` zusaetzlich die Job-Trennung (Audit B4 Teil 2): `secre
 einem Workflow nur innerhalb dieses Jobs stehen (nicht in anderen Jobs, nicht im Workflow-Kopf),
 und dieser Job nutzt nur GitHub-eigene Aktionen (`actions/*`). Ein Workflow ohne Secrets besteht.
 Secret-Zugriff = `secrets.X`, `secrets['X']`, `toJSON(secrets)` oder `secrets: inherit`. Die if-Bedingung
-des Jobs muss vorhanden sein, `refs/heads/main` und `refs/tags/` nennen und darf `pull_request` nicht nennen.
+des Jobs muss vorhanden sein, `refs/heads/main` und `refs/tags/` nennen, darf `pull_request` nicht nennen
+und muss genau IF_SIGNED lauten (jede Aenderung der Bedingung = bewusste Aenderung hier).
 
 Aufruf: python3 tools/check_actions_pinned.py [--secrets-job <job>] [<workflow.yml> ...]
         (ohne Dateien: alle .github/workflows/*.yml und *.yaml; Exit 0 = ok, 1 = Befund)"""
@@ -30,6 +31,11 @@ TOP = re.compile(r"^[^\s#]")
 SECRET_ACCESS = re.compile(r"\bsecrets\s*[.\[)]|\bsecrets\s*:\s*inherit\b", re.IGNORECASE)
 # if-Zeile direkt unter dem Job-Kopf (vier Leerzeichen Einzug)
 JOB_IF = re.compile(r"^    if:\s*(.*)$")
+# Einzig erlaubte Bedingung des Signier-Jobs: manuell, oder Push auf main bzw. einen Tag.
+IF_SIGNED = (
+    "github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && "
+    "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')))"
+)
 
 
 def reads_secret(line: str) -> bool:
@@ -92,6 +98,9 @@ def check_job_if(path: pathlib.Path, lines: list[str], owner: list[str | None], 
             bad.append(f"{path.name}: if-Bedingung von Job {job} nennt {need} nicht")
     if "pull_request" in cond:
         bad.append(f"{path.name}: if-Bedingung von Job {job} erlaubt pull_request")
+    # Fest verdrahtet (Nachpruefung Sec, m8): jede Aenderung der Bedingung braucht eine bewusste Aenderung hier.
+    if not bad and cond != IF_SIGNED:
+        bad.append(f"{path.name}: if-Bedingung von Job {job} weicht von IF_SIGNED ab: {cond}")
     return bad
 
 

@@ -11,10 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_actions_pinned as cap  # noqa: E402
 
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
-IF_SIGNED = (
-    "github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && "
-    "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')))"
-)
+IF_SIGNED = cap.IF_SIGNED
 
 
 class CheckActionsPinnedTest(unittest.TestCase):
@@ -144,6 +141,16 @@ class CheckActionsPinnedTest(unittest.TestCase):
         code, out = self.run_job_check(text)
         self.assertEqual(code, 1, out)
         self.assertIn("refs/tags/", out)
+
+    def test_m8_signing_job_if_widened_to_every_push_fails(self):
+        text = self.SEPARATED.replace(IF_SIGNED, IF_SIGNED + " || github.event_name == 'push'")
+        code, out = self.run_job_check(text)
+        self.assertEqual(code, 1, out)
+        self.assertIn("weicht von IF_SIGNED ab", out)
+
+    def test_real_build_yml_signing_job_if_is_exactly_if_signed(self):
+        lines = (cap.WORKFLOWS / "build.yml").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(cap.job_if(lines, cap.job_of_lines(lines), "release-signed"), IF_SIGNED)
 
     def test_signing_job_multiline_if_is_read(self):
         text = self.SEPARATED.replace(f"    if: {IF_SIGNED}\n", f"    if: >-\n      {IF_SIGNED}\n")
