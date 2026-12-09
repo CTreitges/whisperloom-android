@@ -73,16 +73,23 @@ object RefinePrompt {
      * Frage oder Bitte ("schreib mir …", "wie spaet ist es …") — ohne klare Grenze beantwortet oder
      * erfuellt das Modell sie, statt sie zu bearbeiten (Spotlighting, Hines et al. 2024).
      * [TextRefiner] nimmt die Markierungen wieder heraus, falls das Modell sie zurueckgibt.
-     * Markierungen im Text fallen weg ([stripMarkers]), damit er den Block nicht schliessen kann — auf jedem Weg
-     * (Diktat, eingebaute Modi, Prompt, eigene Modi, Markieren-Menue mit fremdem Text).
+     * Markierungen im Text werden entschaerft ([neutralizeMarkers]), damit er den Block nicht schliessen kann — auf
+     * jedem Weg (Diktat, eingebaute Modi, Prompt, eigene Modi, Markieren-Menue mit fremdem Text).
      */
     fun userText(raw: String, german: Boolean): String {
         val tag = if (german) TAG_DE else TAG_EN
-        return "<$tag>\n${stripMarkers(raw)}\n</$tag>"
+        return "<$tag>\n${neutralizeMarkers(raw)}\n</$tag>"
     }
 
-    /** Entfernt alle Block-Markierungen der Vorlagen ([ALL_MARKERS]) aus nicht vertrauenswuerdigem Text. */
-    fun stripMarkers(text: String): String = text.replace(ALL_MARKERS, "")
+    /**
+     * Entschaerft alle Block-Markierungen der Vorlagen in nicht vertrauenswuerdigem Text: das `<` vor einem
+     * Marker-Namen wird `‹`, das schliessende `>` des Tags `›` (wie [com.chris.whisperloom.select.RewritePrompt]).
+     * Entfernt wird nichts — so kann sich aus dem Rest kein neuer Tag zusammensetzen (`</dik</diktat>tat>`), und
+     * Text wie `<Auftrag 4711>` behaelt seinen Inhalt. Idempotent: danach steht vor keinem Marker-Namen mehr ein `<`.
+     */
+    fun neutralizeMarkers(text: String): String = MARKER_START.replace(text) { m ->
+        "‹" + m.groupValues[1] + m.groupValues[2].replace('>', '›')
+    }
 
     /**
      * Vorlage "Nach Anweisung" (`instruct`), zeichengleich zum Vertrag „Plätze und eigene Modi“ — Paritaetsquelle fuer
@@ -92,9 +99,9 @@ object RefinePrompt {
 
     /**
      * Nutzer-Nachricht bei "Nach Anweisung": das Diktat ist die Anweisung, zwischen `<anweisung>`-Markierungen (in
-     * beiden Sprachen, wie die Vorlage). Markierungen im Diktat fallen weg, damit es den Block nicht schliessen kann.
+     * beiden Sprachen, wie die Vorlage). Markierungen im Diktat werden entschaerft, damit es den Block nicht schliessen kann.
      */
-    fun instructUserText(raw: String): String = "<$TAG_INSTRUCT>\n${stripMarkers(raw)}\n</$TAG_INSTRUCT>"
+    fun instructUserText(raw: String): String = "<$TAG_INSTRUCT>\n${neutralizeMarkers(raw)}\n</$TAG_INSTRUCT>"
 
     /**
      * System-Prompt eines eigenen Modus: fester Rahmen + die Anweisung des Nutzers als eigener Block (Konzept §3, §5).
@@ -123,7 +130,7 @@ object RefinePrompt {
             "Reply only with the finished text, without an introduction, explanation, quotation marks or the <$TAG_EN> markers."
     }
 
-    /** Nutzer-Nachricht eines eigenen Modus: wie [userText] (Markierungen im Diktat fallen weg). */
+    /** Nutzer-Nachricht eines eigenen Modus: wie [userText] (Markierungen im Diktat werden entschaerft). */
     fun customUserText(raw: String, german: Boolean): String = userText(raw, german)
 
     /**
@@ -142,14 +149,20 @@ object RefinePrompt {
     private const val TAG_EN = "dictation"
     private const val TAG_INSTRUCT = "anweisung"
 
+    private const val MARKER_NAMES = "diktat|dictation|anweisung|instruction|auftrag|task|auswahl|selection"
+
     /**
-     * Alle Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus, Markierung des Markieren-Menues),
-     * beide Sprachen, jede Schreibweise, auch „< /Diktat >“ und Tags mit Attributen: Modelle lesen sie oft trotzdem als Tag.
+     * Beginn einer Markierung der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus, Markierung des
+     * Markieren-Menues), beide Sprachen, jede Schreibweise, auch „< /Diktat >“, Tags mit Attributen und ohne `>`:
+     * Modelle lesen sie oft trotzdem als Tag. Gruppe 1 = alles nach dem `<` bis zum Namen, Gruppe 2 = Rest bis `>`.
      */
-    internal val ALL_MARKERS = Regex(
-        "<\\s*/?\\s*(diktat|dictation|anweisung|instruction|auftrag|task|auswahl|selection)\\b[^<>]*>",
-        RegexOption.IGNORE_CASE,
-    )
+    private val MARKER_START = Regex("<(\\s*/?\\s*(?:$MARKER_NAMES)\\b)([^<>]*>)?", RegexOption.IGNORE_CASE)
+
+    /**
+     * Echte Markierungen der Vorlagen in der Antwort des Modells (`<diktat>`, `< /Auswahl >`), ohne Attribute: nur
+     * die entfernt [TextRefiner.cleanFree]. Text wie `<Auftrag 4711>` ist Inhalt und bleibt.
+     */
+    internal val ALL_MARKERS = Regex("<\\s*/?\\s*(?:$MARKER_NAMES)\\s*>", RegexOption.IGNORE_CASE)
     private val WHITESPACE = Regex("\\s+")
 
     /**
