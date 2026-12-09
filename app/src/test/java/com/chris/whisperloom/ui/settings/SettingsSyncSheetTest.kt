@@ -19,6 +19,7 @@ import com.chris.whisperloom.ui.state.PrefsState
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -109,8 +110,33 @@ class SettingsSyncSheetTest {
 
         compose.onNodeWithText("${preview.changes.size} Einstellungen ändern sich:").assertExists()
         compose.onNodeWithText("… und $more weitere").assertExists()
-        compose.onNodeWithText("• ${preview.changes[11]}").assertExists()
-        compose.onNodeWithText("• ${preview.changes[12]}").assertDoesNotExist()
+        compose.onNodeWithText("• ${syncChangeLabel(ctx.resources, preview.changes[11])}").assertExists()
+        compose.onNodeWithText("• ${syncChangeLabel(ctx.resources, preview.changes[12])}").assertDoesNotExist()
+    }
+
+    @Test fun vorschauNenntDenModusStattDesRohenSchluessels() {
+        // Vertrag "sichtbar ueberall: Modus": die Vorschau zeigt nie `refine.stage`, die Datei behaelt den Pfad.
+        val preview = SettingsSync.preview(prefs, """{"refine": {"stage": "beautify"}, "share": {"stage": "summarize"}}""")
+        assertTrue(preview.changes.toString(), preview.changes.containsAll(listOf("refine.stage", "share.stage")))
+        compose.setContent { WhisperLoomTheme { ImportDialog(preview, onApply = {}, onDismiss = {}) } }
+
+        compose.onNodeWithText("• Modus beim Diktat").assertExists()
+        compose.onNodeWithText("• Modus für Sprachnachrichten").assertExists()
+        compose.onNodeWithText("refine.stage", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("share.stage", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun namenDerModusPfadeUndRohePfadeSonst() {
+        val res = ctx.resources
+        assertEquals("Modell für Verschönern", syncChangeLabel(res, "llm.stageModels.beautify"))
+        assertEquals("Modell für Glätten", syncChangeLabel(res, "llm.stageModels.polish"))
+        assertEquals("Modus „Prompt“ anbieten", syncChangeLabel(res, "refine.promptEnabled"))
+        assertEquals("Eigene Modi", syncChangeLabel(res, "refine.customModes"))
+        assertEquals("Aktiver eigener Modus", syncChangeLabel(res, "refine.customActive"))
+        assertEquals("Plätze der Modus-Leiste", syncChangeLabel(res, "refine.slots"))
+        // Ohne eigenen Namen bleibt der Pfad sichtbar, auch ein unbekannter Modus.
+        assertEquals("stt.providerId", syncChangeLabel(res, "stt.providerId"))
+        assertEquals("llm.stageModels.foo", syncChangeLabel(res, "llm.stageModels.foo"))
     }
 
     @Test fun ungueltigeDateiZeigtDenFehlerOhneUebernehmen() {

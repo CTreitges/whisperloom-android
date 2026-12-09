@@ -44,7 +44,7 @@ import org.robolectric.shadows.ShadowDialog
 
 /**
  * Screenshots des Verlaufs (3.9.0) zum Ansehen, keine Pixel-Vergleiche: Liste, leer, Eintrag, Sheet
- * "Andere Stufe …", Bearbeiten, Verlauf-Einstellungen, Hub mit VERLAUF und Home-Titelleiste — dazu
+ * "Anderer Modus …", Bearbeiten, Verlauf-Einstellungen, Hub mit VERLAUF und Home-Titelleiste — dazu
  * 360 dp mit doppelter Schrift. PNGs nach app/build/reports/screenshots/. Wie SettingsScreenshotTest:
  * auf linux-aarch64 uebersprungen, unter qemu (x86_64-JVM) ausfuehrbar.
  */
@@ -180,10 +180,10 @@ class HistoryScreenshotTest {
         val id = vieleFassungen()
         show(Screen.Home, Screen.History, Screen.HistoryDetail(id))
         ui.waitFor("Komme morgen später, mein Zug fällt aus.")
-        compose.onNodeWithText("Andere Stufe …").performClick()
+        compose.onNodeWithText("Anderer Modus …").performClick()
         compose.waitForIdle()
         // Das Sheet ist ein eigenes Fenster: den Eintrag aufnehmen und das Fenster darueber zeichnen.
-        val seite = compose.onAllNodes(isRoot()).filterToOne(hasAnyDescendant(hasText("Andere Stufe …")))
+        val seite = compose.onAllNodes(isRoot()).filterToOne(hasAnyDescendant(hasText("Anderer Modus …")))
         val bitmap = seite.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
         ShadowDialog.getLatestDialog().window!!.decorView.draw(Canvas(bitmap))
         save("verlauf-andere-stufe", bitmap)

@@ -694,7 +694,7 @@ class MainFlowTest {
         prefs.llmProviderId = "ollama-cloud"
         screen(env()) { LlmAccessScreen(it) }
         compose.onNodeWithText("https://ollama.com").assertExists()
-        // 3.9.1: Katalog-Anbieter waehlen das Modell je Stufe, "Standard" ist die Empfehlung fuer die Rolle.
+        // 3.9.1: Katalog-Anbieter waehlen das Modell je Modus, "Standard" ist die Empfehlung fuer die Rolle.
         compose.onNodeWithTag("dropdown:Modell").assertDoesNotExist()
         compose.onNodeWithText("Standard · Gemma 4 31B (empfohlen)").assertExists()
         compose.onAllNodesWithText("Standard · Mistral Large 3").fetchSemanticsNodes().let { assertEquals(2, it.size) }
@@ -1139,7 +1139,7 @@ class MainFlowTest {
         prefs.proWidgetsEnabled = true
         prefs.promptLevelEnabled = true
         screen(env()) { SettingsHubScreen(it) }
-        compose.onNodeWithText("Pro Widgets · Stufe „Prompt“").assertExists()
+        compose.onNodeWithText("Pro Widgets · Modus „Prompt“").assertExists()
     }
 
     @Test fun modelleVomServerStehenUnterErweitert() {
@@ -1147,7 +1147,7 @@ class MainFlowTest {
         prefs.promptLevelEnabled = true
         prefs.serverModelsEnabled = true
         screen(env()) { SettingsHubScreen(it) }
-        compose.onNodeWithText("Stufe „Prompt“ · Modelle vom Server").assertExists()
+        compose.onNodeWithText("Modus „Prompt“ · Modelle vom Server").assertExists()
     }
 
     // --- Patchnotes (P): "?" neben der Versionsnummer ------------------------------

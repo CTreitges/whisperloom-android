@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,8 +54,12 @@ fun ModesScreen(nav: NavState) {
     val prefs = LocalAppEnv.current.prefs.prefs
     var modes by remember { mutableStateOf(prefs.customModes) }
     var slotKeys by remember { mutableStateOf(prefs.slotKeys) }
-    var editing by remember { mutableStateOf<CustomMode?>(null) }
-    var deleting by remember { mutableStateOf<CustomMode?>(null) }
+    // Offene Dialoge ueberstehen das Drehen (MainActivity ohne configChanges, WA-FIXES G2): gemerkt wird die ID,
+    // nicht der Modus; `""` = neuer Modus. Ist der Modus inzwischen weg, bleibt der Dialog zu.
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editing = editingId?.let { id -> if (id.isEmpty()) CustomMode("", "", "") else modes.find { it.id == id } }
+    val deleting = deletingId?.let { id -> modes.find { it.id == id } }
 
     fun save(next: List<CustomMode>) {
         prefs.customModes = next
@@ -112,11 +117,11 @@ fun ModesScreen(nav: NavState) {
                     canDown = i < modes.lastIndex,
                     onUp = { save(CustomModes.move(modes, i, -1)) },
                     onDown = { save(CustomModes.move(modes, i, 1)) },
-                    onEdit = { editing = mode },
-                    onDelete = { deleting = mode },
+                    onEdit = { editingId = mode.id },
+                    onDelete = { deletingId = mode.id },
                 )
             }
-            Button(modifier = Modifier.testTag(MODES_ADD_TAG), onClick = { editing = CustomMode("", "", "") }) {
+            Button(modifier = Modifier.testTag(MODES_ADD_TAG), onClick = { editingId = "" }) {
                 Text(stringResource(R.string.modes_add))
             }
         }
@@ -132,9 +137,9 @@ fun ModesScreen(nav: NavState) {
                     modes.map { if (it.id == mode.id) edited.copy(id = mode.id, extra = mode.extra) else it }
                 }
                 save(next)
-                editing = null
+                editingId = null
             },
-            onDismiss = { editing = null },
+            onDismiss = { editingId = null },
         )
     }
     deleting?.let { mode ->
@@ -144,9 +149,9 @@ fun ModesScreen(nav: NavState) {
             confirm = stringResource(R.string.modes_delete),
             onConfirm = {
                 save(modes.filter { it.id != mode.id })
-                deleting = null
+                deletingId = null
             },
-            onDismiss = { deleting = null },
+            onDismiss = { deletingId = null },
         )
     }
 }
@@ -195,9 +200,10 @@ private fun ModeRow(
 
 @Composable
 private fun ModeEditDialog(mode: CustomMode, onSave: (CustomMode) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(mode.name) }
-    var instruction by remember { mutableStateOf(mode.instruction) }
-    var model by remember { mutableStateOf(mode.model) }
+    // Getippte Eingaben ueberstehen das Drehen wie der offene Dialog selbst (WA-FIXES G2).
+    var name by rememberSaveable { mutableStateOf(mode.name) }
+    var instruction by rememberSaveable { mutableStateOf(mode.instruction) }
+    var model by rememberSaveable { mutableStateOf(mode.model) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,

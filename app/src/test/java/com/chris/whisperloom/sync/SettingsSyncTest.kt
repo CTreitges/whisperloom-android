@@ -184,7 +184,7 @@ class SettingsSyncTest {
             """{"schemaVersion": "1"}""" to "schemaVersion",
             """{"language": "en", "history": {"size": 33}}""" to "history.size: eine von 10, 25, 50, 100, 250, 500",
             """{"stt": {"providerId": "gibtsnicht"}}""" to "stt.providerId: Anbieter unbekannt",
-            """{"llm": {"stageModels": {"foo": "x"}}}""" to "llm.stageModels.foo: Stufe unbekannt",
+            """{"llm": {"stageModels": {"foo": "x"}}}""" to "llm.stageModels.foo: Modus unbekannt",
             """{"stt": {"baseUrl": "ftp://x"}}""" to "stt.baseUrl: leer oder http(s)-URL",
             """{"stt": {"readTimeoutSec": 5}}""" to "stt.readTimeoutSec: 0 oder 30–1800",
             """{"refine": {"stage": "laut"}}""" to "refine.stage: eines von",
