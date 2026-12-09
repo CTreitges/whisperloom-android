@@ -9,6 +9,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.R
+import com.chris.whisperloom.a11y.FocusLock
 import com.chris.whisperloom.a11y.TextInserterAccessibilityService
 import com.chris.whisperloom.history.History
 import com.chris.whisperloom.history.HistorySource
@@ -17,6 +18,7 @@ import com.chris.whisperloom.llm.OfflineRefineFixture
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -29,6 +31,7 @@ import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowSettings
+import org.robolectric.shadows.ShadowToast
 import org.robolectric.shadows.ShadowWindowManagerImpl
 import java.time.Duration
 
@@ -43,7 +46,7 @@ class FloatingMicHistoryTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val fixture = OfflineRefineFixture(app)
-    private val originalTarget = FloatingMicService.targetIsPassword
+    private val originalTarget = FloatingMicService.targetLock
     private lateinit var controller: ServiceController<FloatingMicService>
     private lateinit var bubble: View
 
@@ -57,7 +60,7 @@ class FloatingMicHistoryTest {
     }
 
     @After fun abbau() {
-        FloatingMicService.targetIsPassword = originalTarget
+        FloatingMicService.targetLock = originalTarget
         fixture.tearDown()
         controller.destroy()
         History.clear(app)
@@ -97,11 +100,20 @@ class FloatingMicHistoryTest {
         assertEquals("also ähm hallo welt", History.list(app).single().raw)
     }
 
+    /**
+     * Passwortfeld (UX-Spec §6.22): nicht einfuegen, nicht in die Zwischenablage, nicht in den
+     * Verlauf — nur ein Hinweis. Bis CTR-274 wurde hier trotzdem eingefuegt.
+     */
     @Test fun ausDemPasswortfeldNicht() {
-        FloatingMicService.targetIsPassword = { true }
-        diktieren()
-        assertEquals("eingefuegt wird trotzdem", "Lokal verbessert.", clip())
+        FloatingMicService.targetLock = { FocusLock.PASSWORD }
+        val blocked = app.getString(R.string.float_password_blocked)
+        bubble.performClick()
+        fixture.awaitRecorded()
+        bubble.performClick()
+        fixture.waitFor("Kein Hinweis aufs Passwortfeld") { ShadowToast.getTextOfLatestToast() == blocked }
+        assertNull("nichts in der Zwischenablage", clip())
         assertEquals(0, History.count(app))
+        assertEquals(app.getString(R.string.cd_bubble_idle), bubble.contentDescription?.toString())
     }
 
     @Test fun verlaufAusSchreibtNichts() {
@@ -122,7 +134,24 @@ class FloatingMicHistoryTest {
         assertFalse(TextInserterAccessibilityService.isPassword(knoten(false, text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)))
     }
 
+    /** Naht fuer Wege ohne Diktat (Verlauf-Panel, #65): folgt [FloatingMicService.targetLock], unklarer Wirt sperrt mit. */
+    @Test fun targetIsPasswordFolgtDerSperreStreng() {
+        val originalIsPassword = FloatingMicService.targetIsPassword
+        try {
+            FloatingMicService.targetLock = { strict -> if (strict) FocusLock.UNCLEAR_HOST else FocusLock.NONE }
+            assertTrue("unklarer Wirt sperrt das Panel", FloatingMicService.targetIsPassword())
+            FloatingMicService.targetLock = { FocusLock.PASSWORD }
+            assertTrue(FloatingMicService.targetIsPassword())
+            FloatingMicService.targetLock = { FocusLock.NONE }
+            assertFalse(FloatingMicService.targetIsPassword())
+            FloatingMicService.targetIsPassword = { true }
+            assertTrue("setzbar wie vorher", FloatingMicService.targetIsPassword())
+        } finally {
+            FloatingMicService.targetIsPassword = originalIsPassword
+        }
+    }
+
     @Test fun ohneBedienungshilfeIstDasZielUnbekannt() {
-        assertFalse(TextInserterAccessibilityService.focusedIsPassword())
+        assertEquals(FocusLock.NONE, TextInserterAccessibilityService.focusLock(startedAtUnknownHost = true))
     }
 }

@@ -103,10 +103,11 @@
                 android:resource="@xml/method" />
         </service>
 
+        <!-- Schwebender Knopf: kein Vordergrunddienst (keine Dauer-Benachrichtigung), gebunden von der
+             Bedienungshilfe TextInserterAccessibilityService, solange die Einstellung an ist (WA-BTN-SETTING). -->
         <service
             android:name=".overlay.FloatingMicService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
+            android:exported="false" />
 
         <service
             android:name=".whisper.ModelDownloadService"
@@ -198,6 +199,21 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- WA-KASSE-BUILD: Schnelleinstellungs-Kachel pausiert Bedienungshilfe und Knopf fuer andere Apps. -->
+        <service
+            android:name=".a11y.PauseTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_pause"
+            android:label="@string/kasse_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
         </service>
 
     </application>

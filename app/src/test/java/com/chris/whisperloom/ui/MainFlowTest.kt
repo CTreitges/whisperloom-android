@@ -51,7 +51,6 @@ import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.SummarizeForm
-import com.chris.whisperloom.overlay.FloatingMicService
 import com.chris.whisperloom.ui.components.HUB_DIVIDER_TAG
 import com.chris.whisperloom.ui.components.hasIllustration
 import com.chris.whisperloom.ui.home.HomeScreen
@@ -82,6 +81,7 @@ import com.chris.whisperloom.ui.state.PrefsState
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
 import com.chris.whisperloom.ui.tutorial.TutorialKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -171,7 +171,7 @@ class MainFlowTest {
         prefs.apiKey = "sk-test"
         prefs.tutorialSeen = true // eingerichtet + Tutorial gesehen -> direkt Home
         app(env(readyStatus))
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText("Knopf-Einstellungen").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Online · OpenAI · GPT Transcribe (empfohlen)").assertIsDisplayed()
         compose.onNodeWithText("Mikrofon ✓ · Über Apps ✓ · Bedienungshilfe ✓").assertIsDisplayed()
     }
@@ -179,9 +179,10 @@ class MainFlowTest {
     @Test fun homeSperrtHeroUndZeigtChipBeiSpaeteremMikrofonEntzug() {
         prefs.engine = Engine.ONLINE
         prefs.apiKey = "sk-test"
-        // Home bleibt bei spaeterem Entzug offen (kein Rauswurf): Hero gesperrt + klickbarer Warn-Chip.
+        prefs.bubbleEnabled = true
+        // Home bleibt bei spaeterem Entzug offen (kein Rauswurf): der eingeschaltete Knopf zeigt den Warn-Chip.
         screen(env(readyStatus.copy(micGranted = false))) { HomeScreen(it) }
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsNotEnabled()
+        compose.onNodeWithText("Knopf-Einstellungen").assertIsEnabled()
         compose.onNodeWithText("Mikrofon fehlt — beheben").assertIsDisplayed()
         compose.onNodeWithText("Pflicht-Berechtigung fehlt").assertExists()
     }
@@ -226,11 +227,11 @@ class MainFlowTest {
         prefs.apiKey = "sk-test"
         app(env(readyStatus))
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        compose.onNodeWithText("Mikro-Knopf starten").assertDoesNotExist()
+        compose.onNodeWithText("Knopf-Einstellungen").assertDoesNotExist()
         compose.onNodeWithText("Überspringen").performClick()
         compose.waitForIdle()
         assertTrue(Prefs(ctx).tutorialSeen)
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Knopf-Einstellungen").assertIsDisplayed()
     }
 
     @Test fun routerZeigtKeinTutorialSolangeEinrichtungOffen() {
@@ -254,7 +255,7 @@ class MainFlowTest {
         compose.waitForIdle()
         // Der Knopf wuerde sonst ueber dem Tutorial schweben: Start erst beim Beenden des Tutorials.
         assertEquals(listOf(Screen.Home, Screen.Tutorial(startBubbleAfter = true)), nav.snapshot())
-        assertNull(startedService())
+        assertFalse(Prefs(ctx).bubbleEnabled)
     }
 
     @Test fun fertigSeiteStartetKnopfDirektWennTutorialSchonGesehen() {
@@ -268,7 +269,8 @@ class MainFlowTest {
         compose.waitForIdle()
         compose.onNodeWithText("Knopf starten & los").performClick()
         compose.waitForIdle()
-        assertEquals(FloatingMicService::class.java.name, startedService())
+        assertTrue("Einstellung an; die Bedienungshilfe zeigt den Knopf", Prefs(ctx).bubbleEnabled)
+        assertNull("die App startet keinen Dienst selbst", startedService())
         assertEquals(listOf(Screen.Home), nav.snapshot())
     }
 
@@ -282,12 +284,13 @@ class MainFlowTest {
         compose.onNodeWithText("Mit kurzer Tour loslegen").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        assertNull(startedService())
+        assertFalse(Prefs(ctx).bubbleEnabled)
         compose.onNodeWithText("Überspringen").performClick()
         compose.waitForIdle()
-        assertEquals(FloatingMicService::class.java.name, startedService())
+        assertTrue(Prefs(ctx).bubbleEnabled)
+        assertNull(startedService())
         assertTrue(Prefs(ctx).tutorialSeen)
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Knopf-Einstellungen").assertIsDisplayed()
     }
 
     @Test fun hilfeZeileOeffnetTutorialOhneFlagZuruecksetzen() {
@@ -311,7 +314,7 @@ class MainFlowTest {
         compose.onNodeWithText("Mehr").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sprachnachrichten abtippen").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 3 von 4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 3 von 9").assertIsDisplayed()
     }
 
     /** Ein Tab der Widget-Leiste — "Widgets" steht auch als Titel da. */
@@ -347,7 +350,7 @@ class MainFlowTest {
     private fun wiederImProTab() {
         compose.onNode(widgetTab("Pro Widgets")).assertIsSelected()
         compose.onNodeWithText("Neues Pro Widget").assertExists()
-        compose.onNodeWithText("Mikro-Knopf starten").assertDoesNotExist()
+        compose.onNodeWithText("Knopf-Einstellungen").assertDoesNotExist()
     }
 
     @Test fun proWidgetsTutorialAusDemProTabFuehrtNachUeberspringenUndLosGehtsDorthinZurueck() {
@@ -940,7 +943,7 @@ class MainFlowTest {
     @Test fun jederHilfeAbschnittBeginntMitSeinerIllustration() {
         screen(env()) { HelpScreen(1, it) }
         val karten = listOf(
-            HilfeKarte("So funktioniert's", R.drawable.ill_tutorial_button, R.string.tutorial_img_button, R.string.help_s1_intro),
+            HilfeKarte("So funktioniert's", R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross, R.string.help_s1_intro),
             HilfeKarte("Einrichtung Schritt für Schritt", R.drawable.ill_help_setup, R.string.img_help_setup, R.string.help_s2_intro),
             HilfeKarte("API-Key bekommen", R.drawable.ill_help_key, R.string.img_help_key, R.string.help_s3_intro),
             // Eigenes Bild fuer den Erkennungs-Server — nicht der Editor eines Pro Widgets (ill_agent_server).
@@ -1028,7 +1031,7 @@ class MainFlowTest {
 
     @Test fun knopfUndTastaturBeginntMitDerKurzanleitung() {
         screen(env()) { ButtonKeyboardScreen(it) }
-        bild(R.drawable.ill_tutorial_button, R.string.tutorial_img_button).assertExists()
+        bild(R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross).assertExists()
         val kurzanleitung = compose.onNodeWithText("Kurzanleitung").fetchSemanticsNode().boundsInRoot.top
         val knopf = compose.onNodeWithText("Schwebender Knopf").fetchSemanticsNode().boundsInRoot.top
         assertTrue("Kurzanleitung steht oben", kurzanleitung < knopf)
@@ -1206,7 +1209,7 @@ class MainFlowTest {
         patchnotesGeladen()
         compose.runOnIdle { back.onBackPressed() }
         compose.waitForIdle()
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText("Knopf-Einstellungen").assertIsDisplayed()
         compose.onNode(patchnotesHero).assertDoesNotExist()
     }
 

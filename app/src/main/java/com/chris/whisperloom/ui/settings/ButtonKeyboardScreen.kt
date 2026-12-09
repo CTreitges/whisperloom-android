@@ -2,11 +2,8 @@ package com.chris.whisperloom.ui.settings
 
 import android.Manifest
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
+import com.chris.whisperloom.a11y.KassePause
+import com.chris.whisperloom.a11y.TextInserterAccessibilityService
 import com.chris.whisperloom.ime.DictationGesture
 import com.chris.whisperloom.ui.components.DetailScaffold
 import com.chris.whisperloom.ui.components.DisclosureKind
@@ -35,10 +34,7 @@ import com.chris.whisperloom.ui.components.rememberDisclosureGate
 import com.chris.whisperloom.ui.components.rememberPermissionRequest
 import com.chris.whisperloom.ui.components.rememberSnack
 import com.chris.whisperloom.ui.home.HomeStatus
-import com.chris.whisperloom.ui.home.rememberBubbleControl
 import com.chris.whisperloom.ui.nav.NavState
-import com.chris.whisperloom.ui.nav.Screen
-import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.setup.HowToRow
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
@@ -54,7 +50,6 @@ fun ButtonKeyboardScreen(nav: NavState) {
     val prefs = env.prefs
     val status = env.status
     val snack = rememberSnack()
-    val control = rememberBubbleControl(snack) { nav.push(Screen.Setup(SetupRouter.STEP_OVERLAY)) }
     val mic = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO)
     val notif = rememberPermissionRequest(POST_NOTIFICATIONS)
     // Prominent Disclosure vor Mikrofon-Request bzw. Bedienungshilfe-Einstellungen (Play-Pflicht).
@@ -67,38 +62,45 @@ fun ButtonKeyboardScreen(nav: NavState) {
 
     DetailScaffold(title = stringResource(R.string.button_title), onBack = { nav.pop() }, snack = snack) { padding ->
         ScrollColumn(padding) {
-            // Kurzanleitung oben: Illustration, darunter die vier Handgriffe.
+            // Kurzanleitung oben: Illustration mit Modus-Kreuz, darunter die Handgriffe (R12: Feld, Halten, Kreuz, Ausblenden).
             OutlinedSection(gap = 4.dp) {
                 Text(stringResource(R.string.button_card_howto), style = MaterialTheme.typography.titleMedium)
-                GuideHeader(R.drawable.ill_tutorial_button, R.string.tutorial_img_button, Modifier.padding(vertical = 8.dp))
+                GuideHeader(R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross, Modifier.padding(vertical = 8.dp))
                 Column {
-                    HowToRow(1, stringResource(R.string.help_dictate_1))
-                    HowToRow(2, stringResource(R.string.help_dictate_2))
-                    HowToRow(3, stringResource(R.string.help_dictate_3))
-                    HowToRow(4, stringResource(R.string.help_dictate_4))
+                    HowToRow(1, stringResource(R.string.tut_howto_field))
+                    HowToRow(2, stringResource(R.string.help_dictate_1))
+                    HowToRow(3, stringResource(R.string.help_dictate_2))
+                    HowToRow(4, stringResource(R.string.tut_howto_hold))
+                    HowToRow(5, stringResource(R.string.tut_howto_cross))
+                    HowToRow(6, stringResource(R.string.help_dictate_3))
+                    HowToRow(7, stringResource(R.string.tut_howto_hide))
+                    HowToRow(8, stringResource(R.string.help_dictate_4))
                 }
             }
 
             SectionCard(title = stringResource(R.string.button_card_bubble), gap = 4.dp) {
-                val running = control.running
-                LoomRow(
-                    headline = stringResource(if (running) R.string.home_state_running else R.string.home_state_stopped),
-                    leading = { StatusIcon(if (running) Tone.SUCCESS else Tone.NEUTRAL, R.drawable.ic_mic) },
-                    trailing = {
-                        val loom = MaterialTheme.loom
-                        Button(
-                            onClick = control.toggle,
-                            enabled = control.blocked == HomeStatus.Blocked.NONE && !control.pending,
-                            modifier = Modifier.height(48.dp),
-                            colors = if (running) {
-                                ButtonDefaults.buttonColors(containerColor = loom.recordingContainer, contentColor = loom.recordingText)
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
-                        ) {
-                            Text(stringResource(if (running) R.string.home_hero_btn_stop else R.string.home_hero_btn_start))
-                        }
-                    },
+                // Der Knopf ist eine Einstellung (WA-BTN-SETTING): an = die Bedienungshilfe zeigt ihn am Textfeld.
+                // Fehlt dafuer ein Recht, nennt die Unterzeile es; die Zeilen dazu stehen unter Berechtigungen.
+                val on = prefs.bubbleEnabled
+                val blocked = HomeStatus.blocked(status.micGranted, status.canDrawOverlays, status.a11yRunning, prefs.prefs.kassePaused)
+                SwitchRow(
+                    headline = stringResource(R.string.btn_set_switch),
+                    supporting = stringResource(bubbleSupporting(on, blocked)),
+                    checked = on,
+                    onCheckedChange = { prefs.bubbleEnabled = it },
+                )
+                SwitchRow(
+                    headline = stringResource(R.string.button_hold_to_talk),
+                    supporting = stringResource(R.string.button_hold_to_talk_sub),
+                    checked = prefs.holdToTalk,
+                    onCheckedChange = { prefs.holdToTalk = it },
+                )
+                // Erweiterte Feld-Erkennung (WA-ALTFIELD-FIX, K2): eigene Editoren; Ergebnis immer per Zwischenablage.
+                SwitchRow(
+                    headline = stringResource(R.string.altfield_unknown_switch),
+                    supporting = stringResource(R.string.altfield_unknown_sub),
+                    checked = prefs.bubbleUnknownFields,
+                    onCheckedChange = { prefs.bubbleUnknownFields = it },
                 )
                 LoomRow(
                     headline = stringResource(R.string.button_reset_pos),
@@ -110,14 +112,55 @@ fun ButtonKeyboardScreen(nav: NavState) {
                     },
                 )
                 // Fuehrt zur Bedienungshilfe: einschalten mit Hinweis vorab (Play-Pflicht), ausschalten direkt.
+                // Pausiert: Zustimmung liegt schon vor, direkt in die Einstellung (wie der Pause-Schalter).
+                val outputPaused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
                 LoomRow(
                     headline = stringResource(R.string.button_text_output),
-                    supporting = stringResource(if (status.a11yRunning) R.string.button_text_output_a11y else R.string.button_text_output_clip),
-                    leading = { StatusIcon(if (status.a11yRunning) Tone.SUCCESS else Tone.WARNING) },
+                    supporting = stringResource(
+                        when {
+                            status.a11yRunning -> R.string.button_text_output_a11y
+                            outputPaused -> R.string.hst_text_output_paused
+                            else -> R.string.button_text_output_clip
+                        },
+                    ),
+                    leading = {
+                        StatusIcon(
+                            when {
+                                status.a11yRunning -> Tone.SUCCESS
+                                outputPaused -> Tone.NEUTRAL
+                                else -> Tone.WARNING
+                            },
+                        )
+                    },
                     trailing = { LoomIcon(R.drawable.ic_open_in_new, null, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant) },
                     onClick = {
-                        if (status.a11yRunning) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
+                        if (status.a11yRunning || outputPaused) openOrSnack(ctx, SystemIntents.accessibility(), snack) else a11yGate.request()
                     },
+                )
+            }
+
+            // Pause fuer andere Apps (WA-KASSE-BUILD, KassePause): an = Bedienungshilfe per disableSelf() aus und Knopf
+            // beendet; aus = zur Bedienungshilfen-Einstellung, denn einschalten kann nur der Nutzer selbst.
+            SectionCard(title = stringResource(R.string.kasse_card_title), gap = 4.dp) {
+                val paused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
+                val alreadyOff = stringResource(R.string.kasse_already_off)
+                SwitchRow(
+                    headline = stringResource(R.string.kasse_switch),
+                    supporting = stringResource(if (paused) R.string.kasse_paused_hint else R.string.kasse_switch_sub),
+                    checked = paused,
+                    onCheckedChange = { on ->
+                        if (!on) {
+                            openOrSnack(ctx, SystemIntents.accessibility(), snack)
+                        } else if (!TextInserterAccessibilityService.pause()) {
+                            snack.show(alreadyOff)
+                        }
+                        env.refreshStatus()
+                    },
+                )
+                Text(
+                    stringResource(R.string.kasse_limits),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -149,9 +192,11 @@ fun ButtonKeyboardScreen(nav: NavState) {
                 PermissionRow(stringResource(R.string.perm_overlay), status.canDrawOverlays, stringResource(R.string.perm_open)) {
                     openOrSnack(ctx, SystemIntents.overlay(ctx), snack)
                 }
+                // Pausiert: nicht "fehlt", sondern der Weg zurueck ueber die Pause-Karte oben.
+                val a11yPaused = KassePause.isPaused(prefs.prefs.kassePaused, status.a11yRunning)
                 PermissionRow(
                     stringResource(R.string.perm_a11y), status.a11yRunning, stringResource(R.string.perm_open),
-                    supporting = stringResource(R.string.perm_a11y_sub),
+                    supporting = stringResource(if (a11yPaused) R.string.hst_perm_a11y_paused else R.string.perm_a11y_sub),
                 ) { a11yGate.request() }
                 if (status.notifNeeded) {
                     PermissionRow(stringResource(R.string.perm_notif), status.notifGranted, stringResource(R.string.perm_allow), onAction = notif.request)
@@ -159,6 +204,16 @@ fun ButtonKeyboardScreen(nav: NavState) {
             }
         }
     }
+}
+
+/** Unterzeile des Schalters "Schwebender Knopf": aus, an, pausiert oder das erste fehlende Recht. */
+internal fun bubbleSupporting(on: Boolean, blocked: HomeStatus.Blocked): Int = when {
+    !on -> R.string.btn_set_switch_off
+    blocked == HomeStatus.Blocked.MIC -> R.string.btn_set_needs_mic
+    blocked == HomeStatus.Blocked.OVERLAY -> R.string.btn_set_needs_overlay
+    blocked == HomeStatus.Blocked.A11Y -> R.string.btn_set_needs_a11y
+    blocked == HomeStatus.Blocked.PAUSED -> R.string.hst_btn_paused
+    else -> R.string.btn_set_switch_on
 }
 
 /** Berechtigungszeile: Status-Icon links; rechts Haekchen (erledigt) oder Aktions-Button. */

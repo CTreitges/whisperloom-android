@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tutorial (T): Einsteiger vier Seiten, Pro Widgets sechs; Blaettern per "Weiter", Beenden setzt
+ * Tutorial (T): Einsteiger vier Seiten plus fuenf Knopf-Kapitel, Pro Widgets sechs; Blaettern per "Weiter", Beenden setzt
  * das Flag des Heftes und ruft onFinish.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -62,7 +62,7 @@ class TutorialScreenTest {
     @Test fun startetAufSeite1MitVierPunkten() {
         show()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 1 von 4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 1 von 9").assertIsDisplayed()
         compose.onNodeWithText("Überspringen").assertIsDisplayed()
         compose.onNodeWithText("Weiter").assertIsDisplayed()
         compose.onNodeWithText("Los geht's").assertDoesNotExist()
@@ -74,15 +74,20 @@ class TutorialScreenTest {
         compose.onNodeWithText("Weiter").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Diktat-Tastatur").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 2 von 4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 2 von 9").assertIsDisplayed()
         compose.onNodeWithText("Weiter").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sprachnachrichten abtippen").assertIsDisplayed()
         compose.onNodeWithText("Weiter").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Der Text ist da").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 4 von 4").assertIsDisplayed()
-        // Letzte Seite: kein Ueberspringen mehr, Hauptaktion heisst "Los geht's".
+        compose.onNodeWithContentDescription("Seite 4 von 9").assertIsDisplayed()
+        // Danach die fuenf Knopf-Kapitel (TutorialBubbleChapterTest); die letzte Seite hat kein Ueberspringen mehr.
+        repeat(5) {
+            compose.onNodeWithText("Weiter").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithContentDescription("Seite 9 von 9").assertIsDisplayed()
         compose.onNodeWithText("Los geht's").assertIsDisplayed()
         compose.onNodeWithText("Überspringen").assertDoesNotExist()
         compose.onNodeWithText("Weiter").assertDoesNotExist()
@@ -98,7 +103,7 @@ class TutorialScreenTest {
     }
 
     @Test fun losGehtsSetztTutorialSeenUndRuftOnFinish() {
-        show(startPage = 3)
+        show(startPage = 8)
         compose.onNodeWithText("Los geht's").performClick()
         compose.waitForIdle()
         assertTrue(Prefs(ctx).tutorialSeen)
@@ -108,7 +113,7 @@ class TutorialScreenTest {
     @Test fun startPageOeffnetSeiteSprachnachrichten() {
         show(startPage = 2)
         compose.onNodeWithText("Sprachnachrichten abtippen").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 3 von 4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 3 von 9").assertIsDisplayed()
         // Illustration mit Bildtext (TalkBack)
         compose.onNode(
             hasIllustration(

@@ -49,8 +49,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
-import com.chris.whisperloom.overlay.FloatingMicService
 import com.chris.whisperloom.ui.components.GuideHeader
+import com.chris.whisperloom.ui.home.HomeStatus
 import com.chris.whisperloom.ui.components.PrimaryButton
 import com.chris.whisperloom.ui.components.SmallTopBar
 import com.chris.whisperloom.ui.components.StepStateChip
@@ -134,9 +134,11 @@ fun SetupScreen(step: Int, nav: NavState) {
                         facts = facts,
                         onGoToStep = go,
                         onFinish = {
-                            val startBubble = !prefs.overlaySkipped && env.status.canDrawOverlays
+                            val startBubble = HomeStatus.startsAfterSetup(
+                                prefs.overlaySkipped, env.status.micGranted, env.status.canDrawOverlays, env.status.a11yRunning,
+                            )
                             if (prefs.tutorialSeen) {
-                                if (startBubble) FloatingMicService.start(ctx)
+                                if (startBubble) prefs.bubbleEnabled = true
                                 nav.replaceAll(Screen.Home)
                             } else {
                                 // Nach der Einrichtung einmal das Tutorial; Home liegt darunter, Beenden fuehrt dorthin.
@@ -147,7 +149,12 @@ fun SetupScreen(step: Int, nav: NavState) {
                         // R15: die Tour ist ein Angebot. Ohne Tour gilt das Einsteiger-Heft als gesehen (Hilfe hat beide Touren).
                         onSkipTour = if (prefs.tutorialSeen) null else ({
                             TutorialKind.BASICS.markSeen(prefs.prefs)
-                            if (!prefs.overlaySkipped && env.status.canDrawOverlays) FloatingMicService.start(ctx)
+                            // Wie onFinish: der Knopf ist eine Einstellung, die App startet keinen Dienst selbst,
+                            // und ohne Bedienungshilfe bleibt er aus (Regel 7d56784).
+                            val startBubble = HomeStatus.startsAfterSetup(
+                                prefs.overlaySkipped, env.status.micGranted, env.status.canDrawOverlays, env.status.a11yRunning,
+                            )
+                            if (startBubble) prefs.bubbleEnabled = true
                             nav.replaceAll(Screen.Home)
                         }),
                     )

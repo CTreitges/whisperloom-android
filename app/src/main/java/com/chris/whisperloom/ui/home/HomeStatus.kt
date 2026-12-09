@@ -9,11 +9,19 @@ import com.chris.whisperloom.ui.components.Tone
 /** Reine Entscheidungslogik der Home-Statusanzeige (Spec §2.1) — JVM-unit-testbar. */
 object HomeStatus {
 
-    /** Hero-Button gesperrt: Pflicht-Berechtigung fehlt, Chip fuehrt in den Schritt. */
-    enum class Blocked { NONE, MIC, OVERLAY }
+    /**
+     * Hero-Button gesperrt: Pflicht-Berechtigung fehlt, Chip fuehrt in den Schritt. Ohne Bedienungshilfe
+     * erscheint der Knopf nie (UX-Spec §6.22) — deshalb sperrt auch sie das Starten. [PAUSED] = die Bedienungshilfe
+     * ist aus, weil der Nutzer pausiert hat ([com.chris.whisperloom.a11y.KassePause]): Weg zurueck ist die
+     * Bedienungshilfen-Einstellung, nicht der Einrichtungsschritt.
+     */
+    enum class Blocked { NONE, MIC, OVERLAY, A11Y, PAUSED }
 
-    /** ReadinessBanner: nur der erste offene weiche Punkt in dieser Prioritaet. */
-    enum class Banner { NONE, A11Y, MODEL, TEXT_MODEL, NOTIF }
+    /**
+     * ReadinessBanner: nur der erste offene weiche Punkt in dieser Prioritaet. Kein Benachrichtigungs-Punkt mehr:
+     * der Knopf braucht seit WA-BTN-SETTING keine Benachrichtigung, die Einrichtung fragt sie nicht mehr ab.
+     */
+    enum class Banner { NONE, A11Y, PAUSED, MODEL, TEXT_MODEL }
 
     /**
      * Textverbesserung bei Offline-Erkennung (Stufe != Aus), wie die Status-Zeile sie meldet:
@@ -25,25 +33,33 @@ object HomeStatus {
 
     enum class Keyboard { ACTIVE, ENABLED, OFF }
 
-    fun blocked(micGranted: Boolean, canDrawOverlays: Boolean): Blocked = when {
+    /** @param kassePaused der Nutzer hat pausiert (Pref); zaehlt nur, solange die Bedienungshilfe aus ist. */
+    fun blocked(micGranted: Boolean, canDrawOverlays: Boolean, a11yRunning: Boolean, kassePaused: Boolean = false): Blocked = when {
         !micGranted -> Blocked.MIC
         !canDrawOverlays -> Blocked.OVERLAY
+        !a11yRunning -> if (kassePaused) Blocked.PAUSED else Blocked.A11Y
         else -> Blocked.NONE
     }
+
+    /**
+     * Knopf am Ende der Einrichtung starten: nur ohne Sperre wie auf Home (ohne Bedienungshilfe
+     * liefe sonst ein Mikrofon-Dienst, dessen Knopf nie erscheint) und nicht, wenn der Schritt
+     * "Ueber anderen Apps" uebersprungen wurde.
+     */
+    fun startsAfterSetup(overlaySkipped: Boolean, micGranted: Boolean, canDrawOverlays: Boolean, a11yRunning: Boolean) =
+        !overlaySkipped && blocked(micGranted, canDrawOverlays, a11yRunning) == Blocked.NONE
 
     /** @param textModelMissing offline mit KI-Stufe, aber das lokale Textmodell fehlt (Spec §4). */
     fun banner(
         a11yRunning: Boolean,
         engine: Engine?,
         modelInstalled: Boolean,
-        notifNeeded: Boolean,
-        notifGranted: Boolean,
         textModelMissing: Boolean = false,
+        kassePaused: Boolean = false,
     ): Banner = when {
-        !a11yRunning -> Banner.A11Y
+        !a11yRunning -> if (kassePaused) Banner.PAUSED else Banner.A11Y
         engine == Engine.OFFLINE && !modelInstalled -> Banner.MODEL
         textModelMissing -> Banner.TEXT_MODEL
-        notifNeeded && !notifGranted -> Banner.NOTIF
         else -> Banner.NONE
     }
 

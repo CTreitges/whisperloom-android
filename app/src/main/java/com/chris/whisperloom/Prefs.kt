@@ -38,6 +38,18 @@ class Prefs(context: Context) {
 
     init {
         PrefsMigration.run(sp)
+        adoptBubbleEnabled()
+    }
+
+    /**
+     * Den Ein/Aus-Zustand des schwebenden Knopfs gab es bis WA-BTN-SETTING nicht als Einstellung (der
+     * Knopf lief als Dienst, gestartet aus der App). Beim ersten Start danach einmal festhalten: an, wenn
+     * die Einrichtung begonnen und der Knopf-Schritt nicht uebersprungen wurde — so wie der Knopf nach der
+     * Einrichtung startete ([bubbleLegacyEnabled]). Kein Versionssprung, damit andere Migrationen frei bleiben.
+     */
+    private fun adoptBubbleEnabled() {
+        if (sp.contains(KEY_BUBBLE_ENABLED)) return
+        sp.edit { putBoolean(KEY_BUBBLE_ENABLED, bubbleLegacyEnabled(welcomeSeen, overlaySkipped)) }
     }
 
     /**
@@ -307,6 +319,19 @@ class Prefs(context: Context) {
 
     fun activeCustomMode(): CustomMode? = CustomModes.active(customActiveId, customModes)
 
+    /**
+     * Die eine Wahl einer eingebauten Stufe fuers Diktat (Knopf-Kreuz, TalkBack-Aktionen am Knopf, Einstellungen › Text):
+     * setzt die Stufe und beendet einen aktiven eigenen Modus in einem Schreibvorgang. Sonst gilt der eigene Modus weiter
+     * vor der Stufe ([refinementFor]) — bei "Aus" ginge der Text still mit seiner Anweisung an den Anbieter (INTEGRATION-B M4).
+     */
+    fun selectStage(mode: RefineMode) = sp.edit {
+        putString(KEY_REFINE_MODE, mode.key)
+        putString(KEY_CUSTOM_ACTIVE, "")
+    }
+
+    /** Die Stufe, die beim Diktat wirklich gilt; null, solange ein eigener Modus vor ihr laeuft ([refinementFor]). */
+    fun activeStage(): RefineMode? = if (promptLevelEnabled && activeCustomMode() != null) null else refineMode
+
     /** Die 4 Plaetze nach der Leseregel des Vertrags ([CustomModes.slotKeys]). */
     var slotKeys: List<String>
         get() = CustomModes.slotKeysFromText(sp.getString(KEY_SLOTS, "") ?: "", customModes)
@@ -438,6 +463,14 @@ class Prefs(context: Context) {
 
     // --- Schwebender Knopf ---------------------------------------------------
 
+    /**
+     * Einstellung "Schwebender Knopf": nur wenn an, zeigt die Bedienungshilfe das Overlay
+     * (TextInserterAccessibilityService bindet FloatingMicService). Aus = kein Overlay.
+     */
+    var bubbleEnabled: Boolean
+        get() = sp.getBoolean(KEY_BUBBLE_ENABLED, false)
+        set(v) = sp.edit { putBoolean(KEY_BUBBLE_ENABLED, v) }
+
     /** Zuletzt gemerkte Position des schwebenden Knopfs (Bildschirm-Pixel). */
     var floatX: Int
         get() = sp.getInt(KEY_FLOAT_X, DEFAULT_FLOAT_X)
@@ -446,6 +479,32 @@ class Prefs(context: Context) {
     var floatY: Int
         get() = sp.getInt(KEY_FLOAT_Y, DEFAULT_FLOAT_Y)
         set(v) = sp.edit { putInt(KEY_FLOAT_Y, v) }
+
+    /**
+     * Halten zum Sprechen am schwebenden Knopf (UX-Spec §6.22). Ungespeichert an — Tippen geht
+     * weiter, es kommt nur eine Geste dazu. Kuenftige Zugangs-Profile (CTR-272) setzen es aus.
+     */
+    var holdToTalk: Boolean
+        get() = sp.getBoolean(KEY_HOLD_TO_TALK, true)
+        set(v) = sp.edit { putBoolean(KEY_HOLD_TO_TALK, v) }
+
+    /**
+     * Knopf auch an unbekannten Feldern (WA-ALTFIELD-FIX, K2): eigene Editoren ohne editierbaren Bedienungshilfen-Knoten.
+     * Ungespeichert aus — dort kann die Bedienungshilfe ein Passwortfeld nicht erkennen; das Ergebnis geht dann immer
+     * ueber die Zwischenablage. Neuer Schluessel, aendert keinen vorhandenen.
+     */
+    var bubbleUnknownFields: Boolean
+        get() = sp.getBoolean(KEY_BUBBLE_UNKNOWN_FIELDS, false)
+        set(v) = sp.edit { putBoolean(KEY_BUBBLE_UNKNOWN_FIELDS, v) }
+
+    /**
+     * Fuer andere Apps pausiert (WA-KASSE-BUILD): der Nutzer hat Bedienungshilfe und Knopf per Schalter oder Kachel
+     * ausgeschaltet. Nur Anzeige ("pausiert" statt "fehlt"); die Bedienungshilfe loescht es beim naechsten Verbinden.
+     * Neuer Schluessel, aendert keinen vorhandenen — Knopf-Einstellung und Position bleiben.
+     */
+    var kassePaused: Boolean
+        get() = sp.getBoolean(KEY_KASSE_PAUSED, false)
+        set(v) = sp.edit { putBoolean(KEY_KASSE_PAUSED, v) }
 
     // --- Verlauf --------------------------------------------------------------
 
@@ -599,7 +658,7 @@ class Prefs(context: Context) {
         internal const val KEY_PARAGRAPHS_BEAUTIFY = "paragraphs_beautify"
         internal const val KEY_SUMMARIZE_FORM = "summarize_form"
         internal const val KEY_SHARE_SUMMARIZE_FORM = "share_summarize_form"
-        private const val KEY_PROMPT_LEVEL = "refine_prompt_enabled"
+        internal const val KEY_PROMPT_LEVEL = "refine_prompt_enabled"
         /** JSON-Array der eigenen Modi (Sync `refine.customModes`). */
         internal const val KEY_CUSTOM_MODES = "refine_custom_modes"
         internal const val KEY_CUSTOM_ACTIVE = "refine_custom_active"
@@ -611,6 +670,9 @@ class Prefs(context: Context) {
         private const val KEY_MIC_LOCK_MODE = "mic_lock_mode"
         private const val KEY_CUSTOM_FILLERS = "custom_fillers"
         private const val KEY_DISABLED_FILLERS = "disabled_fillers"
+        const val KEY_BUBBLE_ENABLED = "bubble_enabled"
+        const val KEY_BUBBLE_UNKNOWN_FIELDS = "bubble_unknown_fields"
+        const val KEY_KASSE_PAUSED = "kasse_paused"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_OVERLAY_SKIPPED = "overlay_skipped"
         private const val KEY_A11Y_SKIPPED = "setup_skip_a11y"
@@ -630,6 +692,7 @@ class Prefs(context: Context) {
         private const val KEY_SERVER_MODELS = "pro_server_models"
         private const val KEY_FLOAT_X = "float_x"
         private const val KEY_FLOAT_Y = "float_y"
+        private const val KEY_HOLD_TO_TALK = "hold_to_talk"
         private const val KEY_HISTORY_ENABLED = "history_enabled"
         private const val KEY_HISTORY_SIZE = "history_size"
         private const val KEY_SYNC_CARRY = "sync_carry"
@@ -666,6 +729,9 @@ class Prefs(context: Context) {
         /** Startposition des schwebenden Knopfs, wenn noch nichts verschoben wurde. */
         const val DEFAULT_FLOAT_X = 24
         const val DEFAULT_FLOAT_Y = 320
+
+        /** Vorbestand ohne [KEY_BUBBLE_ENABLED]: der Knopf startete nach der Einrichtung, ausser sein Schritt war uebersprungen. */
+        fun bubbleLegacyEnabled(welcomeSeen: Boolean, overlaySkipped: Boolean): Boolean = welcomeSeen && !overlaySkipped
 
         /** Waehlbare Groessen des Verlaufs (Eintraege, Plan §6.6). */
         val HISTORY_SIZES = listOf(10, 25, 50, 100, 250, 500)

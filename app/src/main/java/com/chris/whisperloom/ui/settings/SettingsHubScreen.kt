@@ -52,7 +52,7 @@ fun SettingsHubScreen(nav: NavState) {
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showSync by rememberSaveable { mutableStateOf(false) }
 
-    val button = stringResource(if (status.bubbleRunning) R.string.settings_val_bubble_on else R.string.settings_val_bubble_off) +
+    val button = stringResource(if (prefs.bubbleEnabled) R.string.btn_set_hub_on else R.string.settings_val_bubble_off) +
         " · " + stringResource(if (status.imeEnabled) R.string.settings_val_kb_on else R.string.settings_val_kb_off)
     // Nur die eingeschalteten Pro-Funktionen als Unterzeile (kein Schalter auf Hub-Ebene, Spec §2.3).
     val active = ProFeature.entries.filter { prefs.isEnabled(it) }.map { stringResource(it.hubLabel) }

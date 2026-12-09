@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.Prefs
-import com.chris.whisperloom.overlay.FloatingMicService
 import com.chris.whisperloom.ui.WhisperLoomApp
 import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.Screen
@@ -29,6 +28,7 @@ import com.chris.whisperloom.ui.state.PrefsState
 import com.chris.whisperloom.ui.theme.WhisperLoomTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -90,15 +90,17 @@ class TutorialOfferTest {
     @Test fun erststartZeigtEinsteigerTourUndDanachKeinAngebot() {
         val restart = startApp()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        // Die automatische Tour bleibt kurz: vier Seiten, keine neuen Kapitel (Pruefer-Befund PR 2, 03 §3.8).
-        compose.onNodeWithContentDescription("Seite 1 von 4").assertIsDisplayed()
+        // Die automatische Tour bringt keine Kapitel der neuen Funktionen (Pruefer-Befund PR 2, 03 §3.8); seit dem
+        // Knopf-Stapel hat das Einsteiger-Heft 4 Seiten + 5 Knopf-Kapitel (INTEGRATION-B M3, TutorialScreenTest).
+        compose.onNodeWithContentDescription("Seite 1 von 9").assertIsDisplayed()
+        compose.onNodeWithText("Modi und Plätze").assertDoesNotExist()
         compose.onNodeWithText("Überspringen").performClick()
         compose.waitForIdle()
         assertTrue(Prefs(ctx).tutorialSeen)
         assertTrue("Versionsstand der Tour gesetzt", edition() >= 1)
         compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
         restart()
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText(HOME_KNOPF).assertIsDisplayed()
         compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertDoesNotExist()
     }
@@ -107,12 +109,12 @@ class TutorialOfferTest {
         bestandVorDemUpdate()
         val restart = startApp()
         compose.onNodeWithText("Neu: Tour ansehen?").assertIsDisplayed()
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText(HOME_KNOPF).assertIsDisplayed()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertDoesNotExist()
         // Schon das Erscheinen zaehlt: auch wer die Karte uebergeht, sieht sie beim naechsten Start nicht wieder.
         assertTrue(edition() >= 1)
         restart()
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText(HOME_KNOPF).assertIsDisplayed()
         compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
         restart()
         compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
@@ -132,7 +134,7 @@ class TutorialOfferTest {
         }
         compose.onNodeWithText("Los geht's").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Mikro-Knopf starten").assertIsDisplayed()
+        compose.onNodeWithText(HOME_KNOPF).assertIsDisplayed()
         compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
     }
 
@@ -161,7 +163,8 @@ class TutorialOfferTest {
     }
 
     @Test fun fertigSeiteBietetTourNurAnOhneTourGehtsDirektNachHome() {
-        // R15: nach "Fertig" ist die Tour ein Angebot — "Ohne Tour loslegen" startet den Knopf und fuehrt nach Home.
+        // R15: nach "Fertig" ist die Tour ein Angebot — "Ohne Tour loslegen" fuehrt nach Home. Im Knopf-Modell schaltet
+        // es die Einstellung ein (alle Rechte da), die App startet keinen Dienst selbst (Regel 7d56784, INTEGRATION-B M1/M3).
         val nav = NavState(listOf(Screen.Setup(Screen.Setup.DONE)))
         compose.setContent {
             WhisperLoomTheme { CompositionLocalProvider(LocalAppEnv provides env()) { SetupScreen(Screen.Setup.DONE, nav) } }
@@ -173,8 +176,8 @@ class TutorialOfferTest {
         assertEquals(listOf(Screen.Home), nav.snapshot())
         assertTrue(Prefs(ctx).tutorialSeen)
         assertTrue(edition() >= 1)
-        val started = shadowOf(ctx as Application).nextStartedService?.component?.className
-        assertEquals(FloatingMicService::class.java.name, started)
+        assertTrue("Knopf-Einstellung an", Prefs(ctx).bubbleEnabled)
+        assertNull("kein direkter Dienststart", shadowOf(ctx as Application).nextStartedService)
     }
 
     @Test fun fertigSeiteOhneTourAngebotWennTourSchonGesehen() {
@@ -218,5 +221,10 @@ class TutorialOfferTest {
         compose.waitForIdle()
         assertEquals(Screen.Modes, nav.snapshot().last())
         assertFalse("Hilfe setzt kein Flag zurueck", raw.getInt("tutorial_edition", 0) < 1)
+    }
+
+    private companion object {
+        /** Home zeigt seit dem Knopf als Einstellung (WA-BTN-SETTING) "Knopf-Einstellungen" statt "Mikro-Knopf starten". */
+        const val HOME_KNOPF = "Knopf-Einstellungen"
     }
 }

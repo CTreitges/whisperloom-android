@@ -49,22 +49,23 @@ import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.setup.stepName
-import com.chris.whisperloom.ui.state.LocalAppEnv
+import com.chris.whisperloom.ui.nav.SetupFacts
+import com.chris.whisperloom.ui.tutorial.BubbleHelpSection
 import com.chris.whisperloom.ui.tutorial.FeatureHelpSection
 import com.chris.whisperloom.ui.tutorial.TourEntry
 import com.chris.whisperloom.ui.tutorial.TutorialKind
 
 /**
  * E5 — Anleitung & Hilfe (UX-Spec §2.8): oben der Tour-Einstieg ([TourEntry]), darunter aufklappbare Abschnitte,
- * [section] (1–8 oder [SECTION_FEATURES]) initial offen. Jeder Abschnitt beginnt mit Illustration und Kurztext ([GuideHeader]).
+ * [section] (1–8, [SECTION_BUBBLE] oder [SECTION_FEATURES]) initial offen. Jeder Abschnitt beginnt mit Illustration
+ * und Kurztext ([GuideHeader]).
  */
 @Composable
 fun HelpScreen(section: Int, nav: NavState) {
     val ctx = LocalContext.current
-    val status = LocalAppEnv.current.status
     val snack = rememberSnack()
     // Offene Abschnitte als Bitmaske (rememberSaveable-tauglich).
-    val first = if (section == SECTION_FEATURES) section else section.coerceIn(1, HELP_SECTIONS)
+    val first = if (section == SECTION_BUBBLE || section == SECTION_FEATURES) section else section.coerceIn(1, HELP_SECTIONS)
     var openMask by rememberSaveable { mutableIntStateOf(1 shl first) }
     fun isOpen(n: Int) = openMask and (1 shl n) != 0
     fun toggle(n: Int) { openMask = openMask xor (1 shl n) }
@@ -84,21 +85,25 @@ fun HelpScreen(section: Int, nav: NavState) {
             }
             item {
                 ExpandableCard(stringResource(R.string.help_s1_title), isOpen(1), { toggle(1) }, icon = R.drawable.ic_touch_app) {
-                    GuideHeader(R.drawable.ill_tutorial_button, R.string.tutorial_img_button, text = stringResource(R.string.help_s1_intro))
-                    HelpLine(R.drawable.ic_touch_app, stringResource(R.string.help_s1_bubble))
+                    // R12: Bild mit Modus-Kreuz, Knopf-Zeile mit allen Gesten (Halten, Kreuz, Ausblenden).
+                    GuideHeader(R.drawable.ill_tutorial_bubble_cross, R.string.tut_img_bubble_cross, text = stringResource(R.string.help_s1_intro))
+                    HelpLine(R.drawable.ic_touch_app, stringResource(R.string.tut_help_bubble))
                     HelpLine(R.drawable.ic_keyboard, stringResource(R.string.help_s1_keyboard))
                     HelpLine(R.drawable.ic_voicemail, stringResource(R.string.help_s1_share))
                     // Nur anzeigen — tutorialSeen bleibt gesetzt.
                     HelpNavRow(R.drawable.ic_replay, stringResource(R.string.help_s1_tutorial)) { nav.push(Screen.Tutorial()) }
                 }
             }
-            // Neue Funktionen (WA-TUTORIAL) unter "So funktioniert's"; eigene Nummer, damit die Sprungziele
-            // Screen.Help(n) der uebrigen Abschnitte gleich bleiben.
+            // Knopf-Kapitel (WA-TUTORIAL) direkt unter "So funktioniert's"; Nummer 9, damit die Nummern der
+            // uebrigen Abschnitte (Sprungziele Screen.Help(n)) gleich bleiben.
+            item { BubbleHelpSection(isOpen(SECTION_BUBBLE), { toggle(SECTION_BUBBLE) }, nav) }
+            // Neue Funktionen (WA-TUTORIAL) darunter; eigene Nummer 10 aus demselben Grund.
             item { FeatureHelpSection(isOpen(SECTION_FEATURES), { toggle(SECTION_FEATURES) }, nav) }
             item {
                 ExpandableCard(stringResource(R.string.help_s2_title), isOpen(2), { toggle(2) }, icon = R.drawable.ic_checklist) {
                     GuideHeader(R.drawable.ill_help_setup, R.string.img_help_setup, text = stringResource(R.string.help_s2_intro))
-                    val steps = (SetupRouter.STEP_ENGINE..SetupRouter.STEP_KEYBOARD).filter { it != SetupRouter.STEP_NOTIF || status.notifNeeded }
+                    // Die Benachrichtigung entfaellt mit dem Knopf als Einstellung (R15): Schritt 6 nicht mehr zeigen.
+                    val steps = SetupRouter.visibleSteps(SetupFacts())
                     steps.forEach { step ->
                         LoomRow(
                             headline = stepName(step),
@@ -177,10 +182,16 @@ fun HelpScreen(section: Int, nav: NavState) {
     }
 }
 
-/** Abschnitt "Modi, Tastatur und Markieren" (WA-TUTORIAL), steht unter Abschnitt 1. */
+/** Abschnitt "Mehr zum schwebenden Knopf" (WA-TUTORIAL), steht unter Abschnitt 1. */
+internal const val SECTION_BUBBLE = 9
+
+/** Abschnitt "Modi, Tastatur und Markieren" (WA-TUTORIAL), steht unter dem Knopf-Abschnitt. */
 internal const val SECTION_FEATURES = 10
 
-/** Letzter Abschnitt in Lesereihenfolge; [HelpScreen] klemmt `section` auf 1..HELP_SECTIONS (oder [SECTION_FEATURES]). */
+/**
+ * Letzter Abschnitt in Lesereihenfolge; [HelpScreen] klemmt `section` auf 1..HELP_SECTIONS
+ * (oder [SECTION_BUBBLE]/[SECTION_FEATURES]).
+ */
 private const val HELP_SECTIONS = 8
 
 /** Zeile mit Symbol und Pfeil, die zu einer Anleitung oder einem Screen fuehrt. */

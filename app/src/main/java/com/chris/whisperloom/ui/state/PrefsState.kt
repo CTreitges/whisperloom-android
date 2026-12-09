@@ -55,6 +55,8 @@ class PrefsState(val prefs: Prefs) {
     var refineMode: RefineMode by pref({ prefs.refineMode }) { prefs.refineMode = it }
     var promptLevelEnabled: Boolean by pref({ prefs.promptLevelEnabled }) { prefs.promptLevelEnabled = it }
     var shareRefineMode: RefineMode by pref({ prefs.shareRefineMode }) { prefs.shareRefineMode = it }
+    /** Spiegel von [Prefs.customActiveId], nur gelesen (Neuzeichnen bei Wechsel); gewaehlt wird ueber [setRefineModeFor]. */
+    val customActiveId: String by pref({ prefs.customActiveId }) { prefs.customActiveId = it }
 
     // Fallback der Textverbesserung (3.9.1)
     var llmFallbackEnabled: Boolean by pref({ prefs.llmFallbackEnabled }) { prefs.llmFallbackEnabled = it }
@@ -86,6 +88,11 @@ class PrefsState(val prefs: Prefs) {
     var micLockMode: DictationGesture.LockMode by pref({ prefs.micLockMode }) { prefs.micLockMode = it }
     var customFillers: Set<String> by pref({ prefs.customFillers }) { prefs.customFillers = it }
     var disabledFillers: Set<String> by pref({ prefs.disabledFillers }) { prefs.disabledFillers = it }
+
+    // Schwebender Knopf
+    var bubbleEnabled: Boolean by pref({ prefs.bubbleEnabled }) { prefs.bubbleEnabled = it }
+    var holdToTalk: Boolean by pref({ prefs.holdToTalk }) { prefs.holdToTalk = it }
+    var bubbleUnknownFields: Boolean by pref({ prefs.bubbleUnknownFields }) { prefs.bubbleUnknownFields = it }
 
     // Assistent-Flags
     var welcomeSeen: Boolean by pref({ prefs.welcomeSeen }) { prefs.welcomeSeen = it }
@@ -132,12 +139,23 @@ class PrefsState(val prefs: Prefs) {
         RefineWay.SHARE -> shareRefineMode
     }
 
-    /** Waehlt die Stufe des Wegs ([refineMode] bzw. [shareRefineMode]). */
+    /**
+     * Waehlt die Stufe des Wegs ([refineMode] bzw. [shareRefineMode]). Beim Diktat ueber die zentrale Wahl
+     * [Prefs.selectStage]: sie beendet auch einen aktiven eigenen Modus (M4/F7). Die Spiegel laedt danach
+     * [onExternalChange] neu.
+     */
     fun setRefineModeFor(way: RefineWay, stage: RefineMode) {
         when (way) {
-            RefineWay.DICTATION -> refineMode = stage
+            RefineWay.DICTATION -> prefs.selectStage(stage)
             RefineWay.SHARE -> shareRefineMode = stage
         }
+    }
+
+    /** Die Stufe, die auf dem Weg gerade gilt; beim Diktat null, solange ein eigener Modus laeuft ([Prefs.activeStage]). */
+    fun activeStageFor(way: RefineWay): RefineMode? = when (way) {
+        // customActiveId gelesen, damit Compose bei einem Wechsel des eigenen Modus neu zeichnet.
+        RefineWay.DICTATION -> if (customActiveId.isNotEmpty() && promptLevelEnabled) prefs.activeStage() else refineMode
+        RefineWay.SHARE -> shareRefineMode
     }
 
     /** Wie [Prefs.polishCleanupFor], ueber die Spiegel. */

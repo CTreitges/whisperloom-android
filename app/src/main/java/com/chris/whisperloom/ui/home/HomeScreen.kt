@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +72,8 @@ import com.chris.whisperloom.ui.components.modelLabel
 import com.chris.whisperloom.ui.components.offlineModelLabel
 import com.chris.whisperloom.ui.components.providerShortName
 import com.chris.whisperloom.ui.components.rememberSnack
+import com.chris.whisperloom.ui.components.SystemIntents
+import com.chris.whisperloom.ui.components.openOrSnack
 import com.chris.whisperloom.ui.models.localModelMissing
 import com.chris.whisperloom.ui.models.offlineRule
 import com.chris.whisperloom.ui.nav.NavState
@@ -91,7 +92,6 @@ fun HomeScreen(nav: NavState) {
     val prefs = env.prefs
     val status = env.status
     val snack = rememberSnack()
-    val control = rememberBubbleControl(snack) { nav.push(Screen.Setup(SetupRouter.STEP_OVERLAY)) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -113,12 +113,23 @@ fun HomeScreen(nav: NavState) {
         ScrollColumn(padding) {
             // Bestandsnutzer nach dem Update: einmal "Neu: Tour ansehen?" (WA-TUTORIAL).
             TutorialOfferCard(prefs.prefs) { nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES)) }
-            HeroCard(control, onFix = { nav.push(Screen.Setup(it)) })
+            val ctx = LocalContext.current
+            // Pause fuer andere Apps: einschalten kann nur der Nutzer in der Bedienungshilfen-Einstellung.
+            val resume = { openOrSnack(ctx, SystemIntents.accessibility(), snack) }
+            val kassePaused = prefs.prefs.kassePaused
+            HeroCard(
+                on = prefs.bubbleEnabled,
+                blocked = HomeStatus.blocked(status.micGranted, status.canDrawOverlays, status.a11yRunning, kassePaused),
+                onOpen = { nav.push(Screen.ButtonKeyboard) },
+                onFix = { nav.push(Screen.Setup(it)) },
+                onResume = resume,
+            )
 
             val modelInstalled = prefs.offlineModel in status.installedModels
             val banner = HomeStatus.banner(
-                status.a11yRunning, prefs.engine, modelInstalled, status.notifNeeded, status.notifGranted,
+                status.a11yRunning, prefs.engine, modelInstalled,
                 textModelMissing = localModelMissing(prefs, status),
+                kassePaused = kassePaused,
             )
             if (banner != HomeStatus.Banner.NONE) {
                 // "Online, ohne Netz lokal" mit eigenem Zugang: mit Netz geht der Text online, ohne KI nur ohne Netz.
@@ -126,17 +137,17 @@ fun HomeScreen(nav: NavState) {
                 ReadinessBanner(banner, onlineFirst) {
                     when (banner) {
                         HomeStatus.Banner.A11Y -> nav.push(Screen.Setup(SetupRouter.STEP_A11Y))
+                        HomeStatus.Banner.PAUSED -> resume()
                         // Die Whisper-Modelle stehen in der Spracherkennung, die Textmodelle samt Regel auf
                         // der Offline-Textverbesserung (bis 3.9.1 beides unter "Offline-Modelle").
                         HomeStatus.Banner.MODEL -> nav.push(Screen.Recognition)
                         HomeStatus.Banner.TEXT_MODEL -> nav.push(Screen.OfflineText)
-                        HomeStatus.Banner.NOTIF -> nav.push(Screen.Setup(SetupRouter.STEP_NOTIF))
                         HomeStatus.Banner.NONE -> Unit
                     }
                 }
             }
 
-            StatusCard(nav, modelInstalled)
+            StatusCard(nav, modelInstalled, kassePaused)
 
             OutlinedSection(contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -179,50 +190,54 @@ private fun Footer(nav: NavState) {
     }
 }
 
-/** Hero-Karte: Icon-Kreis (Puls im Laufzustand), Titel/Untertitel, 64-dp-Hauptbutton, Warn-Chip. */
+/**
+ * Hero-Karte: Icon-Kreis (Puls, wenn der Knopf an ist), Titel/Untertitel, 64-dp-Button, Warn-Chip.
+ * Der Knopf ist eine Einstellung (WA-BTN-SETTING): die Karte zeigt nur den Stand und fuehrt zur Seite
+ * Knopf & Tastatur, sie schaltet ihn nicht selbst. Der Chip nennt, was einem eingeschalteten Knopf fehlt.
+ */
 @Composable
-private fun HeroCard(control: BubbleControl, onFix: (Int) -> Unit) {
+private fun HeroCard(on: Boolean, blocked: HomeStatus.Blocked, onOpen: () -> Unit, onFix: (Int) -> Unit, onResume: () -> Unit) {
     val loom = MaterialTheme.loom
-    val running = control.running
+    val running = on
     SectionCard(shape = HeroShape) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             HeroIcon(running)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.home_hero_title), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    stringResource(if (running) R.string.home_hero_sub_on else R.string.home_hero_sub_off),
+                    stringResource(if (running) R.string.btn_set_switch_on else R.string.btn_set_hero_sub_off),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         Spacer(Modifier.height(4.dp))
-        val label = stringResource(if (running) R.string.home_hero_btn_stop else R.string.home_hero_btn_start)
-        val state = stringResource(if (running) R.string.home_state_running else R.string.home_state_stopped)
+        val label = stringResource(R.string.btn_set_hero_btn)
+        val state = stringResource(if (running) R.string.btn_set_state_on else R.string.home_state_stopped)
         PrimaryButton(
             text = label,
-            onClick = control.toggle,
-            enabled = control.blocked == HomeStatus.Blocked.NONE,
-            working = control.pending,
-            leadingIcon = if (running) R.drawable.ic_stop else R.drawable.ic_play_arrow,
+            onClick = onOpen,
+            leadingIcon = R.drawable.ic_settings,
             height = 64.dp,
             tonal = running,
-            colors = if (running) {
-                ButtonDefaults.filledTonalButtonColors(containerColor = loom.recordingContainer, contentColor = loom.recordingText)
-            } else {
-                null
-            },
             textStyle = HeroLabelStyle,
             modifier = Modifier.semantics {
                 contentDescription = label
                 stateDescription = state
             },
         )
-        if (control.blocked != HomeStatus.Blocked.NONE) {
-            val mic = control.blocked == HomeStatus.Blocked.MIC
+        if (running && blocked != HomeStatus.Blocked.NONE) {
+            // A11Y fuehrt in den Assistenten-Schritt: dort steht der Hinweis vorab (Prominent Disclosure).
+            // PAUSED: Zustimmung liegt schon vor, der Chip fuehrt direkt zur Bedienungshilfen-Einstellung.
+            val (step, text) = when (blocked) {
+                HomeStatus.Blocked.MIC -> SetupRouter.STEP_MIC to R.string.home_blocked_mic
+                HomeStatus.Blocked.OVERLAY -> SetupRouter.STEP_OVERLAY to R.string.home_blocked_overlay
+                HomeStatus.Blocked.PAUSED -> null to R.string.hst_blocked_paused
+                else -> SetupRouter.STEP_A11Y to R.string.home_blocked_a11y
+            }
             AssistChip(
-                onClick = { onFix(if (mic) SetupRouter.STEP_MIC else SetupRouter.STEP_OVERLAY) },
-                label = { Text(stringResource(if (mic) R.string.home_blocked_mic else R.string.home_blocked_overlay)) },
+                onClick = { if (step == null) onResume() else onFix(step) },
+                label = { Text(stringResource(text)) },
                 leadingIcon = { LoomIcon(R.drawable.ic_warning, null, Modifier.size(18.dp)) },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = loom.warningContainer,
@@ -295,14 +310,19 @@ private fun ReadinessBanner(banner: HomeStatus.Banner, onlineFirst: Boolean, onF
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LoomIcon(R.drawable.ic_warning, null, Modifier.size(24.dp), loom.onWarningContainer)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.home_banner_title), style = MaterialTheme.typography.titleSmall, color = loom.onWarningContainer)
+                val paused = banner == HomeStatus.Banner.PAUSED
+                Text(
+                    stringResource(if (paused) R.string.hst_banner_paused_title else R.string.home_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = loom.onWarningContainer,
+                )
                 Text(
                     stringResource(
                         when (banner) {
                             HomeStatus.Banner.MODEL -> R.string.home_banner_model
                             HomeStatus.Banner.TEXT_MODEL ->
                                 if (onlineFirst) R.string.home_banner_text_model_online else R.string.home_banner_text_model
-                            HomeStatus.Banner.NOTIF -> R.string.home_banner_notif
+                            HomeStatus.Banner.PAUSED -> R.string.hst_banner_paused
                             else -> R.string.home_banner_a11y
                         },
                     ),
@@ -314,7 +334,7 @@ private fun ReadinessBanner(banner: HomeStatus.Banner, onlineFirst: Boolean, onF
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             // Mindesthoehe statt fester Hoehe: bei 200 % Schrift sonst abgeschnitten (WA-FIXES R1, gleiche Klasse).
             FilledTonalButton(onClick = onFix, modifier = Modifier.heightIn(min = 40.dp)) {
-                Text(stringResource(R.string.home_banner_fix))
+                Text(stringResource(if (banner == HomeStatus.Banner.PAUSED) R.string.hst_resume else R.string.home_banner_fix))
             }
         }
     }
@@ -326,7 +346,7 @@ private fun ReadinessBanner(banner: HomeStatus.Banner, onlineFirst: Boolean, onF
  * ist in der Spracherkennung aufgegangen: ihr Wert nennt das Modell bzw. "kein Modell geladen".
  */
 @Composable
-private fun StatusCard(nav: NavState, modelInstalled: Boolean) {
+private fun StatusCard(nav: NavState, modelInstalled: Boolean, kassePaused: Boolean) {
     val env = LocalAppEnv.current
     val prefs = env.prefs
     val status = env.status
@@ -369,7 +389,7 @@ private fun StatusCard(nav: NavState, modelInstalled: Boolean) {
     val permTone = HomeStatus.permissionsTone(status.micGranted, status.canDrawOverlays, status.a11yRunning)
     val permText = when (permTone) {
         Tone.SUCCESS -> stringResource(R.string.home_val_perms_ok)
-        Tone.WARNING -> stringResource(R.string.home_val_perms_a11y_missing)
+        Tone.WARNING -> stringResource(if (kassePaused) R.string.hst_val_perms_paused else R.string.home_val_perms_a11y_missing)
         else -> stringResource(R.string.home_val_perms_missing)
     }
     val keyboard = HomeStatus.keyboard(status.imeEnabled, status.imeSelected)

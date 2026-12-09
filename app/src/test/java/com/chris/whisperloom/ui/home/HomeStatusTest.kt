@@ -14,25 +14,40 @@ import org.junit.Test
 /** Home-Statuslogik (UX-Spec §2.1): Sperre, Banner-Prioritaet, Status-Farben, Tastatur-Zeile. */
 class HomeStatusTest {
 
-    @Test fun heroSperreMikrofonVorOverlay() {
-        assertEquals(HomeStatus.Blocked.NONE, HomeStatus.blocked(micGranted = true, canDrawOverlays = true))
-        assertEquals(HomeStatus.Blocked.MIC, HomeStatus.blocked(micGranted = false, canDrawOverlays = false))
-        assertEquals(HomeStatus.Blocked.OVERLAY, HomeStatus.blocked(micGranted = true, canDrawOverlays = false))
+    @Test fun heroSperreMikrofonVorOverlayVorBedienungshilfe() {
+        assertEquals(HomeStatus.Blocked.NONE, HomeStatus.blocked(micGranted = true, canDrawOverlays = true, a11yRunning = true))
+        assertEquals(HomeStatus.Blocked.MIC, HomeStatus.blocked(micGranted = false, canDrawOverlays = false, a11yRunning = false))
+        assertEquals(HomeStatus.Blocked.OVERLAY, HomeStatus.blocked(micGranted = true, canDrawOverlays = false, a11yRunning = false))
+        // Ohne Bedienungshilfe erscheint der Knopf nie (UX-Spec §6.22): Starten fuehrt erst zum Einschalten.
+        assertEquals(HomeStatus.Blocked.A11Y, HomeStatus.blocked(micGranted = true, canDrawOverlays = true, a11yRunning = false))
+        // Pause fuer andere Apps: pausiert statt fehlt; die Pflichtrechte gehen weiter vor, laufend zaehlt die Pause nicht.
+        assertEquals(HomeStatus.Blocked.PAUSED, HomeStatus.blocked(true, true, a11yRunning = false, kassePaused = true))
+        assertEquals(HomeStatus.Blocked.MIC, HomeStatus.blocked(false, true, a11yRunning = false, kassePaused = true))
+        assertEquals(HomeStatus.Blocked.NONE, HomeStatus.blocked(true, true, a11yRunning = true, kassePaused = true))
+    }
+
+    @Test fun einrichtungStartetKnopfNurOhneSperre() {
+        assertTrue(HomeStatus.startsAfterSetup(false, micGranted = true, canDrawOverlays = true, a11yRunning = true))
+        // Bedienungshilfe uebersprungen: kein Mikrofon-Dienst mit nie sichtbarem Knopf.
+        assertFalse(HomeStatus.startsAfterSetup(false, micGranted = true, canDrawOverlays = true, a11yRunning = false))
+        assertFalse(HomeStatus.startsAfterSetup(true, micGranted = true, canDrawOverlays = true, a11yRunning = true))
+        assertFalse(HomeStatus.startsAfterSetup(false, micGranted = true, canDrawOverlays = false, a11yRunning = true))
     }
 
     @Test fun bannerZeigtNurDenErstenOffenenPunkt() {
-        assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.ONLINE, false, true, true))
-        assertEquals(HomeStatus.Banner.A11Y, HomeStatus.banner(false, Engine.OFFLINE, false, true, false))
-        assertEquals(HomeStatus.Banner.MODEL, HomeStatus.banner(true, Engine.OFFLINE, false, true, false))
-        assertEquals(HomeStatus.Banner.NOTIF, HomeStatus.banner(true, Engine.OFFLINE, true, true, false))
-        assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.ONLINE, false, false, false))
+        assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.ONLINE, false))
+        assertEquals(HomeStatus.Banner.A11Y, HomeStatus.banner(false, Engine.OFFLINE, false))
+        assertEquals(HomeStatus.Banner.PAUSED, HomeStatus.banner(false, Engine.OFFLINE, false, kassePaused = true))
+        assertEquals(HomeStatus.Banner.MODEL, HomeStatus.banner(true, Engine.OFFLINE, false, kassePaused = true))
+        // Kein Benachrichtigungs-Banner mehr (Schritt 6 entfernt): alles bereit = kein Banner.
+        assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.OFFLINE, true))
     }
 
-    @Test fun bannerTextmodellNachModellUndVorBenachrichtigung() {
-        assertEquals(HomeStatus.Banner.TEXT_MODEL, HomeStatus.banner(true, Engine.OFFLINE, true, true, false, textModelMissing = true))
-        assertEquals(HomeStatus.Banner.MODEL, HomeStatus.banner(true, Engine.OFFLINE, false, true, true, textModelMissing = true))
-        assertEquals(HomeStatus.Banner.A11Y, HomeStatus.banner(false, Engine.OFFLINE, true, true, true, textModelMissing = true))
-        assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.OFFLINE, true, false, false, textModelMissing = false))
+    @Test fun bannerTextmodellNachModell() {
+        assertEquals(HomeStatus.Banner.TEXT_MODEL, HomeStatus.banner(true, Engine.OFFLINE, true, textModelMissing = true))
+        assertEquals(HomeStatus.Banner.MODEL, HomeStatus.banner(true, Engine.OFFLINE, false, textModelMissing = true))
+        assertEquals(HomeStatus.Banner.A11Y, HomeStatus.banner(false, Engine.OFFLINE, true, textModelMissing = true))
+        assertEquals(HomeStatus.Banner.NONE, HomeStatus.banner(true, Engine.OFFLINE, true, textModelMissing = false))
     }
 
     @Test fun offlineZeileNachRegelZugangUndModell() {

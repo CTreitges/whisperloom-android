@@ -71,19 +71,19 @@
     <string name="home_cd_settings">Einstellungen</string>
     <string name="home_hero_title">Schwebender Knopf</string>
     <string name="home_hero_sub_off">Aus — startet den Knopf über allen Apps</string>
-    <string name="home_hero_sub_on">Läuft — antippen zum Diktieren, ziehen zum Verschieben</string>
+    <string name="home_hero_sub_on">Läuft — erscheint am Textfeld, sobald die Tastatur offen ist</string>
     <string name="home_hero_btn_start">Mikro-Knopf starten</string>
     <string name="home_hero_btn_stop">Mikro-Knopf beenden</string>
     <string name="home_state_running">Läuft</string>
     <string name="home_state_stopped">Aus</string>
     <string name="home_blocked_mic">Mikrofon fehlt — beheben</string>
     <string name="home_blocked_overlay">„Über anderen Apps anzeigen“ fehlt — beheben</string>
+    <string name="home_blocked_a11y">Bedienungshilfe fehlt — ohne sie kein Knopf</string>
     <string name="home_banner_title">Noch nicht optimal</string>
-    <string name="home_banner_a11y">Ohne Bedienungshilfe landet der Text nur in der Zwischenablage.</string>
+    <string name="home_banner_a11y">Ohne Bedienungshilfe erscheint der schwebende Knopf nicht. Sie zeigt ihn am Textfeld und fügt den Text ein.</string>
     <string name="home_banner_model">Offline gewählt, aber kein Modell geladen.</string>
     <string name="home_banner_text_model">Offline ohne Textmodell — der Text kommt ohne KI.</string>
     <string name="home_banner_text_model_online">Offline ohne Textmodell — ohne Netz kommt der Text ohne KI.</string>
-    <string name="home_banner_notif">Ohne Benachrichtigung kannst du den Knopf nur hier beenden.</string>
     <string name="home_banner_fix">Beheben</string>
     <string name="home_status_title">Status</string>
     <string name="home_row_recognition">Spracherkennung</string>
@@ -104,7 +104,7 @@
     <string name="home_val_refine_local_missing">%1$s · Textmodell fehlt — Text ohne KI</string>
     <string name="home_val_refine_online_no_local">%1$s · %2$s · ohne Netz ohne KI</string>
     <string name="home_val_perms_ok">Mikrofon ✓ · Über Apps ✓ · Bedienungshilfe ✓</string>
-    <string name="home_val_perms_a11y_missing">Mikrofon ✓ · Über Apps ✓ · Bedienungshilfe ✗ (Zwischenablage)</string>
+    <string name="home_val_perms_a11y_missing">Mikrofon ✓ · Über Apps ✓ · Bedienungshilfe ✗ (kein Knopf)</string>
     <string name="home_val_perms_missing">Pflicht-Berechtigung fehlt</string>
     <string name="home_val_kb_active">Aktiv</string>
     <string name="home_val_kb_enabled">Aktiviert, nicht ausgewählt</string>
@@ -179,7 +179,7 @@
     <string name="setup_s4_keyboard_only">Nur Tastatur nutzen</string>
     <string name="setup_s4_keyboard_only_hint">Ohne diesen Schritt funktioniert nur die Tastatur-Variante.</string>
     <string name="setup_s5_title">Text automatisch einfügen</string>
-    <string name="setup_s5_fallback">Ohne diesen Schritt landet der Text in der Zwischenablage — du fügst ihn dann selbst ein.</string>
+    <string name="setup_s5_fallback">Ohne diesen Schritt erscheint der schwebende Knopf nicht. Diktat-Tastatur und Teilen funktionieren trotzdem.</string>
     <string name="setup_s5_step_1">Die Bedienungshilfe-Einstellungen öffnen sich</string>
     <string name="setup_s5_step_2">Installierte Apps → WhisperLoom → Ein</string>
     <string name="setup_s5_step_3">Bei „Eingeschränkte Einstellung“: App-Info → ⋮ → Eingeschränkte Einstellungen zulassen, dann erneut</string>
@@ -201,13 +201,13 @@
     <string name="setup_done_home">Zum Start</string>
     <string name="a11y_label">WhisperLoom Text-Einfügen</string>
     <!-- Zeigt Android beim Aktivieren. Gelesen wird nur das Zielfeld: Text und Cursor zum Einfügen, isPassword für den Verlauf. -->
-    <string name="a11y_description">Fügt Diktate vom Knopf ins fokussierte Feld ein. Liest nur dieses Feld und prüft, ob es ein Passwortfeld ist. Die Diktate kommen in den Verlauf, wenn er an ist.</string>
+    <string name="a11y_description">Zeigt den Knopf am Textfeld mit offener Tastatur, fügt Diktate ein, nie ins Passwortfeld. Inhalt liest sie nur beim Einfügen. Verlauf nur, wenn er an ist.</string>
 
     <!-- Prominent Disclosure (Google-Play-Pflicht: eigener Consent-Hinweis vor Mikrofon-/Bedienungshilfe-Zugriff) -->
     <string name="disclosure_mic_title">Mikrofon &amp; Diktat</string>
     <string name="disclosure_mic_body">WhisperLoom nimmt beim Diktieren Ton auf, um ihn in Text umzuwandeln. Im Online-Modus wird die Aufnahme zur Erkennung an den von dir gewählten Anbieter gesendet (z. B. OpenAI oder Groq); im Offline-Modus verlässt die Aufnahme das Gerät nicht. WhisperLoom speichert keine Aufnahmen; nur der Auftrag eines Pro Widgets bleibt auf dem Gerät, bis er gesendet ist.</string>
     <string name="disclosure_a11y_title">Bedienungshilfe: Text einfügen</string>
-    <string name="disclosure_a11y_body">Die Bedienungshilfe „WhisperLoom Text-Einfügen“ fügt den diktierten Text in das gerade aktive Eingabefeld ein. Dafür liest sie nur dieses Feld: Text und Cursor, um an der richtigen Stelle einzufügen, und ob es ein Passwortfeld ist. Andere Bildschirminhalte liest sie nicht, den Feldinhalt speichert sie nicht, und sie wird nur aktiv, wenn du den Knopf antippst. Diktate vom Knopf hebt WhisperLoom im Verlauf auf dem Gerät auf, solange er eingeschaltet ist, nicht aus Passwortfeldern.</string>
+    <string name="disclosure_a11y_body">Die Bedienungshilfe „WhisperLoom Text-Einfügen“ hat zwei Aufgaben. Erstens zeigt sie den schwebenden Knopf nur, wenn du schreiben kannst: Bei Fokus- und Fensterwechseln prüft sie, ob ein Eingabefeld aktiv und die Bildschirmtastatur offen ist und ob es ein Passwortfeld ist. Dafür liest sie nur Merkmale (editierbar, Passwort, Eingabetyp, Fenstertyp, eine Kennung des Felds), keinen Inhalt. Zweitens fügt sie den diktierten Text in das aktive Feld ein: Nur dabei liest sie Text und Cursor dieses Felds, um an der richtigen Stelle einzufügen. In ein Passwortfeld fügt sie nie ein. Andere Bildschirminhalte liest sie nicht, und den Feldinhalt speichert sie nicht. Ohne diese Bedienungshilfe erscheint der Knopf nicht. Diktate vom Knopf hebt WhisperLoom im Verlauf auf dem Gerät auf, solange er eingeschaltet ist, nicht aus Passwortfeldern.</string>
     <string name="disclosure_continue">Fortfahren</string>
 
     <!-- Tutorial (T): einmal nach der Einrichtung, sonst Home „Mehr“ (Seite 3) und Hilfe „Tutorial erneut ansehen“ -->
@@ -499,10 +499,12 @@
     <string name="button_card_bubble">Schwebender Knopf</string>
     <string name="button_reset_pos">Position zurücksetzen</string>
     <string name="button_reset_pos_sub">Setzt den Knopf an die Startposition</string>
+    <string name="button_hold_to_talk">Halten zum Sprechen</string>
+    <string name="button_hold_to_talk_sub">Knopf gedrückt halten und sprechen. Loslassen sendet. Antippen geht weiter.</string>
     <string name="button_pos_reset_done">Position zurückgesetzt</string>
     <string name="button_text_output">Textausgabe</string>
     <string name="button_text_output_a11y">Bedienungshilfe: fügt direkt ins Feld ein</string>
-    <string name="button_text_output_clip">Zwischenablage (Bedienungshilfe aus)</string>
+    <string name="button_text_output_clip">Aus — ohne sie erscheint der Knopf nicht</string>
     <string name="button_card_permissions">Berechtigungen</string>
     <string name="perm_mic">Mikrofon</string>
     <string name="perm_overlay">Über anderen Apps anzeigen</string>
@@ -619,7 +621,7 @@
     <string name="help_s6_online">Online: Audio und Vokabular gehen an den gewählten Anbieter, bei Textverbesserung auch der erkannte Text — mit Ollama im eigenen Netz bleibt er dort. Eine Vokabular-Datei wird nur gelesen.</string>
     <string name="help_s6_offline">Offline: Die Aufnahme bleibt auf dem Gerät, mit dem lokalen Textmodell auch der Text. Ins Netz gehen nur Modell-Downloads und, wenn du offline online verbessern lässt, der erkannte Text.</string>
     <string name="help_s6_history">Den Text deiner Diktate aus Knopf und Tastatur hebt der Verlauf auf — nur auf dem Gerät, nie im Backup. Abschalten: Verlauf › ⋮ › Verlauf-Einstellungen.</string>
-    <string name="help_s6_a11y">Die Bedienungshilfe liest nur das Feld, in das sie einfügt, und prüft, ob es ein Passwortfeld ist — keine anderen Bildschirminhalte. Den Feldinhalt speichert sie nicht.</string>
+    <string name="help_s6_a11y">Die Bedienungshilfe prüft nur Merkmale (Textfeld, Passwortfeld, Tastatur offen), damit der Knopf am Textfeld erscheint. Text und Cursor liest sie nur beim Einfügen, speichert ihn aber nicht.</string>
     <string name="help_s7_title">Wenn etwas nicht klappt</string>
     <string name="help_s7_intro">Die häufigsten Probleme und wo du sie behebst: Antippen zeigt die Lösung, „Öffnen“ führt direkt hin.</string>
     <string name="help_p1">Knopf erscheint nicht</string>
@@ -675,7 +677,7 @@
     <!-- §6.11 Schwebender Knopf (V1) und Notification (N1) -->
     <string name="float_channel">WhisperLoom Diktat</string>
     <string name="float_running">WhisperLoom-Diktat aktiv</string>
-    <string name="float_running_text">Knopf antippen zum Diktieren, ziehen zum Verschieben</string>
+    <string name="float_running_text">Erscheint am Textfeld, sobald die Tastatur offen ist</string>
     <string name="float_stop">Beenden</string>
     <string name="float_no_overlay">Bitte „Über anderen Apps anzeigen" erlauben</string>
     <string name="float_clipboard_fallback">Text kopiert — Bedienungshilfe aktivieren zum automatischen Einfügen</string>
@@ -693,6 +695,18 @@
     <string name="cd_bubble_refining">Text wird verbessert. Antippen fügt ihn ohne KI ein</string>
     <string name="cd_bubble_error">Fehler — antippen für erneuten Versuch</string>
     <string name="cd_cancel">Diktat verwerfen</string>
+    <!-- §6.22 Diktat-Knopf: Passwortfelder, Höchstdauer, Ausblenden -->
+    <string name="float_password_blocked">Nicht eingefügt: Das ist ein Passwortfeld</string>
+    <string name="float_too_long_soon">Noch 2 Minuten — dann sendet der Knopf von selbst</string>
+    <string name="float_too_long_sent">12 Minuten erreicht — Diktat wird gesendet</string>
+    <string name="float_hide_label">Ausblenden</string>
+    <string name="float_hide_release">Loslassen zum Ausblenden</string>
+    <string name="cd_hide">Knopf bis zum nächsten Textfeld ausblenden</string>
+    <!-- Modus-Kreuz und TalkBack-Aktionen (docs/design/bubble-textfeld.md) -->
+    <string name="float_mode_set">Modus: %1$s</string>
+    <string name="cd_bubble_action_mode">Modus: %1$s</string>
+    <string name="cd_bubble_action_mode_active">Modus: %1$s (aktiv)</string>
+    <string name="cd_bubble_action_discard">Diktat verwerfen</string>
 
     <!-- §6.12 IME-Tastatur (V2) -->
     <string name="kb_hint_hold">Halte das Mikrofon gedrückt und sprich</string>
@@ -1148,6 +1162,89 @@
     </plurals>
     <string name="sync_keys_stay">Die API-Keys dieses Geräts bleiben, wie sie sind.</string>
     <string name="sync_imported">Einstellungen übernommen</string>
+    <!-- Schwebender Knopf als Einstellung (WA-BTN-SETTING) -->
+    <string name="btn_set_switch">Knopf am Textfeld zeigen</string>
+    <string name="btn_set_switch_on">An — erscheint am Textfeld, sobald die Tastatur offen ist</string>
+    <string name="btn_set_switch_off">Aus — kein Knopf über anderen Apps</string>
+    <string name="btn_set_needs_mic">Fehlt noch: Mikrofon (unten bei Berechtigungen)</string>
+    <string name="btn_set_needs_overlay">Fehlt noch: Über anderen Apps anzeigen (unten bei Berechtigungen)</string>
+    <string name="btn_set_needs_a11y">Fehlt noch: Bedienungshilfe (unten bei Berechtigungen)</string>
+    <string name="btn_set_hero_sub_off">Aus — einschalten unter Knopf &amp; Tastatur</string>
+    <string name="btn_set_hero_btn">Knopf-Einstellungen</string>
+    <string name="btn_set_state_on">An</string>
+    <string name="btn_set_hub_on">Knopf an</string>
+    <!-- WA-BTN-HISTORY: Verlauf im Knopf (Doppeltipp) -->
+    <string name="btn_hist_title">Verlauf</string>
+    <string name="btn_hist_close">Verlauf schließen</string>
+    <string name="btn_hist_back">Zurück zur Liste</string>
+    <string name="btn_hist_empty">Noch keine Diktate im Verlauf.</string>
+    <string name="btn_hist_off">Der Verlauf ist ausgeschaltet.</string>
+    <string name="btn_hist_loading">Lade Verlauf …</string>
+    <string name="btn_hist_copy">Kopieren</string>
+    <string name="btn_hist_copied">Kopiert</string>
+    <string name="btn_hist_reprocess">Neu verarbeiten</string>
+    <string name="btn_hist_reprocess_hint">Aus dem erkannten Text mit einer anderen Stufe: eine Textanfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
+    <string name="btn_hist_stages">Stufen</string>
+    <string name="btn_hist_original">Ursprungstext</string>
+    <string name="btn_hist_busy">Wird neu verarbeitet …</string>
+    <string name="btn_hist_failed">Neu verarbeiten fehlgeschlagen, der bisherige Text bleibt: %s</string>
+    <string name="btn_hist_failed_unknown">Neu verarbeiten fehlgeschlagen, der bisherige Text bleibt.</string>
+    <string name="btn_hist_gone">Der Eintrag ist nicht mehr im Verlauf.</string>
+    <string name="btn_hist_kept">Die Fassung wurde inzwischen bearbeitet; die Bearbeitung bleibt.</string>
+    <string name="btn_hist_action">Verlauf öffnen</string>
+    <string name="btn_hist_meta">%1$s · %2$s · %3$s</string>
+    <!-- EXTRA-FOKUS-DIKTAT: Diktat am unbekannten Feld begonnen, Fokus jetzt an einem unklaren Ziel -->
+    <string name="fokus_unclear_blocked">Nicht übernommen: Das Ziel ist unklar. Bitte am Feld neu diktieren</string>
+    <string name="altfield_unknown_switch">Knopf auch an unbekannten Feldern</string>
+    <string name="altfield_unknown_sub">Für Apps mit eigenem Editor (z. B. Terminal, Dokumente). Dort erkennt WhisperLoom kein Passwortfeld — der Text kommt deshalb immer in die Zwischenablage, du fügst ihn selbst ein.</string>
+    <!-- WA-KASSE-BUILD: Pause für andere Apps (Bedienungshilfe per disableSelf aus, Knopf beendet) -->
+    <string name="kasse_card_title">Pause für andere Apps</string>
+    <string name="kasse_switch">WhisperLoom pausieren</string>
+    <string name="kasse_switch_sub">Für Apps, die neben einer Bedienungshilfe nicht starten (z. B. Banking, Krankenkasse). Schaltet Bedienungshilfe und Knopf aus. Diktat-Tastatur und Teilen laufen weiter.</string>
+    <string name="kasse_paused_hint">Pausiert, der Knopf fehlt. Wieder ein: hier antippen, Kachel „WhisperLoom“ oder Kurzbefehl, falls eingerichtet (Einstellungen › Bedienungshilfen › WhisperLoom › Kurzbefehl).</string>
+    <string name="kasse_limits">Kein Recht wird entzogen: „Über anderen Apps einblenden“ bleibt. Ist die WhisperLoom-Tastatur aktiv, läuft WhisperLoom weiter. Startet die App nicht, wechsle kurz die Tastatur.</string>
+    <string name="kasse_already_off">Die Bedienungshilfe ist schon aus.</string>
+    <string name="kasse_paused_toast">WhisperLoom pausiert. Wieder ein: Kachel antippen.</string>
+    <string name="kasse_tile_label">WhisperLoom</string>
+    <string name="kasse_tile_active">Aktiv — tippen pausiert</string>
+    <string name="kasse_tile_paused">Pausiert</string>
+    <!-- FOLGE-HOME-STATUS: Pause und "aus" richtig benennen (Startseite, Knopf-Seite, Kachel) -->
+    <string name="hst_blocked_paused">Pausiert — wieder einschalten</string>
+    <string name="hst_banner_paused_title">Pausiert</string>
+    <string name="hst_banner_paused">WhisperLoom ist für andere Apps pausiert. Der Knopf kommt zurück, sobald du die Bedienungshilfe wieder einschaltest.</string>
+    <string name="hst_resume">Wieder einschalten</string>
+    <string name="hst_val_perms_paused">Mikrofon ✓ · Über Apps ✓ · Bedienungshilfe pausiert</string>
+    <string name="hst_btn_paused">Pausiert — wieder ein unten bei „Pause für andere Apps“</string>
+    <string name="hst_perm_a11y_paused">Pausiert — wieder ein oben bei „Pause für andere Apps“</string>
+    <string name="hst_tile_off">Aus — tippen öffnet die App</string>
+    <string name="hst_text_output_paused">Pausiert — wieder ein über „Pause für andere Apps“</string>
+    <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
+    <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, Modus wählen oder ✕. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
+    <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>
+    <string name="tut_help_bubble">Schwebender Knopf, nur am Textfeld: tippen = Aufnahme, nochmal = einfügen; halten = sprechen; halten und wischen = Modus-Kreuz; auf „Ausblenden“ ziehen = weg bis zum nächsten Feld; rot = Fehler.</string>
+    <string name="tut_howto_field">Erscheint nur am Textfeld, wenn die Tastatur offen ist</string>
+    <string name="tut_howto_hold">Halten = sprechen, loslassen sendet</string>
+    <string name="tut_howto_cross">Halten und wischen = Modus-Kreuz: Modus wählen oder ✕</string>
+    <string name="tut_howto_hide">Gleich ziehen = verschieben, auf „Ausblenden“ = bis zum nächsten Feld weg</string>
+    <string name="tut_bubble_help_title">Mehr zum schwebenden Knopf</string>
+    <string name="tut_bubble_help_intro">Einschalten, Platz, andere Felder, Verlauf und Pause — alles unter Einstellungen › Knopf &amp; Tastatur.</string>
+    <string name="tut_bubble_help_tour">Knopf-Kapitel in der Tour ansehen</string>
+    <string name="tut_bubble_help_open">Knopf &amp; Tastatur öffnen</string>
+    <string name="tut_bubble_setting_title">Knopf ein- und ausschalten</string>
+    <string name="tut_bubble_setting_body">Der Knopf ist eine Einstellung: Einstellungen › Knopf &amp; Tastatur › „Knopf am Textfeld zeigen“. Eine Benachrichtigung braucht er nicht. Fehlt noch ein Recht, steht es direkt unter dem Schalter.</string>
+    <string name="tut_img_bubble_switch">Einstellungsseite mit drei Zeilen, oben ein Schalter an, unten der Knopf.</string>
+    <string name="tut_bubble_position_title">Wo der Knopf steht</string>
+    <string name="tut_bubble_position_body">Er steht rechts über dem Textfeld und weicht nach unten aus, wenn oben kein Platz ist. Ziehst du ihn woanders hin, bleibt er dort. „Position zurücksetzen“ holt ihn wieder über das Feld.</string>
+    <string name="tut_img_bubble_place">Textfeld mit dem Knopf rechts darüber, ein Pfeil zeigt das Verschieben.</string>
+    <string name="tut_bubble_fields_title">Auch in Browser und Web-Apps</string>
+    <string name="tut_bubble_fields_body">Felder in Webseiten erkennt der Knopf von selbst. Für eigene Editoren (Terminal, Dokumente): „Knopf auch an unbekannten Feldern“, der Text kommt dann in die Zwischenablage. Nie in Passwortfeldern.</string>
+    <string name="tut_img_bubble_fields">Browser mit Web-Textfeld und Knopf, darunter eine Zwischenablage.</string>
+    <string name="tut_bubble_history_title">Verlauf im Knopf</string>
+    <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: Diktate kopieren oder mit anderem Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App.</string>
+    <string name="tut_img_bubble_history">Knopf mit zwei Tipp-Ringen, daneben ein Fenster mit drei Verlauf-Einträgen.</string>
+    <string name="tut_bubble_pause_title">Pause für Banking-Apps</string>
+    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben einer Bedienungshilfe: „WhisperLoom pausieren“ oder die Kachel „WhisperLoom“. Wieder ein: Kachel oder Kurzbefehl, falls eingerichtet.</string>
+    <string name="tut_img_bubble_pause">Schnelleinstellungen mit Kachel mit Pause-Zeichen, unten der Knopf blass.</string>
     <!-- Sichtbare Namen geänderter Pfade in der Import-Vorschau; die Pfade in der Datei (refine.stage …) bleiben. -->
     <string name="fix_sync_label_refine_stage">Modus beim Diktat</string>
     <string name="fix_sync_label_share_stage">Modus für Sprachnachrichten</string>
