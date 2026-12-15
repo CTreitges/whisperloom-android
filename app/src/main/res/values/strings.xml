@@ -14,7 +14,6 @@
     <string name="common_done">Fertig</string>
     <string name="common_apply">Übernehmen</string>
     <string name="common_open">Öffnen</string>
-    <string name="common_change">Ändern</string>
     <string name="common_delete">Löschen</string>
     <string name="common_retry">Erneut</string>
     <string name="common_copy_link">Link kopieren</string>
@@ -34,13 +33,10 @@
     <string name="err_402">Guthaben aufgebraucht (402) — beim Anbieter aufladen</string>
     <string name="err_403">Zugriff verweigert (403) — Key oder Freigabe prüfen</string>
     <string name="err_429">Limit erreicht (429) — später erneut</string>
-    <string name="err_server">Server-Fehler %1$d</string>
     <string name="err_unknown">Unbekannter Fehler: %1$s</string>
     <!-- "Verbindung prüfen" eines Claude-Code-Widgets: erreichbar, Token stimmt, aber dahinter läuft keine claude-bridge -->
     <string name="err_not_claude_bridge">Server ist keine claude-bridge — Adresse prüfen</string>
     <string name="err_no_browser">Kein Browser gefunden</string>
-    <string name="err_url_invalid">Ungültige URL</string>
-    <string name="err_url_scheme">URL muss mit http:// oder https:// beginnen</string>
     <string name="err_url_https_required">Dieser Anbieter braucht https://</string>
     <string name="err_url_cleartext_public">Unverschlüsselt über das Internet — https:// oder VPN verwenden</string>
     <string name="err_url_v1">Base-URL endet normalerweise auf /v1</string>
@@ -70,11 +66,6 @@
     <string name="home_cd_help">Anleitung und Hilfe</string>
     <string name="home_cd_settings">Einstellungen</string>
     <string name="home_hero_title">Schwebender Knopf</string>
-    <string name="home_hero_sub_off">Aus — startet den Knopf über allen Apps</string>
-    <string name="home_hero_sub_on">Läuft — erscheint am Textfeld, sobald die Tastatur offen ist</string>
-    <string name="home_hero_btn_start">Mikro-Knopf starten</string>
-    <string name="home_hero_btn_stop">Mikro-Knopf beenden</string>
-    <string name="home_state_running">Läuft</string>
     <string name="home_state_stopped">Aus</string>
     <string name="home_blocked_mic">Mikrofon fehlt — beheben</string>
     <string name="home_blocked_overlay">„Über anderen Apps anzeigen“ fehlt — beheben</string>
@@ -112,8 +103,6 @@
     <string name="home_share_hint">Sprachnachrichten abtippen: in WhatsApp lange drücken → Teilen → WhisperLoom.</string>
     <string name="home_rerun_setup">Einrichtung erneut öffnen</string>
     <string name="home_version">WhisperLoom %1$s</string>
-    <string name="home_snack_overlay_lost">„Über anderen Apps anzeigen“ wurde entzogen</string>
-    <string name="home_snack_fix">Erlauben</string>
 
     <!-- §6.3 Einrichtungs-Assistent (W) -->
     <string name="setup_title">Einrichtung</string>
@@ -216,7 +205,6 @@
     <string name="tutorial_start">Los geht\'s</string>
     <string name="tutorial_cd_page" tools:ignore="PluralsCandidate">Seite %1$d von %2$d</string>
     <string name="tutorial_p1_title">Diktieren mit dem Knopf</string>
-    <string name="tutorial_p1_body">Tippe den schwebenden Knopf an: Er wird rot und nimmt auf. Nochmal antippen — der Text landet im aktiven Feld. Auf ✕ ziehen verwirft. Rot mit ↻: antippen versucht es erneut.</string>
     <string name="tutorial_p2_title">Diktat-Tastatur</string>
     <string name="tutorial_p2_body">Fehlt der Knopf: per Tastatur-Symbol zur WhisperLoom-Tastatur, Mikrofon halten, sprechen, loslassen fügt ein. Nach rechts ziehen stellt fest (senden mit ➤), nach links verwirft.</string>
     <string name="tutorial_p3_title">Sprachnachrichten abtippen</string>
@@ -243,7 +231,6 @@
     <string name="settings_section_speech">Sprache &amp; Text</string>
     <string name="settings_section_more">Weiteres</string>
     <string name="settings_help_sub">Anleitung, API-Keys, Datenschutz</string>
-    <string name="settings_val_bubble_on">Knopf läuft</string>
     <string name="settings_val_bubble_off">Knopf aus</string>
     <string name="settings_val_kb_on">Tastatur aktiv</string>
     <string name="settings_val_kb_off">Tastatur nicht aktiviert</string>
@@ -283,7 +270,6 @@
     <string name="rec_key_where">Wo bekomme ich einen Key?</string>
     <string name="rec_test">Zugang prüfen</string>
     <string name="rec_test_ok">Verbunden · %1$s s</string>
-    <string name="rec_test_fail">Fehler: %1$s</string>
     <string name="rec_privacy_online">Audio wird zur Erkennung an %1$s gesendet.</string>
     <string name="rec_privacy_offline">Die Aufnahme bleibt auf dem Gerät.</string>
     <string name="rec_context_keyterms" formatted="false">Geht als Schlüsselbegriffe an ElevenLabs und hilft bei Eigennamen und Fachwörtern. Vokabular kostet bei ElevenLabs etwa 20 % Aufpreis.</string>
@@ -581,7 +567,6 @@
     <string name="help_title">Anleitung &amp; Hilfe</string>
     <string name="help_s1_title">So funktioniert\'s</string>
     <string name="help_s1_intro">Drei Wege zum Text: der schwebende Knopf, die Diktat-Tastatur und Sprachnachrichten, die du an WhisperLoom teilst.</string>
-    <string name="help_s1_bubble">Schwebender Knopf: antippen = Aufnahme, nochmal = fertig &amp; einfügen, auf ✕ ziehen = verwerfen, rot = Fehler, antippen = erneut.</string>
     <string name="help_s1_keyboard">Diktat-Tastatur: Mikrofon gedrückt halten, sprechen, loslassen. Nach rechts wischen stellt fest; dann pausiert ein Tipp, der nächste setzt fort, ➤ sendet, ✕ verwirft.</string>
     <string name="help_s1_share">Sprachnachrichten: in WhatsApp lange drücken → Teilen → WhisperLoom. Der Text erscheint in Absätzen, du kannst ihn kopieren oder weitergeben.</string>
     <string name="help_s1_tutorial">Tutorial erneut ansehen</string>
@@ -672,13 +657,7 @@
     <string name="share_hide_fillers_off" formatted="false">Wortgetreu, 100 %</string>
     <string name="share_cd_copy">Text kopieren</string>
 
-    <!-- Allgemein (UX-Spec §6.1) -->
-
-    <!-- §6.11 Schwebender Knopf (V1) und Notification (N1) -->
-    <string name="float_channel">WhisperLoom Diktat</string>
-    <string name="float_running">WhisperLoom-Diktat aktiv</string>
-    <string name="float_running_text">Erscheint am Textfeld, sobald die Tastatur offen ist</string>
-    <string name="float_stop">Beenden</string>
+    <!-- §6.11 Schwebender Knopf (V1) -->
     <string name="float_no_overlay">Bitte „Über anderen Apps anzeigen" erlauben</string>
     <string name="float_clipboard_fallback">Text kopiert — Bedienungshilfe aktivieren zum automatischen Einfügen</string>
     <string name="float_copied_short">Kopiert — einfügen</string>
@@ -755,7 +734,7 @@
     <string name="kb_slot_custom">Eigene</string>
     <string name="kb_slot_edit">Bearbeiten …</string>
     <string name="kb_slot_cd_locked">%1$s, gesperrt</string>
-    <string name="kb_slot_locked_pro">Modus gesperrt — tippe, um ihn unter Erweitert freizuschalten</string>
+    <string name="kb_slot_locked_pro">Modus gesperrt — tippe, um ihn unter Pro-Funktionen freizuschalten</string>
     <string name="refine_skipped">Textverbesserung übersprungen: %1$s</string>
     <string name="kb_space">Leer</string>
     <string name="kb_comma">,</string>
@@ -768,7 +747,6 @@
     <string name="cd_kb_period">Punkt</string>
     <string name="cd_kb_backspace">Löschen</string>
     <string name="cd_kb_enter">Eingabe</string>
-    <string name="cd_kb_retry">Erneut senden</string>
     <string name="cd_kb_settings">WhisperLoom-Einstellungen</string>
     <string name="cd_kb_refine">Textverbesserung</string>
     <string name="cd_kb_refine_level">Textverbesserung: %1$s</string>
@@ -1183,8 +1161,8 @@
     <string name="btn_hist_copy">Kopieren</string>
     <string name="btn_hist_copied">Kopiert</string>
     <string name="btn_hist_reprocess">Neu verarbeiten</string>
-    <string name="btn_hist_reprocess_hint">Aus dem erkannten Text mit einer anderen Stufe: eine Textanfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
-    <string name="btn_hist_stages">Stufen</string>
+    <string name="btn_hist_reprocess_hint">Aus dem erkannten Text mit einem anderen Modus: eine Textanfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
+    <string name="btn_hist_stages">Modi</string>
     <string name="btn_hist_original">Ursprungstext</string>
     <string name="btn_hist_busy">Wird neu verarbeitet …</string>
     <string name="btn_hist_failed">Neu verarbeiten fehlgeschlagen, der bisherige Text bleibt: %s</string>
@@ -1219,9 +1197,9 @@
     <string name="hst_tile_off">Aus — tippen öffnet die App</string>
     <string name="hst_text_output_paused">Pausiert — wieder ein über „Pause für andere Apps“</string>
     <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
-    <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, Modus wählen oder ✕. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
+    <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
     <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>
-    <string name="tut_help_bubble">Schwebender Knopf, nur am Textfeld: tippen = Aufnahme, nochmal = einfügen; halten = sprechen; halten und wischen = Modus-Kreuz; auf „Ausblenden“ ziehen = weg bis zum nächsten Feld; rot = Fehler.</string>
+    <string name="tut_help_bubble">Knopf nur am Textfeld: tippen = Start, nochmal = einfügen; halten = sprechen; halten und wischen = Modus-Kreuz; auf „Ausblenden“ ziehen = weg bis zum nächsten Feld; rot = Fehler.</string>
     <string name="tut_howto_field">Erscheint nur am Textfeld, wenn die Tastatur offen ist</string>
     <string name="tut_howto_hold">Halten = sprechen, loslassen sendet</string>
     <string name="tut_howto_cross">Halten und wischen = Modus-Kreuz: Modus wählen oder ✕</string>
@@ -1231,19 +1209,19 @@
     <string name="tut_bubble_help_tour">Knopf-Kapitel in der Tour ansehen</string>
     <string name="tut_bubble_help_open">Knopf &amp; Tastatur öffnen</string>
     <string name="tut_bubble_setting_title">Knopf ein- und ausschalten</string>
-    <string name="tut_bubble_setting_body">Der Knopf ist eine Einstellung: Einstellungen › Knopf &amp; Tastatur › „Knopf am Textfeld zeigen“. Eine Benachrichtigung braucht er nicht. Fehlt noch ein Recht, steht es direkt unter dem Schalter.</string>
+    <string name="tut_bubble_setting_body">Der Knopf ist eine Einstellung: Einstellungen › Knopf &amp; Tastatur › „Knopf am Textfeld zeigen“. Keine Benachrichtigung. Fehlt ein Recht, steht es unter dem Schalter.</string>
     <string name="tut_img_bubble_switch">Einstellungsseite mit drei Zeilen, oben ein Schalter an, unten der Knopf.</string>
     <string name="tut_bubble_position_title">Wo der Knopf steht</string>
-    <string name="tut_bubble_position_body">Er steht rechts über dem Textfeld und weicht nach unten aus, wenn oben kein Platz ist. Ziehst du ihn woanders hin, bleibt er dort. „Position zurücksetzen“ holt ihn wieder über das Feld.</string>
+    <string name="tut_bubble_position_body">Er steht rechts über dem Textfeld; ist oben kein Platz, weicht er nach unten aus. Ziehst du ihn weg, bleibt er dort. „Position zurücksetzen“ holt ihn zurück über das Feld.</string>
     <string name="tut_img_bubble_place">Textfeld mit dem Knopf rechts darüber, ein Pfeil zeigt das Verschieben.</string>
     <string name="tut_bubble_fields_title">Auch in Browser und Web-Apps</string>
-    <string name="tut_bubble_fields_body">Felder in Webseiten erkennt der Knopf von selbst. Für eigene Editoren (Terminal, Dokumente): „Knopf auch an unbekannten Feldern“, der Text kommt dann in die Zwischenablage. Nie in Passwortfeldern.</string>
+    <string name="tut_bubble_fields_body">Webseiten-Felder erkennt der Knopf selbst. Für Terminal oder Dokumente: „Knopf auch an unbekannten Feldern“, der Text kommt in die Zwischenablage. Nie in Passwortfeldern.</string>
     <string name="tut_img_bubble_fields">Browser mit Web-Textfeld und Knopf, darunter eine Zwischenablage.</string>
     <string name="tut_bubble_history_title">Verlauf im Knopf</string>
     <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: Diktate kopieren oder mit anderem Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App.</string>
     <string name="tut_img_bubble_history">Knopf mit zwei Tipp-Ringen, daneben ein Fenster mit drei Verlauf-Einträgen.</string>
     <string name="tut_bubble_pause_title">Pause für Banking-Apps</string>
-    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben einer Bedienungshilfe: „WhisperLoom pausieren“ oder die Kachel „WhisperLoom“. Wieder ein: Kachel oder Kurzbefehl, falls eingerichtet.</string>
+    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben einer Bedienungshilfe: „WhisperLoom pausieren“ oder Kachel „WhisperLoom“. Wieder ein: Kachel oder Kurzbefehl.</string>
     <string name="tut_img_bubble_pause">Schnelleinstellungen mit Kachel mit Pause-Zeichen, unten der Knopf blass.</string>
     <!-- Sichtbare Namen geänderter Pfade in der Import-Vorschau; die Pfade in der Datei (refine.stage …) bleiben. -->
     <string name="fix_sync_label_refine_stage">Modus beim Diktat</string>
@@ -1261,7 +1239,7 @@
         <item quantity="one">%d eigener Modus</item>
         <item quantity="other">%d eigene Modi</item>
     </plurals>
-    <string name="modes_locked_hint">„Nach Anweisung“ und eigene Modi sind Pro-Funktionen wie „Prompt“: unter Erweitert freischalten. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.</string>
+    <string name="modes_locked_hint">„Nach Anweisung“ und eigene Modi sind Pro-Funktionen wie „Prompt“: unter Pro-Funktionen freischalten. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.</string>
     <string name="modes_slots_title">Sichtbare Plätze</string>
     <string name="modes_slots_intro">Vier Plätze für Tastatur und Markieren-Menü, neben „Aus“ und „Eigene“. Doppelte sind erlaubt.</string>
     <string name="modes_slot_label">Platz %d</string>
@@ -1293,7 +1271,7 @@
     <string name="select_working">Wird verarbeitet …</string>
     <string name="select_modes">Oder einen Modus wählen</string>
     <string name="select_locked_row">Gesperrt – wie „Prompt“ freischalten</string>
-    <string name="select_locked">Freischaltung fehlt: unter Einstellungen › Erweitert die Stufe „Prompt“ anbieten. Der Text bleibt unverändert.</string>
+    <string name="select_locked">Freischaltung fehlt: unter Einstellungen › Pro-Funktionen den Modus „Prompt“ anbieten. Der Text bleibt unverändert.</string>
     <string name="select_no_instruction">Keine Anweisung erkannt – der Text bleibt unverändert.</string>
     <string name="select_failed">Nicht verarbeitet – der Text bleibt unverändert.</string>
     <string name="select_no_mic">Mikrofon nicht erlaubt – der Text bleibt unverändert.</string>
@@ -1307,7 +1285,7 @@
     <string name="wa_share_reprocess_hint">Aus dem erkannten Text mit einem anderen Modus: eine Text-Anfrage, keine neue Erkennung. Der Ursprungstext bleibt.</string>
     <string name="wa_share_reprocess_slots">Deine Plätze</string>
     <string name="wa_share_reprocess_custom">Eigene Modi</string>
-    <string name="wa_share_reprocess_locked">Pro-Funktion wie „Prompt“ – unter Erweitert freischalten</string>
+    <string name="wa_share_reprocess_locked">Pro-Funktion wie „Prompt“ – unter Pro-Funktionen freischalten</string>
     <string name="wa_share_reprocess_busy">Wird neu verarbeitet …</string>
     <string name="wa_share_reprocess_failed">Neu verarbeiten ohne Erfolg, der bisherige Text bleibt: %s</string>
     <string name="wa_share_original">Ursprungstext</string>
