@@ -1,7 +1,11 @@
 name: Build & Test
 
 on:
+  # push nur auf main und Tags (Signier-Job); PR-Zweige laufen ueber pull_request, sonst doppelt (Kompass 01a25bea-9702).
   push:
+    branches: [main]
+    tags: ['**']
+  # Alle PRs, auch gestapelte (Base != main).
   pull_request:
   workflow_dispatch:
 
