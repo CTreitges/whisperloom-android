@@ -30,7 +30,7 @@ class PushOnlyOnMainTest(unittest.TestCase):
         self.assertIsNotNone(push, f"{name}: push-Trigger fehlt")
         self.assertRegex(push, r"branches:\s*\[\s*main\s*\]", f"{name}: push nicht auf main begrenzt")
         if tags:
-            self.assertRegex(push, r"tags:", f"{name}: Tag-Pushes fehlen (Signier-Job)")
+            self.assertRegex(push, r"tags:\s*\[\s*'[^']+'", f"{name}: Tag-Pushes fehlen (Signier-Job)")
 
     def assert_pull_request_unfiltered(self, name: str) -> None:
         pr = sub_block(on_block(name), "pull_request")
