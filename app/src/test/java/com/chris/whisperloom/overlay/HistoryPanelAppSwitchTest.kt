@@ -86,15 +86,16 @@ class HistoryPanelAppSwitchTest {
     /** Fensterliste der Bedienungshilfe, oberstes zuerst (wie getWindows). */
     private fun fenster(vararg w: AccessibilityWindowInfo) = shadowOf(a11y.get()).setWindows(w.toList())
 
-    private fun appFenster(pkg: String, active: Boolean = false) = window(AccessibilityWindowInfo.TYPE_APPLICATION, pkg, active)
+    private fun appFenster(pkg: String, active: Boolean = false, id: Int? = null) =
+        window(AccessibilityWindowInfo.TYPE_APPLICATION, pkg, active, id = id)
 
-    private fun window(type: Int, pkg: String?, active: Boolean = false, pip: Boolean = false, id: Int = 0): AccessibilityWindowInfo {
+    private fun window(type: Int, pkg: String?, active: Boolean = false, pip: Boolean = false, id: Int? = null): AccessibilityWindowInfo {
         val w = AccessibilityWindowInfo.obtain()
         val s = Shadow.extract<ShadowAccessibilityWindowInfo>(w)
         s.setType(type)
         s.setActive(active)
         s.setPictureInPicture(pip)
-        s.setId(id)
+        id?.let { s.setId(it) }
         // pkg null: App ohne lesbaren Wurzelknoten (z. B. Ansicht als accessibilityDataSensitive markiert)
         if (pkg != null) s.setRoot(AccessibilityNodeInfo().apply { packageName = pkg })
         return w
@@ -284,6 +285,22 @@ class HistoryPanelAppSwitchTest {
         fenster(eigenesOverlay(), appFenster(mail), appFensterOhneWurzel(id = 41))
         ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
         assertGeschlossen("Mail-App nach Oeffnen in App ohne lesbare Wurzel")
+    }
+
+    @Test fun wurzelKurzNichtLesbarInDerselbenAppSchliesstNicht() {
+        fenster(appFenster(chat, active = true, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        oeffnen()
+        fenster(eigenesOverlay(), appFenster(chat, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        // Dasselbe App-Fenster, die Wurzel ist einen Moment nicht lesbar (App beschaeftigt): keine andere App
+        fenster(eigenesOverlay(), appFensterOhneWurzel(id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Wurzel derselben App kurz nicht lesbar")
+        // Ein anderes Fenster ohne lesbare Wurzel ist eine andere App
+        fenster(eigenesOverlay(), appFensterOhneWurzel(id = 41), appFenster(chat, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("anderes Fenster ohne lesbare Wurzel")
     }
 
     @Test fun kopierenGehtNachFensterereignissenWeiter() {

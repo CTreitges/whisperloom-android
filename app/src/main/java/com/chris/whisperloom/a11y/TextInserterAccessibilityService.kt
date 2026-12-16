@@ -190,18 +190,26 @@ class TextInserterAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname.
+     * Kennung des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY): der Paketname.
      * Bild-im-Bild-Fenster liegen immer oben und sind keine vordere App (FOLGE-OVERLAY-OWN): Ist das Panel aktiv,
      * schloesse ein PiP-Video einer fremden App es sonst sofort.
      *
      * Ist der Wurzelknoten nicht lesbar (z. B. Ansicht als accessibilityDataSensitive markiert), steht statt des
      * Pakets [UNKNOWN_APP_PREFIX] + Fenster-Kennung: Eine solche App vorn gilt so als andere App (Kompass 01a25905).
+     * Ist nur die Wurzel desselben Fensters kurz nicht lesbar (App beschaeftigt), bleibt es das zuletzt gelesene Paket.
      */
     private fun currentForegroundApp(): String? {
         val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
         val front = apps.firstOrNull { it.isActive } ?: apps.firstOrNull() ?: return null
-        return front.root?.packageName?.toString() ?: "$UNKNOWN_APP_PREFIX${front.id}"
+        front.root?.packageName?.toString()?.let {
+            lastFront = front.id to it
+            return it
+        }
+        return lastFront?.takeIf { it.first == front.id }?.second ?: "$UNKNOWN_APP_PREFIX${front.id}"
     }
+
+    /** Zuletzt gelesenes vorderes App-Fenster (Kennung, Paket) fuer [currentForegroundApp]. */
+    private var lastFront: Pair<Int, String>? = null
 
     override fun onInterrupt() { /* nicht benoetigt */ }
 
@@ -462,7 +470,7 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /**
          * Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder
-         * keine. Ohne lesbaren Wurzelknoten [UNKNOWN_APP_PREFIX] + Fenster-Kennung.
+         * keine. Ohne lesbaren Wurzelknoten [UNKNOWN_APP_PREFIX] + Fenster-Kennung statt des Pakets.
          */
         fun foregroundApp(): String? = instance?.currentForegroundApp()
 
