@@ -248,11 +248,11 @@ class FloatingMicService : Service() {
     }
 
     /**
-     * Modus oder Prompt-Schalter aenderten sich ausserhalb des Knopfs (Tastatur-Leiste, Einstellungen):
+     * Modus, eigener Modus oder Prompt-Schalter aenderten sich ausserhalb des Knopfs (Tastatur-Leiste, Einstellungen):
      * TalkBack-Ansage und -Aktionen nachziehen. Harte Referenz, SharedPreferences haelt Horcher nur schwach.
      */
     private val onPrefsChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Prefs.KEY_REFINE_MODE || key == Prefs.KEY_PROMPT_LEVEL) refreshActions()
+        if (key == Prefs.KEY_REFINE_MODE || key == Prefs.KEY_PROMPT_LEVEL || key == Prefs.KEY_CUSTOM_ACTIVE) refreshActions()
     }
 
     // --- Bubble --------------------------------------------------------------

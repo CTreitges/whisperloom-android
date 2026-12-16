@@ -174,6 +174,19 @@ class FloatingMicCustomModeTest {
         assertEquals(modeToast(RefineMode.SUMMARIZE), bubble.createAccessibilityNodeInfo().stateDescription?.toString())
     }
 
+    /** Todo 01a25c16-4a05: eigener Modus aus- oder eingeschaltet ausserhalb des Knopfs (Tastatur-Leiste) → Ansage sofort neu. */
+    @Test fun eigenerModusAusDerTastaturLeisteAktualisiertTalkBack() {
+        starten()
+        prefs.customActiveId = "" // z. B. Stufe in der Leiste der eigenen Tastatur gewaehlt
+        warten(0)
+        val stage = prefs.activeStage()!!
+        assertEquals(modeToast(stage), bubble.createAccessibilityNodeInfo().stateDescription?.toString())
+
+        prefs.customActiveId = brief.id
+        warten(0)
+        assertEquals(app.getString(R.string.float_mode_set, brief.name), bubble.createAccessibilityNodeInfo().stateDescription?.toString())
+    }
+
     /** Daten-Erhalt: die Wahl beendet nur den aktiven Modus; eigene Modi und Plaetze bleiben, wie sie waren. */
     @Test fun stufenwahlLaesstEigeneModiUndPlaetzeStehen() {
         val slotsVorher = prefs.slotKeys
