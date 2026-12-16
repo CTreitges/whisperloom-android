@@ -143,7 +143,16 @@ internal object SyncAccessRules {
     }
 
     /** Zugang [access] schickt nach dem Import Diktate an [newHost], an den vorher keiner der vier Zugaenge ging. */
-    data class NewTarget(val access: String, val provider: String, val oldHost: String, val newHost: String)
+    data class NewTarget(
+        val access: String,
+        val provider: String,
+        val oldHost: String,
+        val newHost: String,
+        /** Der Zugang war aus und geht an dasselbe Ziel wie vorher: er wird nur eingeschaltet (Kompass 01a25c56-84c1). */
+        val turnedOn: Boolean = false,
+        /** Das Ziel als Schema://host:port; danach gruppiert die Vorschau, auch wenn [newHost] verschieden aussieht. */
+        val target: String = newHost,
+    )
 
     /**
      * Audit B1, wie `KeyRoutes.NewDictationTargets` auf dem Desktop: Hosts, an die [after] Diktate schickt und der
@@ -172,7 +181,17 @@ internal object SyncAccessRules {
             if (origin in known) return@mapNotNull null
             val unchangedOff = !enabledAfter.getValue(name) && origin == origin(old.getValue(name).baseUrl)
             if (unchangedOff) return@mapNotNull null
-            NewTarget(name, access.provider.name, ServerUrlCheck.displayHost(old.getValue(name).baseUrl), ServerUrlCheck.displayHost(access.baseUrl))
+            val oldUrl = old.getValue(name).baseUrl
+            var oldHost = ServerUrlCheck.displayHost(oldUrl)
+            var newHost = ServerUrlCheck.displayHost(access.baseUrl)
+            val oldOrigin = origin(oldUrl)
+            // Gleicher Host, anderes Schema (https -> http): „host → host“ sagt nichts, darum Schema und Port zeigen.
+            if (oldHost == newHost && oldOrigin != null && oldOrigin != origin) {
+                oldHost = oldOrigin
+                newHost = origin
+            }
+            val turnedOn = !enabledBefore.getValue(name) && enabledAfter.getValue(name) && oldOrigin == origin
+            NewTarget(name, access.provider.name, oldHost, newHost, turnedOn, target = origin)
         }
     }
 
