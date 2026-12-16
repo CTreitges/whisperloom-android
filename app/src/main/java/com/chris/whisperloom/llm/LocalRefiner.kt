@@ -1,6 +1,7 @@
 package com.chris.whisperloom.llm
 
 import com.chris.whisperloom.RefineMode
+import com.chris.whisperloom.api.PromptMarkers
 import com.chris.whisperloom.api.RefineRejectedException
 import com.chris.whisperloom.api.TextRefiner
 
@@ -36,7 +37,8 @@ class LocalRefiner(private val modelId: String, private val cancelled: () -> Boo
         val (system, user) = TextRefiner.messages(raw, language, mode, smartFillers, paragraphs, custom, prompt)
         // Vor dem Laden und ohne Warten: ein zu langes Diktat kaeme nur abgeschnitten zurueck.
         if (!LocalTextModel.fits(system, user)) throw RefineRejectedException(MSG_TOO_LONG)
-        return TextRefiner.finish(raw, mode, LocalTextEngine.generate(modelId, system, user, cancelled))
+        val output = LocalTextEngine.generate(modelId, system, user, cancelled)
+        return TextRefiner.finish(raw, mode, output, PromptMarkers.boundaryOf(user))
     }
 
     companion object {
