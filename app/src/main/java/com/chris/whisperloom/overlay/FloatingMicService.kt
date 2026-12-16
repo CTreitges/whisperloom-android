@@ -248,11 +248,12 @@ class FloatingMicService : Service() {
     }
 
     /**
-     * Modus oder Prompt-Schalter aenderten sich ausserhalb des Knopfs (Tastatur-Leiste, Einstellungen):
+     * Modus, eigener Modus oder Prompt-Schalter aenderten sich ausserhalb des Knopfs (Tastatur-Leiste, Einstellungen):
      * TalkBack-Ansage und -Aktionen nachziehen. Harte Referenz, SharedPreferences haelt Horcher nur schwach.
      */
     private val onPrefsChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Prefs.KEY_REFINE_MODE || key == Prefs.KEY_PROMPT_LEVEL) refreshActions()
+        // KEY_CUSTOM_MODES: Umbenennen des laufenden eigenen Modus aendert nur die Liste, nicht die aktive ID.
+        if (key in REFRESH_KEYS) refreshActions()
     }
 
     // --- Bubble --------------------------------------------------------------
@@ -1002,6 +1003,11 @@ class FloatingMicService : Service() {
 
     companion object {
         private const val TAG = "FloatingMic"
+
+        /** Einstellungen, die Ansage und TalkBack-Aktionen des Knopfs bestimmen ([onPrefsChange]). */
+        private val REFRESH_KEYS = setOf(
+            Prefs.KEY_REFINE_MODE, Prefs.KEY_PROMPT_LEVEL, Prefs.KEY_CUSTOM_ACTIVE, Prefs.KEY_CUSTOM_MODES,
+        )
 
         /** Fenstertitel des Knopfs in `dumpsys window` (Emulator-Pruefung tools/bubble_emulator_check.py). */
         const val WINDOW_TITLE = "WhisperLoomBubble"
