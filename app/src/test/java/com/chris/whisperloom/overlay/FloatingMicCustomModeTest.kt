@@ -180,11 +180,22 @@ class FloatingMicCustomModeTest {
         prefs.customActiveId = "" // z. B. Stufe in der Leiste der eigenen Tastatur gewaehlt
         warten(0)
         val stage = prefs.activeStage()!!
-        assertEquals(modeToast(stage), bubble.createAccessibilityNodeInfo().stateDescription?.toString())
+        val info = bubble.createAccessibilityNodeInfo()
+        assertEquals(modeToast(stage), info.stateDescription?.toString())
+        val active = app.getString(R.string.cd_bubble_action_mode_active, app.getString(ModeCrossWindow.labelRes(stage)))
+        assertTrue("Stufe als aktive Aktion: ${info.actionList.map { it.label }}", info.actionList.any { it.label?.toString() == active })
 
         prefs.customActiveId = brief.id
         warten(0)
         assertEquals(app.getString(R.string.float_mode_set, brief.name), bubble.createAccessibilityNodeInfo().stateDescription?.toString())
+    }
+
+    /** Umbenennen des laufenden eigenen Modus (Modi-Seite, Sync) aendert nur die Liste: Ansage nennt sofort den neuen Namen. */
+    @Test fun umbenennenDesEigenenModusAktualisiertTalkBack() {
+        starten()
+        prefs.customModes = listOf(brief.copy(name = "Brief an Oma"))
+        warten(0)
+        assertEquals(app.getString(R.string.float_mode_set, "Brief an Oma"), bubble.createAccessibilityNodeInfo().stateDescription?.toString())
     }
 
     /** Daten-Erhalt: die Wahl beendet nur den aktiven Modus; eigene Modi und Plaetze bleiben, wie sie waren. */
