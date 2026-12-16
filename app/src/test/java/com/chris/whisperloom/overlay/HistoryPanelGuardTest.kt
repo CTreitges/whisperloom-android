@@ -49,12 +49,17 @@ class HistoryPanelGuardTest {
         assertTrue(HistoryPanelGuard.leftApp("com.android.settings", "com.example.chat", own))
         // Geoeffnet ueber der eigenen App, dann eine fremde App vorn
         assertTrue(HistoryPanelGuard.leftApp("com.example.chat", own, own))
+        // Beim Oeffnen keine App bekannt: die erste fremde App vorn schliesst (Kompass 01a25905)
+        assertTrue(HistoryPanelGuard.leftApp("com.android.settings", null, own))
+        // App ohne lesbare Wurzel vorn (Kennung statt Paket)
+        assertTrue(HistoryPanelGuard.leftApp("window:41", "com.example.chat", own))
     }
 
-    @Test fun gleicheEigeneOderUnbekannteAppSchliesstNicht() {
+    @Test fun gleicheEigeneOderKeineAppSchliesstNicht() {
         assertFalse(HistoryPanelGuard.leftApp("com.example.chat", "com.example.chat", own))
+        assertFalse(HistoryPanelGuard.leftApp("window:41", "window:41", own))
         assertFalse(HistoryPanelGuard.leftApp(own, "com.example.chat", own))
+        assertFalse(HistoryPanelGuard.leftApp(own, null, own))
         assertFalse(HistoryPanelGuard.leftApp(null, "com.example.chat", own))
-        assertFalse(HistoryPanelGuard.leftApp("com.android.settings", null, own))
     }
 }

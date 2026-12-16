@@ -31,9 +31,10 @@ object HistoryPanelGuard {
     /**
      * Eine andere App ist nach vorn gekommen (Activity-Start aus Benachrichtigung, Link oder Intent, Anruf,
      * App-Wechsel) — auch ohne Textfeld und ohne Fokus-Meldung. [foreground] = Paket des vorderen App-Fensters
-     * (null = unbekannt), [openedApp] = Paket beim Oeffnen (null = unbekannt), [own] = eigenes Paket: eigene
-     * Overlays und die App selbst schliessen nicht.
+     * (null = keins), [openedApp] = Paket beim Oeffnen (null = keins), [own] = eigenes Paket: eigene
+     * Overlays und die App selbst schliessen nicht. War beim Oeffnen keine App bekannt, schliesst jede fremde
+     * App vorn: Sie als Ausgangs-App zu uebernehmen, liesse das Panel ueber ihr offen (Kompass 01a25905).
      */
     fun leftApp(foreground: String?, openedApp: String?, own: String): Boolean =
-        foreground != null && openedApp != null && foreground != own && foreground != openedApp
+        foreground != null && foreground != own && foreground != openedApp
 }

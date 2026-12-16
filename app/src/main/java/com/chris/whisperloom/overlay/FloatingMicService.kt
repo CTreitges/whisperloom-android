@@ -734,16 +734,13 @@ class FloatingMicService : Service() {
 
     /**
      * Jede Meldung der Bedienungshilfe (Fokus, Fensterwechsel, Fensterzustand) prueft das offene Panel: Feld,
-     * Sperre und App im Vordergrund. War beim Oeffnen noch keine App bekannt, gilt die erste fremde Meldung.
+     * Sperre und App im Vordergrund ([HistoryPanelGuard.leftApp]).
      */
     private fun closeHistoryOnChange(focus: FieldFocus?) {
-        val app = foregroundApp()
         if (HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked()) ||
-            HistoryPanelGuard.leftApp(app, historyOpenedApp, packageName)
+            HistoryPanelGuard.leftApp(foregroundApp(), historyOpenedApp, packageName)
         ) {
             historyPanel.hide()
-        } else if (historyOpenedApp == null && app != packageName) {
-            historyOpenedApp = app
         }
     }
 
