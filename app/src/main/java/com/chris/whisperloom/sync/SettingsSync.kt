@@ -90,7 +90,9 @@ object SettingsSync {
         }
         // Audit B1 (wie Desktop KeyRoutes.NewDictationTargets): je neuem Host eine Zeile, auch ohne gespeicherten Key.
         // Zugaenge desselben Anbieters erben die Adresse, darum nennt eine Zeile alle Zugaenge, die dorthin gehen.
-        SyncAccessRules.newTargets(prefs, settings).groupBy { it.newHost }.forEach { (host, targets) ->
+        // Gruppiert nach dem Ziel (Schema, Host, Port); angezeigt wird die laengste Form, bei Schemawechsel mit Schema.
+        SyncAccessRules.newTargets(prefs, settings).groupBy { it.target }.forEach { (_, targets) ->
+            val host = targets.maxBy { it.newHost.length }.newHost
             val who = targets.joinToString(", ") { "${ACCESS_LABELS.getValue(it.access)} (${it.provider})" }
             val next = "Diktate und ein dort eingegebener Key gehen künftig an $host. Nur übernehmen, wenn du diesem Server vertraust."
             warnings += if (targets.all { it.turnedOn }) {

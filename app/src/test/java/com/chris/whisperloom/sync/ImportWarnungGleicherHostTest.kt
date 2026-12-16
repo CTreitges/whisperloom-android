@@ -68,6 +68,32 @@ class ImportWarnungGleicherHostTest {
         assertFalse(line, "fallback.example → fallback.example" in line)
     }
 
+    private fun offFallback(): Prefs = Prefs(ctx).apply {
+        sttProviderId = "openai"
+        llmProviderId = "openai"
+        sttFallbackEnabled = false
+        sttFallbackProviderId = "custom"
+        sttFallbackUrl = "https://fallback.example/v1"
+        sttFallbackModel = "whisper-1"
+    }
+
+    private fun fallbackJson(enabled: Boolean) = JSONObject().put("enabled", enabled).put("providerId", "custom")
+        .put("baseUrl", "https://fallback.example/v1").put("model", "whisper-1")
+
+    @Test fun abgeschaltetBleibenderFallbackGibtKeineZeile() {
+        assertTrue(targetLines(offFallback(), JSONObject().put("sttFallback", fallbackJson(false))).isEmpty())
+    }
+
+    @Test fun eingeschaltetUndNeuesZielZumSelbenServerStehenInEinerZeile() {
+        val file = JSONObject()
+            .put("stt", JSONObject().put("providerId", "custom").put("baseUrl", "https://fallback.example/v1").put("model", "w"))
+            .put("sttFallback", fallbackJson(true))
+        val line = targetLines(offFallback(), file).single { "fallback.example" in it }
+        assertTrue(line, line.startsWith("Neues Ziel für Erkennung"))
+        assertTrue(line, "Fallback der Erkennung" in line)
+        assertTrue(line, "aus, api.openai.com → fallback.example." in line || "api.openai.com, aus → fallback.example." in line)
+    }
+
     @Test fun andererHostBleibtBeiAltNachNeu() {
         val prefs = Prefs(ctx).apply {
             sttProviderId = "openai"

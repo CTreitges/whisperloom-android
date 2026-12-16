@@ -150,6 +150,8 @@ internal object SyncAccessRules {
         val newHost: String,
         /** Der Zugang war aus und geht an dasselbe Ziel wie vorher: er wird nur eingeschaltet (Kompass 01a25c56-84c1). */
         val turnedOn: Boolean = false,
+        /** Das Ziel als Schema://host:port; danach gruppiert die Vorschau, auch wenn [newHost] verschieden aussieht. */
+        val target: String = newHost,
     )
 
     /**
@@ -188,7 +190,8 @@ internal object SyncAccessRules {
                 oldHost = oldOrigin
                 newHost = origin
             }
-            NewTarget(name, access.provider.name, oldHost, newHost, turnedOn = oldOrigin == origin)
+            val turnedOn = !enabledBefore.getValue(name) && enabledAfter.getValue(name) && oldOrigin == origin
+            NewTarget(name, access.provider.name, oldHost, newHost, turnedOn, target = origin)
         }
     }
 
