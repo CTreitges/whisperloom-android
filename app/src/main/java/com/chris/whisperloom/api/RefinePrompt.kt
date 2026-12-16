@@ -152,9 +152,13 @@ object RefinePrompt {
     internal fun requestMarkers(boundary: String) =
         Regex("</?\\s*(diktat|dictation|anweisung|auftrag|task)-${Regex.escape(boundary)}\\s*>", RegexOption.IGNORE_CASE)
 
-    /** Die ganze Antwort in EINEM Vorlagen-Block ohne Begrenzer (`<diktat>…</diktat>`): ausgepackt, Gruppe 2 = Inhalt. */
+    /**
+     * Die ganze Antwort in EINEM Diktat- oder Anweisungs-Block ohne Begrenzer (`<diktat>…</diktat>`): ausgepackt,
+     * Gruppe 2 = Inhalt. Nur wenn innen kein weiterer Tag desselben Namens steht; `<task>`/`<auftrag>` sind auch als
+     * ganzer Block Inhalt (XML, Code), siehe [requestMarkers].
+     */
     internal val BARE_WRAP = Regex(
-        "\\A\\s*<\\s*(diktat|dictation|anweisung|auftrag|task)\\s*>\\s*(.*?)\\s*</\\s*\\1\\s*>\\s*\\z",
+        "\\A\\s*<\\s*(diktat|dictation|anweisung)\\s*>\\s*((?:(?!<\\s*/?\\s*\\1\\s*>).)*?)\\s*</\\s*\\1\\s*>\\s*\\z",
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
     private val WHITESPACE = Regex("\\s+")

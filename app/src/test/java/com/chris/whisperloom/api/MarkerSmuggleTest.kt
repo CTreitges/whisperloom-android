@@ -168,6 +168,10 @@ class MarkerSmuggleTest {
         val raw = "schreib eine Funktion die eine Liste von Tasks zurückgibt"
         val output = "fun tasks(): List<Task> = load()\n<task id=\"1\">Einkaufen</task>\n<Diktat>Notiz</Diktat> und <auftrag> bleiben."
         assertEquals(output, TextRefiner.finish(raw, RefineMode.INSTRUCT, output))
+        // Auch als ganzer Block und mit Begrenzer der Anfrage: XML-Inhalt bleibt.
+        for (xml in listOf("<task>Einkaufen</task>", "<task>Einkaufen</task>\n<task>Putzen</task>", "<Diktat>A</Diktat>\n<Diktat>B</Diktat>")) {
+            assertEquals(xml, TextRefiner.finish(raw, RefineMode.INSTRUCT, xml, B))
+        }
     }
 
     @Test fun diktatOhneMarkerBleibtZeichengleich() {
