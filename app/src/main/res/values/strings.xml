@@ -1197,7 +1197,7 @@
     <string name="hst_tile_off">Aus — tippen öffnet die App</string>
     <string name="hst_text_output_paused">Pausiert — wieder ein über „Pause für andere Apps“</string>
     <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
-    <string name="tut_p1_body">Erscheint am Textfeld. Tippen nimmt auf, nochmal fügt ein. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
+    <string name="tut_p1_body">Erscheint am Textfeld. Tippen: Start und Stopp. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, ✕ verwirft. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
     <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>
     <string name="tut_help_bubble">Knopf nur am Textfeld: tippen = Start, nochmal = einfügen; halten = sprechen; halten und wischen = Modus-Kreuz; auf „Ausblenden“ ziehen = weg bis zum nächsten Feld; rot = Fehler.</string>
     <string name="tut_howto_field">Erscheint nur am Textfeld, wenn die Tastatur offen ist</string>
@@ -1221,7 +1221,7 @@
     <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: Diktate kopieren oder mit anderem Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App.</string>
     <string name="tut_img_bubble_history">Knopf mit zwei Tipp-Ringen, daneben ein Fenster mit drei Verlauf-Einträgen.</string>
     <string name="tut_bubble_pause_title">Pause für Banking-Apps</string>
-    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben einer Bedienungshilfe: „WhisperLoom pausieren“ oder Kachel „WhisperLoom“. Wieder ein: Kachel oder Kurzbefehl.</string>
+    <string name="tut_bubble_pause_body">Startet eine App (Banking, Krankenkasse) nicht neben Bedienungshilfen: „WhisperLoom pausieren“ oder Kachel „WhisperLoom“. Wieder ein: Kachel oder Kurzbefehl, falls eingerichtet.</string>
     <string name="tut_img_bubble_pause">Schnelleinstellungen mit Kachel mit Pause-Zeichen, unten der Knopf blass.</string>
     <!-- Sichtbare Namen geänderter Pfade in der Import-Vorschau; die Pfade in der Datei (refine.stage …) bleiben. -->
     <string name="fix_sync_label_refine_stage">Modus beim Diktat</string>
@@ -1239,7 +1239,7 @@
         <item quantity="one">%d eigener Modus</item>
         <item quantity="other">%d eigene Modi</item>
     </plurals>
-    <string name="modes_locked_hint">„Nach Anweisung“ und eigene Modi sind Pro-Funktionen wie „Prompt“: unter Pro-Funktionen freischalten. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.</string>
+    <string name="modes_locked_hint">„Nach Anweisung“ und eigene Modi schaltest du wie „Prompt“ unter Pro-Funktionen frei. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.</string>
     <string name="modes_slots_title">Sichtbare Plätze</string>
     <string name="modes_slots_intro">Vier Plätze für Tastatur und Markieren-Menü, neben „Aus“ und „Eigene“. Doppelte sind erlaubt.</string>
     <string name="modes_slot_label">Platz %d</string>

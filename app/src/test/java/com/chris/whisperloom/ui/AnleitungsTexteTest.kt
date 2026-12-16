@@ -1,6 +1,7 @@
 package com.chris.whisperloom.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefinePlan
@@ -12,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 /**
  * Laengen der Erklaer- und Anleitungstexte (Spec 3.7.1 §0/§8): kurz genug, um sie neben einer
@@ -121,8 +123,12 @@ class AnleitungsTexteTest {
         assertEquals(emptyMap<String, String>(), texte.filterValues { alt.containsMatchIn(it) })
         listOf("kb_slot_locked_pro", "modes_locked_hint", "select_locked", "wa_share_reprocess_locked").forEach {
             val text = texte.getValue(it)
-            assertTrue("$it: $text", text.contains("Pro-Funktionen") || text.contains("Pro features"))
+            assertTrue("$it: $text", text.contains("Pro-Funktionen"))
         }
+        // Die deutsche Fassung von select_locked liest Robolectric sonst nicht (en-US mit values-en).
+        val de = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(Locale.GERMAN) })
+        val selectDe = de.getString(R.string.select_locked)
+        assertTrue(selectDe, selectDe.contains("Pro-Funktionen") && !alt.containsMatchIn(selectDe))
     }
 
     @Test fun kurztexteUnterIllustrationenUndImAssistentenHabenHoechstens160Zeichen() {

@@ -15,7 +15,8 @@ class UnbenutzteStringsTest {
     private val ausnahmen = setOf("tutorial_img_button")
 
     @Test fun jederTextWirdBenutzt() {
-        val main = File("src/main")
+        // Gradle startet Unit-Tests im Modul app/, die IDE teils im Repo-Wurzelverzeichnis (wie ManifestBackupTest).
+        val main = listOf(File("src/main"), File("app/src/main")).first { File(it, "res/values/strings.xml").isFile }
         val xml = File(main, "res/values/strings.xml").readText()
         val namen = Regex("""<(?:string|plurals|string-array) name="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toList()
         val code = main.walkTopDown()
