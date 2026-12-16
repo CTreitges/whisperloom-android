@@ -92,9 +92,14 @@ object SettingsSync {
         // Zugaenge desselben Anbieters erben die Adresse, darum nennt eine Zeile alle Zugaenge, die dorthin gehen.
         SyncAccessRules.newTargets(prefs, settings).groupBy { it.newHost }.forEach { (host, targets) ->
             val who = targets.joinToString(", ") { "${ACCESS_LABELS.getValue(it.access)} (${it.provider})" }
-            val old = targets.map { it.oldHost.ifEmpty { "—" } }.distinct().joinToString(", ")
-            warnings += "Neues Ziel für $who: $old → $host. " +
-                "Diktate und ein dort eingegebener Key gehen künftig an $host. Nur übernehmen, wenn du diesem Server vertraust."
+            val next = "Diktate und ein dort eingegebener Key gehen künftig an $host. Nur übernehmen, wenn du diesem Server vertraust."
+            warnings += if (targets.all { it.turnedOn }) {
+                // Kompass 01a25c56-84c1: ein abgeschalteter Zugang mit unveraendertem Ziel wird nur eingeschaltet.
+                "$who wird eingeschaltet: aus → $host. $next"
+            } else {
+                val old = targets.map { if (it.turnedOn) "aus" else it.oldHost.ifEmpty { "—" } }.distinct().joinToString(", ")
+                "Neues Ziel für $who: $old → $host. $next"
+            }
         }
         val droppedKeys = SyncAccessRules.droppedKeys(prefs, settings)
         if (droppedKeys.isNotEmpty()) {
