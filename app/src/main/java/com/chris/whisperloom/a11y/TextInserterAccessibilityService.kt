@@ -193,10 +193,14 @@ class TextInserterAccessibilityService : AccessibilityService() {
      * Paket des vorderen App-Fensters (aktives zuerst) fuer das Verlaufs-Fenster (WA-BTN-HISTORY); nur der Paketname.
      * Bild-im-Bild-Fenster liegen immer oben und sind keine vordere App (FOLGE-OVERLAY-OWN): Ist das Panel aktiv,
      * schloesse ein PiP-Video einer fremden App es sonst sofort.
+     *
+     * Ist der Wurzelknoten nicht lesbar (z. B. Ansicht als accessibilityDataSensitive markiert), steht statt des
+     * Pakets [UNKNOWN_APP_PREFIX] + Fenster-Kennung: Eine solche App vorn gilt so als andere App (Kompass 01a25905).
      */
     private fun currentForegroundApp(): String? {
         val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
-        return (apps.firstOrNull { it.isActive } ?: apps.firstOrNull())?.root?.packageName?.toString()
+        val front = apps.firstOrNull { it.isActive } ?: apps.firstOrNull() ?: return null
+        return front.root?.packageName?.toString() ?: "$UNKNOWN_APP_PREFIX${front.id}"
     }
 
     override fun onInterrupt() { /* nicht benoetigt */ }
@@ -456,8 +460,14 @@ class TextInserterAccessibilityService : AccessibilityService() {
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur fuer die Knopf-Position; null = Dienst aus oder kein Feld. */
         fun fieldLayout(): FieldLayout? = instance?.currentFieldLayout()
 
-        /** Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder keine. */
+        /**
+         * Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder
+         * keine. Ohne lesbaren Wurzelknoten [UNKNOWN_APP_PREFIX] + Fenster-Kennung.
+         */
         fun foregroundApp(): String? = instance?.currentForegroundApp()
+
+        /** Vordere App ohne lesbaren Wurzelknoten: Kennung statt Paket ([foregroundApp]); kein Paketname enthaelt ":". */
+        internal const val UNKNOWN_APP_PREFIX = "window:"
 
         /** Drosselung der Lage-Pruefung beim Scrollen und Umordnen (FOLGE-BTN-SCROLL). */
         internal const val MOVE_CHECK_MS = 150L
