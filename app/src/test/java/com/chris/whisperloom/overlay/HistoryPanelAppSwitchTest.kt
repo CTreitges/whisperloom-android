@@ -88,11 +88,12 @@ class HistoryPanelAppSwitchTest {
 
     private fun appFenster(pkg: String, active: Boolean = false) = window(AccessibilityWindowInfo.TYPE_APPLICATION, pkg, active)
 
-    private fun window(type: Int, pkg: String, active: Boolean = false): AccessibilityWindowInfo {
+    private fun window(type: Int, pkg: String, active: Boolean = false, pip: Boolean = false): AccessibilityWindowInfo {
         val w = AccessibilityWindowInfo.obtain()
         val s = Shadow.extract<ShadowAccessibilityWindowInfo>(w)
         s.setType(type)
         s.setActive(active)
+        s.setPictureInPicture(pip)
         s.setRoot(AccessibilityNodeInfo().apply { packageName = pkg })
         return w
     }
@@ -196,6 +197,62 @@ class HistoryPanelAppSwitchTest {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
         ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
         assertGeschlossen("Geraet gesperrt")
+    }
+
+    // --- Nachbarwege (Kompass 01a25905): Benachrichtigung, Link, Split-Screen, Bild-im-Bild ---------------
+
+    private val mail = "com.example.mail"
+    private val browser = "com.example.browser"
+
+    @Test fun benachrichtigungsTippSchliesst() {
+        oeffnen()
+        // Benachrichtigungsleiste (System) ueber allem: die Chat-App bleibt vorn, das Panel bleibt
+        fenster(window(AccessibilityWindowInfo.TYPE_SYSTEM, "com.android.systemui", active = true), eigenesOverlay(), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Benachrichtigungsleiste offen")
+        // Tipp auf die Mail-Benachrichtigung: Leiste zu, Mail-App per Activity-Start vorn, kein Textfeld
+        fenster(eigenesOverlay(), appFenster(mail, active = true), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("Mail-App aus der Benachrichtigung")
+    }
+
+    @Test fun linkInAndererAppSchliesst() {
+        oeffnen()
+        // Link aus der Chat-App: Browser (oder Custom Tab eines fremden Pakets) liegt vorn; nur Fensterwechsel
+        fenster(eigenesOverlay(), appFenster(browser), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertGeschlossen("Browser per Link vorn")
+    }
+
+    @Test fun splitScreenSchliesstErstBeiWechselInsAndereFenster() {
+        // Zwei Apps nebeneinander, die Chat-App aktiv
+        fenster(appFenster(chat, active = true), appFenster(browser))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        oeffnen()
+        // Panel nimmt den Fokus: keine App aktiv, die Chat-App liegt oben
+        fenster(eigenesOverlay(), appFenster(chat), appFenster(browser))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Split-Screen, Chat-App weiter oben")
+        // Die andere Haelfte wird aktiv (Tipp oder Activity-Start dort)
+        fenster(eigenesOverlay(), appFenster(browser, active = true), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("andere Split-Screen-Haelfte aktiv")
+    }
+
+    @Test fun bildImBildFremderAppSchliesstNicht() {
+        oeffnen()
+        // Video einer fremden App im Bild-im-Bild ueber allem, auch aktiv (angetippt): kein App-Wechsel
+        fenster(
+            window(AccessibilityWindowInfo.TYPE_APPLICATION, "com.example.video", active = true, pip = true),
+            eigenesOverlay(),
+            appFenster(chat),
+        )
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Bild-im-Bild einer fremden App")
+        // Die Video-App kommt aus dem Bild-im-Bild in den Vollbildmodus
+        fenster(eigenesOverlay(), appFenster("com.example.video", active = true), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("Video-App im Vollbild")
     }
 
     @Test fun kopierenGehtNachFensterereignissenWeiter() {
