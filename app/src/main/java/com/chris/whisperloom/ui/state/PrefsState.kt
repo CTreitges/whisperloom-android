@@ -2,6 +2,7 @@ package com.chris.whisperloom.ui.state
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.PolishCleanup
@@ -151,10 +152,15 @@ class PrefsState(val prefs: Prefs) {
         }
     }
 
+    /**
+     * Der eigene Modus, der beim Diktat gerade statt der Stufe gilt ([Prefs.refinementFor]); null = es gilt die Stufe.
+     * customActiveId und promptLevelEnabled ueber die Spiegel, damit Compose bei einem Wechsel neu zeichnet.
+     */
+    fun runningCustomMode(): CustomMode? = if (customActiveId.isNotEmpty() && promptLevelEnabled) prefs.activeCustomMode() else null
+
     /** Die Stufe, die auf dem Weg gerade gilt; beim Diktat null, solange ein eigener Modus laeuft ([Prefs.activeStage]). */
     fun activeStageFor(way: RefineWay): RefineMode? = when (way) {
-        // customActiveId gelesen, damit Compose bei einem Wechsel des eigenen Modus neu zeichnet.
-        RefineWay.DICTATION -> if (customActiveId.isNotEmpty() && promptLevelEnabled) prefs.activeStage() else refineMode
+        RefineWay.DICTATION -> if (runningCustomMode() != null) null else refineMode
         RefineWay.SHARE -> shareRefineMode
     }
 

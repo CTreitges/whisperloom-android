@@ -308,6 +308,7 @@ class Prefs(context: Context) {
             putString(KEY_CUSTOM_MODES, CustomModes.toJson(v).toString())
             // Ein geloeschter aktiver Modus: es gilt wieder die Stufe (Konzept 2.2).
             if (v.none { it.id == customActiveId }) putString(KEY_CUSTOM_ACTIVE, "")
+            if (CustomModes.active(customLastId, v) == null) remove(KEY_CUSTOM_LAST)
             // Ein Platz mit einem entfernten Modus wird frei, statt roh als custom:<id> stehen zu bleiben (FOLGE-SLOTS-DELETED).
             CustomModes.freeRemovedSlots(sp.getString(KEY_SLOTS, "") ?: "", v)?.let { putString(KEY_SLOTS, it) }
         }
@@ -315,18 +316,33 @@ class Prefs(context: Context) {
     /** ID des aktiven eigenen Modus, roh; `""` = keiner. */
     var customActiveId: String
         get() = sp.getString(KEY_CUSTOM_ACTIVE, "") ?: ""
-        set(v) = sp.edit { putString(KEY_CUSTOM_ACTIVE, v) }
+        set(v) = sp.edit { putCustomActive(v) }
 
     fun activeCustomMode(): CustomMode? = CustomModes.active(customActiveId, customModes)
 
+    private val customLastId: String get() = sp.getString(KEY_CUSTOM_LAST, "") ?: ""
+
+    /** Der zuletzt benutzte eigene Modus: mit ihm startet der Platz „Eigene“ (Konzept custom-modes.md §2.1); null = keiner bekannt. */
+    fun lastCustomMode(): CustomMode? = CustomModes.active(customLastId, customModes)
+
     /**
-     * Die eine Wahl einer eingebauten Stufe fuers Diktat (Knopf-Kreuz, TalkBack-Aktionen am Knopf, Einstellungen › Text):
-     * setzt die Stufe und beendet einen aktiven eigenen Modus in einem Schreibvorgang. Sonst gilt der eigene Modus weiter
+     * Jeder Wechsel des aktiven eigenen Modus merkt den zuletzt benutzten mit. `""` merkt den, der gerade endet — so zaehlt
+     * auch ein aktiver Modus aus einer Version, die nur [KEY_CUSTOM_ACTIVE] kannte.
+     */
+    private fun SharedPreferences.Editor.putCustomActive(id: String) {
+        val last = id.ifEmpty { customActiveId }
+        if (last.isNotEmpty()) putString(KEY_CUSTOM_LAST, last)
+        putString(KEY_CUSTOM_ACTIVE, id)
+    }
+
+    /**
+     * Die eine Wahl einer eingebauten Stufe fuers Diktat (Tastatur, Knopf-Kreuz, TalkBack-Aktionen am Knopf, Einstellungen ›
+     * Text): setzt die Stufe und beendet einen aktiven eigenen Modus in einem Schreibvorgang. Sonst gilt der eigene Modus weiter
      * vor der Stufe ([refinementFor]) — bei "Aus" ginge der Text still mit seiner Anweisung an den Anbieter (INTEGRATION-B M4).
      */
     fun selectStage(mode: RefineMode) = sp.edit {
         putString(KEY_REFINE_MODE, mode.key)
-        putString(KEY_CUSTOM_ACTIVE, "")
+        putCustomActive("")
     }
 
     /** Die Stufe, die beim Diktat wirklich gilt; null, solange ein eigener Modus vor ihr laeuft ([refinementFor]). */
@@ -662,6 +678,8 @@ class Prefs(context: Context) {
         /** JSON-Array der eigenen Modi (Sync `refine.customModes`). */
         internal const val KEY_CUSTOM_MODES = "refine_custom_modes"
         internal const val KEY_CUSTOM_ACTIVE = "refine_custom_active"
+        /** ID des zuletzt benutzten eigenen Modus; nur auf diesem Geraet, nicht im Sync-Format. */
+        private const val KEY_CUSTOM_LAST = "refine_custom_last"
         /** JSON-Array der 4 Plaetze (Sync `refine.slots`); fehlt = Standard. */
         internal const val KEY_SLOTS = "refine_slots"
         private const val KEY_REMOVE_FILLERS = "remove_fillers"

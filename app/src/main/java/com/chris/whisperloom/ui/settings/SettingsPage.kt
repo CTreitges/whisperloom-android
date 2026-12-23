@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
+import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.ui.components.DetailScaffold
 import com.chris.whisperloom.ui.components.LoomIcon
 import com.chris.whisperloom.ui.components.LoomRow
@@ -44,6 +45,9 @@ internal fun PageLinkRow(icon: Int, headline: String, value: String, onClick: ()
     )
 }
 
-/** Irgendeine KI-Stufe an (Diktat oder Sprachnachrichten) — dann wirken KI-Fuellwoerter und die Offline-Regel. */
+/**
+ * Irgendeine KI-Stufe an (Diktat oder Sprachnachrichten) — dann wirken KI-Fuellwoerter und die Offline-Regel.
+ * Ein laufender eigener Modus zaehlt mit, auch wenn als Stufe "Aus" gespeichert ist.
+ */
 internal fun anyAiStage(prefs: PrefsState): Boolean =
-    prefs.refineMode != RefineMode.OFF || prefs.shareRefineMode != RefineMode.OFF
+    prefs.activeStageFor(RefineWay.DICTATION) != RefineMode.OFF || prefs.shareRefineMode != RefineMode.OFF

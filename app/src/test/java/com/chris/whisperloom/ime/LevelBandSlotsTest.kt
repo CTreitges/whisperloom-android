@@ -245,6 +245,82 @@ class LevelBandSlotsTest {
         assertEquals("m2", prefs.customActiveId)
     }
 
+    // --- „Eigene“ startet mit dem zuletzt benutzten Modus (Konzept custom-modes.md §2.1 Punkt 1) -------
+
+    @Test fun nachEinerStufeStartetEigeneMitDemZuletztBenutzten() {
+        prefs.customModes = listOf(modus(1), modus(2), modus(3))
+        tastatur()
+        leisteAuf()
+        tippe(eigene())
+        tippe(eigene())
+        assertEquals("m2", prefs.customActiveId)
+
+        tippe(taste(1)!!) // Glätten
+        assertEquals("", prefs.customActiveId)
+        assertEquals(RefineMode.POLISH, prefs.refineMode)
+
+        tippe(eigene())
+        assertEquals("m2", prefs.customActiveId)
+        assertEquals("Textverbesserung: Modus 2", statusText)
+        tippe(eigene())
+        assertEquals("danach weiter der Reihe nach", "m3", prefs.customActiveId)
+    }
+
+    /** Die Stufe kann auch am Knopf-Kreuz oder in den Einstellungen gewählt sein ([Prefs.selectStage]). */
+    @Test fun auchNachEinerStufenwahlAusserhalbDerTastatur() {
+        prefs.customModes = listOf(modus(1), modus(2))
+        prefs.customActiveId = "m2"
+        prefs.selectStage(RefineMode.OFF)
+        tastatur()
+        leisteAuf()
+        tippe(eigene())
+        assertEquals("m2", prefs.customActiveId)
+    }
+
+    /** Update: Die Version davor hat nur den aktiven Modus gespeichert, keinen zuletzt benutzten. */
+    @Test fun derAktiveModusAusEinerAelterenVersionZaehltAlsZuletztBenutzt() {
+        prefs.customModes = listOf(modus(1), modus(2))
+        app.getSharedPreferences(Prefs.FILE, Context.MODE_PRIVATE).edit().putString("refine_custom_active", "m2").commit()
+        tastatur()
+        leisteAuf()
+        tippe(taste(0)!!) // Aus
+        assertEquals("", prefs.customActiveId)
+        tippe(eigene())
+        assertEquals("m2", prefs.customActiveId)
+    }
+
+    @Test fun istDerZuletztBenutzteGeloeschtStartetEigeneMitEinemVorhandenen() {
+        prefs.customModes = listOf(modus(1), modus(2), modus(3))
+        prefs.customActiveId = "m2"
+        prefs.selectStage(RefineMode.POLISH)
+        prefs.customModes = listOf(modus(1), modus(3))
+        tastatur()
+        leisteAuf()
+        tippe(eigene())
+        assertEquals("m1", prefs.customActiveId)
+        assertEquals("Textverbesserung: Modus 1", statusText)
+    }
+
+    /** Auch der gerade aktive Modus kann gelöscht werden; kommt seine ID per Import wieder, ist er nicht vorgemerkt. */
+    @Test fun derGeloeschteAktiveModusBleibtNichtVorgemerkt() {
+        prefs.customModes = listOf(modus(1), modus(2))
+        prefs.customActiveId = "m2"
+        prefs.customModes = listOf(modus(1))
+        prefs.customModes = listOf(modus(1), modus(2))
+        tastatur()
+        leisteAuf()
+        tippe(eigene())
+        assertEquals("m1", prefs.customActiveId)
+    }
+
+    @Test fun ohneEigeneModiSchreibtDieStufenwahlNichtsNeues() {
+        tastatur()
+        leisteAuf()
+        tippe(taste(1)!!)
+        tippe(taste(0)!!)
+        assertEquals(emptySet<String>(), alleWerte().keys.filter { it.startsWith("refine_custom") }.toSet() - "refine_custom_active")
+    }
+
     // --- Mengentest: 60 eigene Modi ------------------------------------------------------------------
 
     @Test fun sechzigEigeneModiDurchschaltbarUndInDerListeErreichbar() {
@@ -342,7 +418,7 @@ class LevelBandSlotsTest {
 
         val nachher = alleWerte()
         val geaendert = (vorher.keys + nachher.keys).filter { vorher[it] != nachher[it] }.toSet()
-        assertTrue("fremde Felder geändert: $geaendert", (geaendert - setOf("refine_mode", "refine_custom_active")).isEmpty())
+        assertTrue("fremde Felder geändert: $geaendert", (geaendert - setOf("refine_mode", "refine_custom_active", "refine_custom_last")).isEmpty())
         assertEquals("m2", prefs.customActiveId)
         assertEquals(RefineMode.SUMMARIZE, prefs.refineMode)
         assertEquals("{\"farbe\":\"blau\"}", prefs.customModes[1].extra)
