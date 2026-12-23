@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineDecision
+import com.chris.whisperloom.RefineMode
+import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.SetupState
 import com.chris.whisperloom.ui.components.CardShape
 import com.chris.whisperloom.ui.components.LoomIcon
@@ -59,7 +61,8 @@ fun offlineRule(prefs: PrefsState, status: SystemStatus): OfflineRefineRule = pr
  */
 fun localModelMissing(prefs: PrefsState, status: SystemStatus): Boolean = RefineDecision.localModelMissing(
     engine = prefs.engine,
-    dictationMode = prefs.refineMode,
+    // Ein laufender eigener Modus rechnet als INSTRUCT, auch wenn als Stufe "Aus" gespeichert ist.
+    dictationMode = prefs.activeStageFor(RefineWay.DICTATION) ?: RefineMode.INSTRUCT,
     shareMode = prefs.shareRefineMode,
     rule = offlineRule(prefs, status),
     localReady = status.textModelReady(prefs.localLlmModel),

@@ -1,6 +1,8 @@
 package com.chris.whisperloom.ui.state
 
 import android.content.Context
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.Prefs
@@ -56,6 +58,18 @@ class PrefsStateTest {
         eigenerModusAktiv()
         assertEquals(null, state.activeStageFor(RefineWay.DICTATION))
         assertEquals(RefineMode.POLISH, state.activeStageFor(RefineWay.SHARE))
+    }
+
+    /**
+     * Ein Import kann den laufenden Modus umbenennen, waehrend die Uebersicht offen ist: die ID bleibt gleich.
+     * derivedStateOf rechnet wie Compose nur neu, wenn sich ein gelesener Spiegel aendert.
+     */
+    @Test fun umbenennenDesLaufendenEigenenModusStoesstDasNeuzeichnenAn() {
+        eigenerModusAktiv()
+        val name by derivedStateOf { state.runningCustomMode()?.name }
+        assertEquals("Brief", name)
+        Prefs(ctx).customModes = listOf(com.chris.whisperloom.CustomMode("brief", "Geschäftsbrief", "Als Brief."))
+        assertEquals("Geschäftsbrief", name)
     }
 
     @Test fun stufenwahlBeendetDenEigenenModusUndBehaeltDieModi() {

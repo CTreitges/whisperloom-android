@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.Prefs
@@ -299,6 +300,18 @@ class TextModelUiTest {
         assertEquals(TextModelCatalog.GEMMA4_E4B, textModelToLoad("gemma4_e4b", 8L shl 30))
         assertEquals(TextModelCatalog.GEMMA4_E2B, textModelToLoad("gemma4_e4b", 6L shl 30))
         assertEquals(TextModelCatalog.GEMMA4_E2B, textModelToLoad("unbekannt", 8L shl 30))
+    }
+
+    /** Gespeicherte Stufe "Aus", aber ein eigener Modus laeuft: auch er braucht offline das Textmodell. */
+    @Test fun pflichtkarteAuchFuerDenLaufendenEigenenModus() {
+        offlineOhneTextmodell()
+        prefs.refineMode = RefineMode.OFF
+        prefs.promptLevelEnabled = true
+        prefs.customModes = listOf(CustomMode("brief", "Brief", "Als Brief."))
+        prefs.customActiveId = "brief"
+        screen(env(SystemStatus(installedModels = setOf("small")))) { OfflineTextScreen(it) }
+        pflichtkarte.assertCountEquals(1)
+        compose.onNodeWithText("Braucht einen Modus über „Aus“.").assertDoesNotExist()
     }
 
     @Test fun pflichtkarteInDerErkennungBeiOfflineOhneTextmodell() {

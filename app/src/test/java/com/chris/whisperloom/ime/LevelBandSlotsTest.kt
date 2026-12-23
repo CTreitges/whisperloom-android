@@ -313,12 +313,13 @@ class LevelBandSlotsTest {
         assertEquals("m1", prefs.customActiveId)
     }
 
-    @Test fun ohneEigeneModiSchreibtDieStufenwahlNichtsNeues() {
+    @Test fun ohneEigeneModiMerktDieStufenwahlKeinenZuletztBenutzten() {
         tastatur()
         leisteAuf()
         tippe(taste(1)!!)
         tippe(taste(0)!!)
-        assertEquals(emptySet<String>(), alleWerte().keys.filter { it.startsWith("refine_custom") }.toSet() - "refine_custom_active")
+        assertFalse(alleWerte().containsKey("refine_custom_last"))
+        assertEquals("", prefs.customActiveId)
     }
 
     // --- Mengentest: 60 eigene Modi ------------------------------------------------------------------

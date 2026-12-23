@@ -3,6 +3,7 @@ package com.chris.whisperloom.ui.state
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
 import com.chris.whisperloom.CustomMode
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.PolishCleanup
@@ -58,6 +59,8 @@ class PrefsState(val prefs: Prefs) {
     var shareRefineMode: RefineMode by pref({ prefs.shareRefineMode }) { prefs.shareRefineMode = it }
     /** Spiegel von [Prefs.customActiveId], nur gelesen (Neuzeichnen bei Wechsel); gewaehlt wird ueber [setRefineModeFor]. */
     val customActiveId: String by pref({ prefs.customActiveId }) { prefs.customActiveId = it }
+    /** Spiegel von [Prefs.customModes], nur gelesen: ein Import kann den laufenden Modus umbenennen. */
+    private val customModes: List<CustomMode> by pref({ prefs.customModes }) {}
 
     // Fallback der Textverbesserung (3.9.1)
     var llmFallbackEnabled: Boolean by pref({ prefs.llmFallbackEnabled }) { prefs.llmFallbackEnabled = it }
@@ -154,9 +157,9 @@ class PrefsState(val prefs: Prefs) {
 
     /**
      * Der eigene Modus, der beim Diktat gerade statt der Stufe gilt ([Prefs.refinementFor]); null = es gilt die Stufe.
-     * customActiveId und promptLevelEnabled ueber die Spiegel, damit Compose bei einem Wechsel neu zeichnet.
+     * Alles ueber die Spiegel, damit Compose bei einem Wechsel oder neuen Namen neu zeichnet.
      */
-    fun runningCustomMode(): CustomMode? = if (customActiveId.isNotEmpty() && promptLevelEnabled) prefs.activeCustomMode() else null
+    fun runningCustomMode(): CustomMode? = if (promptLevelEnabled) CustomModes.active(customActiveId, customModes) else null
 
     /** Die Stufe, die auf dem Weg gerade gilt; beim Diktat null, solange ein eigener Modus laeuft ([Prefs.activeStage]). */
     fun activeStageFor(way: RefineWay): RefineMode? = when (way) {
