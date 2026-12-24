@@ -10,7 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.AppNav
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
+import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.PolishCleanup
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.RefineMode
@@ -95,6 +97,28 @@ class SettingsHubTest {
         prefs.shareRefineMode = RefineMode.SUMMARIZE
         hub()
         compose.onNodeWithText("Diktat: Aus · Sprachnachrichten: Zusammenfassen").assertExists()
+    }
+
+    private fun eigenerModusLaeuft() {
+        prefs.promptLevelEnabled = true
+        prefs.customModes = listOf(CustomMode("brief", "Brief", "Als Brief."))
+        prefs.customActiveId = "brief"
+    }
+
+    @Test fun textverbesserungNenntDenLaufendenEigenenModus() {
+        prefs.refineMode = RefineMode.POLISH
+        eigenerModusLaeuft()
+        hub()
+        compose.onNodeWithText("Diktat: Brief · Sprachnachrichten: Aus").assertExists()
+    }
+
+    /** Gespeicherte Stufe "Aus": der eigene Modus rechnet trotzdem mit KI, offline gilt also die Regel. */
+    @Test fun mitEigenemModusStehtOfflineDieRegelDabei() {
+        prefs.engine = Engine.OFFLINE
+        prefs.offlineRefine = OfflineRefineRule.LOCAL
+        eigenerModusLaeuft()
+        hub()
+        compose.onNodeWithText("Diktat: Brief · Sprachnachrichten: Aus · lokal bei Offline").assertExists()
     }
 
     @Test fun woerterbuchNenntBegriffeDateiUndRegeln() {

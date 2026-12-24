@@ -69,9 +69,13 @@ object RefineSlots {
         return Layout(keys, selected)
     }
 
-    /** Tipp auf „Eigene“: ohne aktiven eigenen Modus der erste, sonst der nächste (am Ende wieder der erste). */
-    fun nextCustom(modes: List<CustomMode>, active: CustomMode?): CustomMode? {
+    /**
+     * Tipp auf „Eigene“: ohne aktiven eigenen Modus der zuletzt benutzte ([last], sonst der erste), mit aktivem der
+     * nächste (am Ende wieder der erste).
+     */
+    fun nextCustom(modes: List<CustomMode>, active: CustomMode?, last: CustomMode?): CustomMode? {
         if (modes.isEmpty()) return null
+        if (active == null && last != null) return last
         val i = active?.let { a -> modes.indexOfFirst { it.id == a.id } } ?: -1
         return modes[(i + 1) % modes.size]
     }

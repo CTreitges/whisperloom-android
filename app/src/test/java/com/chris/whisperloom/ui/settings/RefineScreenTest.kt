@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.Prefs
@@ -122,6 +123,48 @@ class RefineScreenTest {
         listOf("Lesbarer glätten", "Füllwörter intelligent entfernen", "Automatische Absätze").forEach {
             compose.onNodeWithText(it).assertDoesNotExist()
         }
+    }
+
+    // --- Laufender eigener Modus -----------------------------------------------------------
+
+    private fun eigenerModusLaeuft() {
+        prefs.promptLevelEnabled = true
+        prefs.refineMode = RefineMode.POLISH
+        prefs.customModes = listOf(CustomMode("mail", "Kundenmail", "Als Mail."), CustomMode("brief", "Brief", "Als Brief."))
+        prefs.customActiveId = "brief"
+    }
+
+    @Test fun derLaufendeEigeneModusStehtMitNamenUndKeineStufeGilt() {
+        eigenerModusLaeuft()
+        val nav = page()
+        diktat("Aktiver eigener Modus").assertExists()
+        diktat("Brief").assertExists()
+        diktat("Kundenmail").assertDoesNotExist()
+        sprachnachrichten("Aktiver eigener Modus").assertDoesNotExist()
+        listOf("Aus", "Glätten", "Verschönern", "Zusammenfassen", "Prompt", "Nach Anweisung").forEach { zoneDiktat(it).assertIsNotSelected() }
+        zoneSprachnachrichten("Aus").assertIsSelected()
+
+        click(diktat("Brief"))
+        assertEquals("die Zeile oeffnet die Modi", Screen.Modes, nav.current)
+        assertEquals("und waehlt nichts", "brief", Prefs(ctx).customActiveId)
+    }
+
+    @Test fun eineStufenwahlNimmtDieZeileDesEigenenModusWeg() {
+        eigenerModusLaeuft()
+        page()
+        diktat("Aktiver eigener Modus").assertExists()
+        click(zoneDiktat("Glätten"))
+        diktat("Aktiver eigener Modus").assertDoesNotExist()
+        zoneDiktat("Glätten").assertIsSelected()
+    }
+
+    /** Gesperrt (Pro-Funktion aus) gilt die Stufe, auch wenn noch ein eigener Modus gespeichert ist. */
+    @Test fun einGesperrterEigenerModusStehtNichtAlsAktiv() {
+        eigenerModusLaeuft()
+        prefs.promptLevelEnabled = false
+        page()
+        diktat("Aktiver eigener Modus").assertDoesNotExist()
+        zoneDiktat("Glätten").assertIsSelected()
     }
 
     // --- Zwei Ziele je Stufe ------------------------------------------------------------------

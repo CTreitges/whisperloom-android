@@ -42,13 +42,14 @@ internal fun recognitionValue(prefs: PrefsState, status: SystemStatus): String {
 }
 
 /**
- * "Diktat: Glätten · Sprachnachrichten: Aus"; offline erkannt mit einer KI-Stufe dazu die Regel als
- * Kurzform ("… · lokal bei Offline").
+ * "Diktat: Glätten · Sprachnachrichten: Aus", mit laufendem eigenen Modus dessen Name statt der Stufe;
+ * offline erkannt mit KI dazu die Regel als Kurzform ("… · lokal bei Offline").
  */
 @Composable
 internal fun refineValue(prefs: PrefsState): String {
     val env = LocalAppEnv.current
-    val stages = stringResource(R.string.settings_val_refine, levelLabel(prefs.refineMode), levelLabel(prefs.shareRefineMode))
+    val dictation = prefs.runningCustomMode()?.name ?: levelLabel(prefs.refineMode)
+    val stages = stringResource(R.string.settings_val_refine, dictation, levelLabel(prefs.shareRefineMode))
     return if (prefs.engine == Engine.OFFLINE && anyAiStage(prefs)) "$stages · ${offlineRuleShort(offlineRule(prefs, env.status))}" else stages
 }
 
