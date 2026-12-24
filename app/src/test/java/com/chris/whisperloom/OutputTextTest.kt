@@ -53,6 +53,14 @@ class OutputTextTest {
         assertEquals("", TextPolisher.polish("\u0003\u0004", options))
     }
 
+    /** Geteilte Sprachnachricht: sauber an die KI, und ein Stueck nur aus Steuerzeichen loest keine Anfrage aus. */
+    @Test fun geteilteAudiosGehenOhneSteuerzeichenAnDieKi() {
+        val gesendet = mutableListOf<String>()
+        val absaetze = SharedRefine.paragraphs(listOf("\u0003\u0004", "Hallo\u001b Welt.\u202e"), PolishOptions()) { gesendet += it; it }
+        assertEquals(listOf("Hallo Welt."), gesendet)
+        assertEquals(listOf("Hallo Welt."), absaetze)
+    }
+
     @Test fun kiAntwortNurAusSteuerzeichenIstGescheitert() {
         for (mode in listOf(RefineMode.POLISH, RefineMode.PROMPT, RefineMode.INSTRUCT)) {
             try {

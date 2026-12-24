@@ -16,13 +16,13 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 - **API-Keys bleiben bei ihrem Server.** Wechselst du den Anbieter der Erkennung, geht der alte Key nicht mehr an den neuen. Die Textverbesserung übernimmt den Key der Erkennung nur noch, wenn beide denselben Server nutzen. Betreibst du zwei Server mit demselben Key, trag ihn beim KI-Zugang einmal selbst ein.
 - **Keine Aufnahme aus Passwortfeldern.** Steht der Cursor beim Senden in einem erkannten Passwortfeld, geht die Aufnahme am Knopf gar nicht erst an die Erkennung.
 - **Keine Steuerzeichen im Text.** Liefert ein Server oder ein Modell unsichtbare Steuerzeichen, fallen sie weg. In Terminal-Apps konnten sie wie Tasten wirken, etwa wie Strg+C.
-- **Klarere Warnung beim Import.** Bei einem neuen Ziel-Server zeigt die Warnung auch Schema und Port und nennt eine unverschlüsselte Verbindung (http) beim Namen.
+- **Klarere Warnung beim Import.** Wechselt ein Server nur das Schema (https zu http), zeigt die Warnung Schema und Port. Eine unverschlüsselte Verbindung (http) nennt sie immer beim Namen.
 - **„Nach Anweisung“ nicht für fremde Sprachnachrichten.** Sonst könnte der Absender dem Modell Anweisungen geben.
 
 ### Behoben
 
 - **Verlauf am Knopf.** Das Fenster schließt jetzt auch, wenn eine App nach vorn kommt, deren Inhalt für die Bedienungshilfe gesperrt ist. Es bleibt offen, wenn die eigene App beim Öffnen nur kurz beschäftigt war.
-- **Echte Tags bleiben stehen.** Aus Code und XML verschwinden Tags wie `<task>` nicht mehr. Packt das Modell seine Antwort hinter einer Vorrede in eine Markierung, wird sie entfernt.
+- **Echte Tags bleiben stehen.** Aus Code und XML verschwinden Tags wie `<task>` nicht mehr. Packt das Modell seine Antwort hinter einem Satz wie „Hier ist der Text:“ in eine Markierung, fällt beides weg.
 - **TalkBack am Knopf.** Ansage und Aktionen folgen, wenn du einen eigenen Modus wechselst oder umbenennst.
 
 ## [4.0.0] — 2026-12-10
