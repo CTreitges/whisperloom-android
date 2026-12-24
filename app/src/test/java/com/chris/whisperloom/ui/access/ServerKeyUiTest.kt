@@ -154,6 +154,21 @@ class ServerKeyUiTest {
         assertEquals("attrappe-ersatz", Prefs(ctx).sttFallbackKey)
     }
 
+    /** Key des Ersatzes vor jeder Adresse eingetragen, dann gilt die der Erkennung: Eine eigene Adresse fragt trotzdem. */
+    @Test fun ersatzBindetDenKeyAnDieGeerbteAdresse() {
+        prefs.apiBaseUrl = ""
+        prefs.apiKey = ""
+        prefs.sttFallbackEnabled = true
+        prefs.sttFallbackProviderId = "custom"
+        prefs.sttFallbackKey = "attrappe-ersatz"
+        prefs.sttFallbackModel = "whisper-1"
+        show { RecognitionScreen(it) }
+        type(R.string.rec_base_url, ALT)
+        type(R.string.fallback_url, NEU)
+        assertEquals("", Prefs(ctx).sttFallbackKey)
+        held("https://alt.example").assertExists()
+    }
+
     /** Die getippte Adresse gleicht kurz der des OpenAI-Zugangs: Der erbt sie nicht, sein Key darf nicht an den alten Server. */
     @Test fun zugangMitZufaelligGleicherAdresseBleibtUnberuehrt() {
         prefs.sttFallbackEnabled = true

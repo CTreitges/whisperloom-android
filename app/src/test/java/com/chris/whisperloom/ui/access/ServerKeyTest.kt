@@ -90,6 +90,18 @@ class ServerKeyTest {
         assertEquals("", key)
     }
 
+    /** Ersetzt, dann Anbieter gewechselt und zurueck (Adresse und Key leer): Der alte Key darf nicht wieder erscheinen. */
+    @Test fun ersetzterKeyKommtNichtZurueck() {
+        val k = serverKey("https://a.lan/v1", "attrappe-alt")
+        k.type("https://b.lan/v1")
+        k.type("https://a.lan/v1")
+        k.changeKey("attrappe-neu")
+        url = ""
+        key = ""
+        k.type("https://a.lan/v1")
+        assertEquals("", key)
+    }
+
     /** Neueinrichtung: erst der Key, dann die Adresse. Der Key gehoert noch keinem Server und bleibt beim Tippen stehen. */
     @Test fun keyVorDerAdresseBleibtBeimTippen() {
         val k = serverKey("", "")

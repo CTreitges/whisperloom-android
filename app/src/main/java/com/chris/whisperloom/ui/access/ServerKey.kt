@@ -53,7 +53,11 @@ class ServerKey(private val address: () -> String, private val key: () -> String
     /** Fuers Adressfeld. */
     val modifier: Modifier = Modifier.onFocusChanged {
         if (typing && !it.isFocused && key().isNotBlank()) home = serverOf(address())
-        if (!typing && it.isFocused) atFocus = address()
+        if (!typing && it.isFocused) {
+            atFocus = address()
+            // Ein noch ungebundener Key gehoert zur Adresse, die inzwischen gilt (etwa von der Erkennung geerbt).
+            if (home == null && key().isNotBlank()) home = serverOf(atFocus)
+        }
         typing = it.isFocused
     }
 
@@ -80,7 +84,7 @@ class ServerKey(private val address: () -> String, private val key: () -> String
     /** Der Nutzer tippt einen Key: Er gehoert zur Adresse, die gerade dasteht. */
     fun changeKey(value: String) {
         val server = serverOf(address())
-        if (value.isBlank()) server?.let { kept.remove(it) }
+        server?.let { kept.remove(it) } // geloescht oder ersetzt: der alte kommt nicht wieder
         home = if (value.isBlank()) null else server
         setKey(value)
     }
