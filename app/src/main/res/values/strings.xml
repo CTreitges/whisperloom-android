@@ -1215,7 +1215,7 @@
     <string name="tut_bubble_position_body">Er steht rechts über dem Textfeld; ist oben kein Platz, weicht er nach unten aus. Ziehst du ihn weg, bleibt er dort. „Position zurücksetzen“ holt ihn zurück über das Feld.</string>
     <string name="tut_img_bubble_place">Textfeld mit dem Knopf rechts darüber, ein Pfeil zeigt das Verschieben.</string>
     <string name="tut_bubble_fields_title">Auch in Browser und Web-Apps</string>
-    <string name="tut_bubble_fields_body">Webseiten-Felder erkennt der Knopf selbst. Für Terminal oder Dokumente: „Knopf auch an unbekannten Feldern“, der Text kommt in die Zwischenablage. Nie in Passwortfeldern.</string>
+    <string name="tut_bubble_fields_body">Webseiten-Felder erkennt der Knopf selbst. Für Terminal oder Dokumente: „Knopf auch an unbekannten Feldern“, der Text kommt in die Zwischenablage. Nie in erkannten Passwortfeldern.</string>
     <string name="tut_img_bubble_fields">Browser mit Web-Textfeld und Knopf, darunter eine Zwischenablage.</string>
     <string name="tut_bubble_history_title">Verlauf im Knopf</string>
     <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: Diktate kopieren oder mit anderem Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App.</string>
