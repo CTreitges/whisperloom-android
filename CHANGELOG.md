@@ -16,6 +16,7 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 - **API-Keys bleiben bei ihrem Server.** Wechselst du den Anbieter der Erkennung, geht der alte Key nicht mehr an den neuen. Die Textverbesserung übernimmt den Key der Erkennung nur noch, wenn beide denselben Server nutzen. Betreibst du zwei Server mit demselben Key, trag ihn beim KI-Zugang einmal selbst ein.
 - **Knopf: keine Aufnahme aus Passwortfeldern an die Erkennung.** Steht der Cursor beim Senden in einem erkannten Passwortfeld, verwirft der Knopf die Aufnahme, ohne sie zu senden.
 - **Keine Steuerzeichen im Text.** Liefert ein Server oder ein Modell unsichtbare Steuerzeichen, fallen sie weg. In Terminal-Apps konnten sie wie Tasten wirken, etwa wie Strg+C.
+- **Keine Reste der Anweisung im Text.** Gibt das Sprachmodell Teile seiner eigenen Anweisung aus, verwirft WhisperLoom die Antwort. Dein Text kommt dann ohne KI, mit Hinweis.
 - **Klarere Warnung beim Import.** Wechselt ein Server nur das Schema (https zu http), zeigt die Warnung Schema und Port. Ist das neue Ziel unverschlüsselt (http), steht das dabei.
 - **„Nach Anweisung“ nicht für fremde Sprachnachrichten.** Sonst könnte der Absender dem Modell Anweisungen geben.
 
