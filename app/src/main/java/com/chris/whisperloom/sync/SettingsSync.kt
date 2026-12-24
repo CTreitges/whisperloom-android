@@ -94,7 +94,9 @@ object SettingsSync {
         SyncAccessRules.newTargets(prefs, settings).groupBy { it.target }.forEach { (_, targets) ->
             val host = targets.maxBy { it.newHost.length }.newHost
             val who = targets.joinToString(", ") { "${ACCESS_LABELS.getValue(it.access)} (${it.provider})" }
-            val next = "Diktate und ein dort eingegebener Key gehen künftig an $host. Nur übernehmen, wenn du diesem Server vertraust."
+            // Unverschluesselt immer nennen: Der Vergleich alt/neu kennt nur den alten Host DESSELBEN Zugangs.
+            val plain = if (targets.first().target.startsWith("http://")) "unverschlüsselt (http) " else ""
+            val next = "Diktate und ein dort eingegebener Key gehen künftig ${plain}an $host. Nur übernehmen, wenn du diesem Server vertraust."
             warnings += if (targets.all { it.turnedOn }) {
                 // Kompass 01a25c56-84c1: ein abgeschalteter Zugang mit unveraendertem Ziel wird nur eingeschaltet.
                 "$who wird eingeschaltet: aus → $host. $next"

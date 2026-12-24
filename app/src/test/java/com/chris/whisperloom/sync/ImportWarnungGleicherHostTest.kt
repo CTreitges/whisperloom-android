@@ -64,6 +64,23 @@ class ImportWarnungGleicherHostTest {
         }
     }
 
+    /** Der vertraute Server steht bei der Erkennung, die Datei schickt einen ANDEREN Zugang per http dorthin. */
+    @Test fun httpWirdAuchGenanntWennEinAndererZugangDenServerKennt() {
+        val prefs = Prefs(ctx).apply {
+            sttProviderId = "custom"
+            apiBaseUrl = "https://server.lan/v1"
+            apiModel = "whisper-1"
+            llmProviderId = "openai"
+        }
+        val file = JSONObject().put(
+            "llm",
+            JSONObject().put("providerId", "custom").put("baseUrl", "http://server.lan:80/v1").put("model", "m"),
+        )
+        val line = targetLines(prefs, file).single()
+        assertTrue(line, "→ server.lan:80." in line)
+        assertTrue(line, "unverschlüsselt (http)" in line)
+    }
+
     @Test fun eingeschalteterFallbackMitAltemZielHeisstWirdEingeschaltet() {
         val prefs = Prefs(ctx).apply {
             sttProviderId = "openai"
