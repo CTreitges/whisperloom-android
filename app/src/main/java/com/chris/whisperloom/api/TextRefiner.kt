@@ -121,7 +121,7 @@ class TextRefiner(
          */
         const val MSG_TRUNCATED = "Antwort des Modells abgeschnitten (Längengrenze)"
 
-        /** Das Modell hat nichts geliefert (keine oder leere Antwort, nur Nachdenken oder Markierung). */
+        /** Das Modell hat nichts Brauchbares geliefert: keine oder leere Antwort, nur Nachdenken, Reste der Anweisung (V10). */
         const val MSG_EMPTY = "Leere Antwort des Modells"
 
         /** Eigener Modus ohne Anweisung (Desktop `Rewrite_NoInstruction`): es geht keine Anfrage raus. */
@@ -186,21 +186,28 @@ class TextRefiner(
          * mit Hinweis und den vollen Regeln. Als Rohtext "verbessert" kam er frueher ohne Hinweis durch,
          * mit "Fuellwoerter intelligent" samt jedem "ähm" (N7).
          *
-         * @throws RefineRejectedException bei unplausibel langer oder leerer Ausgabe.
+         * Vertrag V10: Zuerst fallen die Markierungen mit dem Begrenzer dieser Anfrage weg ([boundary]), auf jedem Weg.
+         * Steht der Begrenzer danach noch in der Antwort, hat das Modell Teile seiner Anweisung ausgegeben: ebenfalls
+         * gescheitert. Im fremden Text kommt er nie vor ([PromptMarkers.newBoundary]).
+         *
+         * @throws RefineRejectedException bei unplausibel langer oder leerer Ausgabe oder mit Resten der Anweisung.
          */
         fun finish(raw: String, mode: RefineMode, output: String?, boundary: String? = null): String {
             val text = output
-                ?.let { stripThinking(OutputText.clean(it)) } // nur Steuerzeichen = leere Antwort
+                ?.let { OutputText.clean(it) } // zuerst: nur Steuerzeichen = leere Antwort, und keins versteckt den Begrenzer
+                ?.let { if (boundary == null) it else RefinePrompt.requestMarkers(boundary).replace(it, "") }
+                ?.let { stripThinking(it) }
                 ?.trim()
                 ?.let {
                     when (mode) {
                         RefineMode.PROMPT -> cleanPrompt(raw, it)
                         // Anweisung und eigene Modi duerfen stark kuerzen oder verlaengern (Konzept §3): ohne Laengenpruefung.
-                        RefineMode.INSTRUCT -> cleanFree(it, boundary)
+                        RefineMode.INSTRUCT -> cleanFree(it)
                         else -> cleanText(raw, it)
                     }
                 }
             if (text.isNullOrBlank()) throw RefineRejectedException(MSG_EMPTY)
+            if (boundary != null && text.contains(boundary, ignoreCase = true)) throw RefineRejectedException(MSG_EMPTY)
             return text
         }
 
@@ -240,11 +247,12 @@ class TextRefiner(
          * @throws RefineRejectedException bei unplausibel langer Ausgabe.
          */
         /**
-         * Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Markierungen dieser Anfrage ([boundary]), Vorrede,
-         * Rahmen weg; keine Laengenpruefung. Ohne Begrenzer faellt nur ein Vorlagen-Block weg, der die GANZE Antwort umfasst.
+         * Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Vorrede und Rahmen weg; keine Laengenpruefung. Die
+         * Markierungen dieser Anfrage hat [finish] schon entfernt; ohne Begrenzer faellt nur ein Vorlagen-Block weg,
+         * der die GANZE Antwort umfasst.
          */
-        fun cleanFree(output: String, boundary: String? = null): String {
-            var text = (boundary?.let { RefinePrompt.requestMarkers(it).replace(output, "") } ?: output).trim()
+        fun cleanFree(output: String): String {
+            var text = output.trim()
             // Auch hinter einer Vorrede: stripPreamble laesst sie stehen, solange der Rest mit "<" beginnt.
             val body = TEXT_PREAMBLE.find(text)?.let { text.substring(it.range.last + 1) } ?: text
             text = RefinePrompt.BARE_WRAP.matchEntire(body)?.groupValues?.get(2) ?: text

@@ -52,7 +52,7 @@ object RewritePrompt {
         return WRAPPED.matchEntire(text)?.groupValues?.get(2) ?: text.trim()
     }
 
-    // Markierungen der Vorlage mit Begrenzer; `<anweisung-b>` entfernt schon TextRefiner.cleanFree.
+    // Markierungen der Vorlage mit Begrenzer; auf dem Weg ueber TextRefiner.finish sind sie schon weg.
     private fun tagged(boundary: String) =
         Regex("</?(?:auswahl|selection|anweisung|instruction)-${Regex.escape(boundary)}>", RegexOption.IGNORE_CASE)
     private val WRAPPED = Regex("\\A\\s*<(auswahl|selection)>\\s*(.*?)\\s*</\\1>\\s*\\z", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))

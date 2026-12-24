@@ -145,12 +145,15 @@ object RefinePrompt {
     private const val TAG_TASK_EN = "task"
 
     /**
-     * Antwort-Bereinigung: die Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus) mit genau dem
-     * Begrenzer [boundary] dieser Anfrage, falls das Modell sie zurueckgibt. Tags ohne Begrenzer (`List<Task>`, XML)
-     * sind Inhalt und bleiben (Todo 01a25beb-222b). Fuer fremden Text in der Anfrage gilt [PromptMarkers.neutralize].
+     * Antwort-Bereinigung: die Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus, Markieren-Menue)
+     * mit genau dem Begrenzer [boundary] dieser Anfrage, falls das Modell sie zurueckgibt. Tags ohne Begrenzer
+     * (`List<Task>`, XML) sind Inhalt und bleiben (Todo 01a25beb-222b). Fuer fremden Text in der Anfrage gilt [PromptMarkers.neutralize].
      */
     internal fun requestMarkers(boundary: String) =
-        Regex("</?\\s*(diktat|dictation|anweisung|auftrag|task)-${Regex.escape(boundary)}\\s*>", RegexOption.IGNORE_CASE)
+        Regex(
+            "</?\\s*(diktat|dictation|auswahl|selection|anweisung|instruction|auftrag|task)-${Regex.escape(boundary)}\\s*>",
+            RegexOption.IGNORE_CASE,
+        )
 
     /**
      * Die ganze Antwort in EINEM Diktat- oder Anweisungs-Block ohne Begrenzer (`<diktat>…</diktat>`): ausgepackt,

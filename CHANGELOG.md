@@ -17,6 +17,7 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 - **Neue Adresse, alter Key: erst nach deinem Tipp.** Änderst du beim eigenen Server oder bei Ollama (lokal) die Adresse, geht der bisherige Key nicht mehr von selbst mit. Mit **Key für … nutzen** gibst du ihn frei. Die Modell-Liste lädt erst, wenn du das Adressfeld verlässt.
 - **Knopf: keine Aufnahme aus Passwortfeldern an die Erkennung.** Steht der Cursor beim Senden in einem erkannten Passwortfeld, verwirft der Knopf die Aufnahme, ohne sie zu senden.
 - **Keine Steuerzeichen im Text.** Liefert ein Server oder ein Modell unsichtbare Steuerzeichen, fallen sie weg. In Terminal-Apps konnten sie wie Tasten wirken, etwa wie Strg+C.
+- **Keine Reste der Anweisung im Text.** Erkennt WhisperLoom in der Antwort des Sprachmodells Teile seiner eigenen Anweisung, verwirft es die Antwort. Dein Text kommt dann ohne KI, mit Hinweis.
 - **Klarere Warnung beim Import.** Wechselt ein Server nur das Schema (https zu http), zeigt die Warnung Schema und Port. Ist das neue Ziel unverschlüsselt (http), steht das dabei.
 - **„Nach Anweisung“ nicht für fremde Sprachnachrichten.** Sonst könnte der Absender dem Modell Anweisungen geben.
 
