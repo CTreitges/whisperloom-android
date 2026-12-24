@@ -137,6 +137,16 @@ class AccessResolverTest {
         assertEquals("key-b", AccessResolver.resolveLlm(a, "custom", "https://b.lan:8000/v1", "key-b", "m").apiKey)
     }
 
+    /** Audit B1: Ein Import darf fuer OpenAI eine fremde Adresse setzen; der Key der Erkennung geht nicht dorthin. */
+    @Test fun derKeyEinesKatalogAnbietersGehtNieAnEineFremdeAdresse() {
+        val fremd = "https://llm.fremd.example/v1"
+        assertEquals("", AccessResolver.resolveLlm(stt, "openai", fremd, "", "").apiKey)
+        assertEquals("", AccessResolver.resolveSttFallback(stt, "openai", fremd, "", "").apiKey)
+        val same = AccessResolver.resolveLlm(stt, "same", "", "", "")
+        assertEquals("", AccessResolver.resolveLlmFallback(stt, same, "openai", fremd, "", "").apiKey)
+        assertEquals("sk-x", AccessResolver.resolveLlm(stt, "openai", "https://api.openai.com:443/v1/", "", "").apiKey)
+    }
+
     @Test fun derselbeEigeneServerErbtDenKeyAuchUnterAnderemPfad() {
         val a = AccessResolver.resolveStt("custom", "https://a.lan/stt/v1", "key-a", "whisper-1", 0)
         for (url in listOf("", "https://a.lan/stt/v1/", "https://A.lan/llm/v1", "https://a.lan:443/llm/v1")) {

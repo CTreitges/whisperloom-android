@@ -132,7 +132,7 @@ object AccessResolver {
         val key = when {
             same -> stt.apiKey
             apiKey.isNotBlank() -> apiKey.trim()
-            sameProvider && (sameServer(baseUrl, stt) || sameOrigin(baseUrl, stt.baseUrl)) -> stt.apiKey
+            sameProvider && sameServer(baseUrl, stt) -> stt.apiKey
             else -> ""
         }
         return ApiAccess(
@@ -169,12 +169,12 @@ object AccessResolver {
     }
 
     /**
-     * Darf ein leerer Key der Textverbesserung oder des Fallbacks den von [donor] erben? Bei Anbietern mit fester Adresse ist
-     * derselbe Anbieter derselbe Server. Beim eigenen Server und bei Ollama lokal nur, wenn die Adresse
-     * leer (= die des Donors) oder dieselbe ist — sonst ginge Server As Key an Server B (Review 3.9.1).
+     * Darf ein leerer Key der Textverbesserung oder des Fallbacks den von [donor] erben? Nur, wenn die Adresse leer
+     * (= die des Donors) oder derselbe Server ist — sonst ginge Server As Key an Server B (Review 3.9.1). Das gilt auch
+     * fuer Anbieter mit fester Adresse: Ein Import darf dort eine fremde Adresse setzen (Audit B1).
      */
     private fun sameServer(baseUrl: String, donor: ApiAccess): Boolean =
-        !donor.provider.needsUrl || baseUrl.isBlank() || normalized(baseUrl) == normalized(donor.baseUrl)
+        baseUrl.isBlank() || normalized(baseUrl) == normalized(donor.baseUrl) || sameOrigin(baseUrl, donor.baseUrl)
 
     private fun normalized(url: String) = url.trim().trimEnd('/').lowercase()
 
