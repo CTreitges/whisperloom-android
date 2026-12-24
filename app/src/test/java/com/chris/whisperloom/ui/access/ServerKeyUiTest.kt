@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -142,7 +143,7 @@ class ServerKeyUiTest {
         show { RecognitionScreen(it) }
         // Ohne eigene Adresse galt die der Erkennung: Aendert sie sich, bleibt der Ersatz mit seinem Key beim alten Server.
         type(R.string.rec_base_url, NEU)
-        Prefs(ctx).sttFallbackAccess().let {
+        Prefs(ctx).sttFallbackAccess()!!.let {
             assertEquals("attrappe-ersatz", it.apiKey)
             assertEquals(ALT, it.baseUrl)
         }
@@ -169,6 +170,46 @@ class ServerKeyUiTest {
         use("https://ki-neu.example").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals("attrappe-llm", Prefs(ctx).llmKey)
+    }
+
+    /** Leeres Adressfeld, die Adresse kommt von der Erkennung: Die Eingabe bleibt stehen, der Key wartet. */
+    @Test fun kiZugangMitGeerbterAdresseNimmtDieEingabeAn() {
+        ownLlm()
+        prefs.llmUrl = ""
+        show { LlmAccessScreen(it) }
+        type(R.string.rec_base_url, "https://ki-neu.example/v1")
+        assertEquals("https://ki-neu.example/v1", Prefs(ctx).llmUrl)
+        assertEquals("", Prefs(ctx).llmKey)
+        held("https://alt.example").assertExists()
+    }
+
+    /** Auch ein Anbieterwechsel der Erkennung nimmt dem Ersatz die Adresse nicht weg, zu der sein Key gehoert. */
+    @Test fun ersatzOhneAdresseBleibtBeimAnbieterwechselBeiSeinemServer() {
+        prefs.sttFallbackEnabled = true
+        prefs.sttFallbackProviderId = "custom"
+        prefs.sttFallbackKey = "attrappe-ersatz"
+        prefs.sttFallbackModel = "whisper-1"
+        show { RecognitionScreen(it) }
+        compose.onNodeWithTag("dropdown:" + ctx.getString(R.string.rec_provider)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(ctx.getString(R.string.provider_groq)).performClick()
+        compose.waitForIdle()
+        assertEquals("groq", Prefs(ctx).sttProviderId)
+        assertEquals(ALT, Prefs(ctx).sttFallbackAccess()!!.baseUrl)
+    }
+
+    /** „Eigenen Zugang verwenden“ aus: Der Ersatz folgte sonst mit seinem Key der Adresse der Erkennung. */
+    @Test fun ersatzDerTextverbesserungFolgtNichtDerErkennung() {
+        ownLlm()
+        prefs.llmFallbackEnabled = true
+        prefs.llmFallbackProviderId = "custom"
+        prefs.llmFallbackKey = "attrappe-ersatz"
+        prefs.llmFallbackModel = "qwen3:8b"
+        show { LlmAccessScreen(it) }
+        compose.onNodeWithText(ctx.getString(R.string.text_own_access)).performClick()
+        compose.waitForIdle()
+        assertEquals("same", Prefs(ctx).llmProviderId)
+        assertEquals("https://ki-alt.example/v1", Prefs(ctx).llmFallbackAccess()!!.baseUrl)
     }
 
     @Test fun ersatzDerTextverbesserungFragtVorDemNeuenServer() {
@@ -215,6 +256,18 @@ class ServerKeyUiTest {
         type(R.string.rec_base_url, NEU)
         assertEquals("", Prefs(ctx).apiKey)
         held("https://erster.example").assertExists()
+    }
+
+    /** Ein Tipp auf „Zugang pruefen“ laesst dem Adressfeld den Fokus: Der neue Key bindet sich trotzdem an diese Adresse. */
+    @Test fun zugangPruefenBindetDenNeuenKey() {
+        prefs.apiBaseUrl = ""
+        prefs.apiKey = "attrappe-neu"
+        show { RecognitionScreen(it) }
+        type(R.string.rec_base_url, local)
+        compose.onNodeWithText(ctx.getString(R.string.rec_test)).performScrollTo().performClick()
+        compose.waitForIdle()
+        type(R.string.rec_base_url, NEU)
+        assertEquals("", Prefs(ctx).apiKey)
     }
 
     /** Kompass 01a2a189: Der Key der Erkennung (ueber einen Proxy) geht nicht an OpenAI selbst, und die Seite sagt, warum. */

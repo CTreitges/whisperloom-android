@@ -123,19 +123,27 @@ internal fun rememberServerKey(providerId: String, address: () -> String, key: (
 }
 
 /**
- * Zugaenge mit eigenem Key, aber ohne eigene Adresse nutzen die von [from]. Zeigt sie nach [change] auf einen anderen
- * Server als [settled], bekommen sie [settled] fest eingetragen: Ihr Key bleibt bei seinem Server.
+ * Zugaenge mit eigenem Key, aber ohne eigene Adresse nutzen die von [from]. Gehen sie nach [change] (neue Adresse oder
+ * neuer Anbieter) an einen anderen Server als [settled], bekommen sie [settled] fest eingetragen: Ihr Key bleibt bei
+ * seinem Server. Ein Feld, das [change] selbst gefuellt oder geleert hat, bleibt, wie es ist.
  */
 internal fun PrefsState.keepFollowersAt(settled: String, from: () -> ApiAccess, change: () -> Unit) {
     val old = from().baseUrl
+    fun moved(access: ApiAccess) = ServerKey.serverOf(access.baseUrl) != ServerKey.serverOf(settled)
     val followers = buildList<() -> Unit> {
         if (settled.isBlank()) return@buildList
-        if (sttFallbackUrl.isBlank() && sttFallbackKey.isNotBlank() && sttFallbackAccess().baseUrl == old) add { sttFallbackUrl = settled }
-        if (llmUseOwn && llmUrl.isBlank() && llmKey.isNotBlank() && llmAccess().baseUrl == old) add { llmUrl = settled }
-        if (llmFallbackUrl.isBlank() && llmFallbackKey.isNotBlank() && llmFallbackAccess().baseUrl == old) add { llmFallbackUrl = settled }
+        if (sttFallbackUrl.isBlank() && sttFallbackKey.isNotBlank() && sttFallbackAccess().baseUrl == old) {
+            add { if (moved(sttFallbackAccess())) sttFallbackUrl = settled }
+        }
+        if (llmUseOwn && llmUrl.isBlank() && llmKey.isNotBlank() && llmAccess().baseUrl == old) {
+            add { if (llmUseOwn && llmUrl.isBlank() && llmKey.isNotBlank() && moved(llmAccess())) llmUrl = settled }
+        }
+        if (llmFallbackUrl.isBlank() && llmFallbackKey.isNotBlank() && llmFallbackAccess().baseUrl == old) {
+            add { if (moved(llmFallbackAccess())) llmFallbackUrl = settled }
+        }
     }
     change()
-    if (ServerKey.serverOf(from().baseUrl) != ServerKey.serverOf(settled)) followers.forEach { it() }
+    followers.forEach { it() }
 }
 
 /**

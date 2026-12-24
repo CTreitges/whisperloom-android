@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.Engine
@@ -145,7 +146,7 @@ fun LlmAccessSection(snack: SnackController) {
             onCheckedChange = { on ->
                 if (on) {
                     switchToOwn()
-                } else {
+                } else prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess) {
                     prefs.llmProviderId = AccessResolver.LLM_SAME
                     prefs.clearLlmModels()
                 }
@@ -160,7 +161,7 @@ fun LlmAccessSection(snack: SnackController) {
                     options = providers,
                     optionLabel = { labels[it.id] ?: it.name },
                     onSelect = { p ->
-                        if (p.id != prefs.llmProviderId) {
+                        if (p.id != prefs.llmProviderId) prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess) {
                             // Kein Key darf versehentlich an einen anderen Anbieter gehen.
                             prefs.llmProviderId = p.id
                             prefs.llmUrl = ""
@@ -179,7 +180,7 @@ fun LlmAccessSection(snack: SnackController) {
                         label = { Text(stringResource(if (provider.isOllama) R.string.text_ollama_url else R.string.rec_base_url)) },
                         placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "http://server:11434/v1") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                         // Leer = Pflichtfeld offen: ohne URL ginge die Anfrage an "/chat/completions".
                         isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
@@ -259,7 +260,7 @@ fun LlmAccessSection(snack: SnackController) {
             // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
             LoadModelsButton(
                 server,
-                validate = { submitRequired(urlField to urlMissing) },
+                validate = { focus.clearFocus(); submitRequired(urlField to urlMissing) },
                 snack = snack,
                 label = if (pro) R.string.models_refresh else R.string.text_ollama_load_models,
                 icon = if (pro) R.drawable.ic_refresh else R.drawable.ic_download_for_offline,
@@ -274,7 +275,10 @@ fun LlmAccessSection(snack: SnackController) {
         TestAccessRow(
             label = stringResource(R.string.text_test),
             enabled = !noLlmWithoutOwn && llm.refineBlock.let { it == null || it == RefineBlock.NO_MODEL },
-            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+            validate = {
+                focus.clearFocus()
+                submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing)
+            },
         ) {
             AccessTest.llm(prefs.llmAccess(), prefs.language, prefs.prefs.modelCache::rememberNoTemperature)
         }

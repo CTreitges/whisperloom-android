@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
@@ -95,7 +96,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             options = providers,
             optionLabel = { labels[it.id] ?: it.name },
             onSelect = { p ->
-                if (p.id != prefs.sttProviderId) {
+                if (p.id != prefs.sttProviderId) prefs.keepFollowersAt(serverKey.settled, prefs::sttAccess) {
                     left[prefs.sttProviderId] = Triple(prefs.apiBaseUrl, prefs.apiKey, prefs.apiModel)
                     val (url, key, model) = left[p.id] ?: Triple("", "", "")
                     // Kein Key darf an einen anderen Anbieter gehen (Kompass 01a2a153): zuerst weg, der neue zuletzt.
@@ -121,7 +122,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 label = { Text(stringResource(R.string.rec_base_url)) },
                 placeholder = { Text("https://server:8000/v1") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                 supportingText = {
@@ -154,7 +155,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 supportingText = if (provider.isCustom) modelSupport else null,
             )
             // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
-            LoadModelsButton(server, validate = { submitRequired(urlField to urlMissing) }, snack = snack) { prefs.sttAccess() }
+            LoadModelsButton(server, validate = { focus.clearFocus(); submitRequired(urlField to urlMissing) }, snack = snack) { prefs.sttAccess() }
         } else if (provider.isCustom) {
             OutlinedTextField(
                 value = prefs.apiModel,
@@ -188,7 +189,11 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
 
         TestAccessRow(
             label = stringResource(R.string.rec_test),
-            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+            // Der Tipp nimmt dem Adressfeld den Fokus nicht: verlassen, damit sich ein neuer Key an diese Adresse bindet.
+            validate = {
+                focus.clearFocus()
+                submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing)
+            },
         ) {
             AccessTest.stt(prefs.sttAccess(), Vocabulary.prompt(Vocabulary.entries(prefs.apiPrompt)).text, prefs.language)
         }

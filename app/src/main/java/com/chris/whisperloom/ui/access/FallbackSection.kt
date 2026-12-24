@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.Engine
@@ -60,6 +61,7 @@ fun SttFallbackSection() {
     val keyMissing = provider.needsKey && !provider.isCustom && access.apiKey.isBlank()
     val modelMissing = provider.isCustom && prefs.sttFallbackModel.isBlank()
     val modelError = modelField.error(modelMissing)
+    val focus = LocalFocusManager.current
     val serverKey = rememberServerKey(prefs.sttFallbackProviderId, { prefs.sttFallbackAccess().baseUrl }, { prefs.sttFallbackKey }) {
         prefs.sttFallbackKey = it
     }
@@ -123,7 +125,10 @@ fun SttFallbackSection() {
         }
         TestAccessRow(
             label = stringResource(R.string.fallback_test),
-            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+            validate = {
+                focus.clearFocus()
+                submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing)
+            },
         ) {
             AccessTest.stt(prefs.sttFallbackAccess(), Vocabulary.prompt(Vocabulary.entries(prefs.apiPrompt)).text, prefs.language)
         }
@@ -163,6 +168,7 @@ fun LlmFallbackSection() {
     val keyMissing = provider.needsKey && access.apiKey.isBlank()
     val modelMissing = !catalog && prefs.llmFallbackModel.isBlank()
     val modelError = modelField.error(modelMissing)
+    val focus = LocalFocusManager.current
     val serverKey = rememberServerKey(prefs.llmFallbackProviderId, { prefs.llmFallbackAccess().baseUrl }, { prefs.llmFallbackKey }) {
         prefs.llmFallbackKey = it
     }
@@ -241,7 +247,10 @@ fun LlmFallbackSection() {
         // Nicht still gesperrt (WA-FIXES Runde 3): ohne Modell markiert der Tipp das Feld.
         TestAccessRow(
             label = stringResource(R.string.fallback_test),
-            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+            validate = {
+                focus.clearFocus()
+                submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing)
+            },
         ) {
             AccessTest.llm(prefs.llmFallbackAccess(), prefs.language, prefs.prefs.modelCache::rememberNoTemperature)
         }
@@ -328,7 +337,7 @@ private fun FallbackProviderFields(
             label = { Text(stringResource(R.string.fallback_url)) },
             placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "https://server:8000/v1") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             // Rot erst nach Verlassen oder Pruefen, nicht schon beim Einschalten (WA-FIXES Runde 3).
             isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
