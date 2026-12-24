@@ -121,6 +121,40 @@ class ModelResetTest {
         assertAlleModelleStandard()
     }
 
+    private fun anbieter(name: String) {
+        compose.onNodeWithTag("dropdown:Anbieter").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(name).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Kompass 01a2a153: Der Groq-Key darf nach dem Wechsel nicht an OpenAI gehen, auch nicht ueber "wie Erkennung". */
+    @Test fun erkennungsWechselNimmtDenKeyNichtMit() {
+        show { RecognitionScreen(it) }
+        anbieter("OpenAI")
+        val p = Prefs(ctx)
+        assertEquals("openai", p.sttProviderId)
+        assertEquals("", p.apiKey)
+        assertEquals("", p.sttAccess().apiKey)
+        assertEquals("", p.llmAccess().apiKey)
+    }
+
+    /** Verklickt: Solange die Seite offen ist, holt Zurueckwechseln Adresse, Key und Modell wieder. */
+    @Test fun zurueckwechselnHoltDenKeyDesAnbietersWieder() {
+        prefs.sttProviderId = "custom"
+        prefs.apiBaseUrl = "https://server.lan/v1"
+        prefs.apiKey = "key-server"
+        prefs.apiModel = "whisper-1"
+        show { RecognitionScreen(it) }
+        anbieter("OpenAI")
+        assertEquals("", Prefs(ctx).apiKey)
+        anbieter("Eigener Server")
+        val p = Prefs(ctx)
+        assertEquals("https://server.lan/v1", p.apiBaseUrl)
+        assertEquals("key-server", p.apiKey)
+        assertEquals("whisper-1", p.apiModel)
+    }
+
     @Test fun erkennungsWechselLaesstDenEigenenZugangInRuhe() {
         prefs.llmProviderId = "anthropic"
         prefs.llmKey = "sk-ant"

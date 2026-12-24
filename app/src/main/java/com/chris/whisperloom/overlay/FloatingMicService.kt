@@ -909,6 +909,13 @@ class FloatingMicService : Service() {
 
     /** Laeuft auf dem io-Thread. */
     private fun send(samples: FloatArray) {
+        // Passwortfeld schon vor dem Senden (Audit B8): Der Text kaeme ohnehin nirgends an, also geht auch der Ton nicht
+        // raus. Ein unklarer Wirt zaehlt hier nicht, er kann sich bis zum Einfuegen klaeren.
+        if (targetLock(recordingAtUnknownHost) == FocusLock.PASSWORD) {
+            pendingSamples = null
+            main.post { showBlocked(FocusLock.PASSWORD) }
+            return
+        }
         val skip = RefineSkip()
         refineSkip = skip
         try {
@@ -934,10 +941,7 @@ class FloatingMicService : Service() {
                     else -> TextInserterAccessibilityService.tryInsert(out)
                 }
                 if (result == InsertResult.BLOCKED) {
-                    applyState(BubbleState.IDLE)
-                    renderer?.haptic(BubbleMotion.Haptic.REJECT)
-                    val reason = if (lock == FocusLock.UNCLEAR_HOST) R.string.fokus_unclear_blocked else R.string.float_password_blocked
-                    toast(getString(reason))
+                    showBlocked(lock)
                     return@post
                 }
                 val copied = result == InsertResult.FAILED
@@ -969,6 +973,13 @@ class FloatingMicService : Service() {
         } finally {
             refineSkip = null
         }
+    }
+
+    /** Main-Thread: gesperrt, nichts eingefuegt — zurueck in Ruhe, mit Grund. */
+    private fun showBlocked(lock: FocusLock) {
+        applyState(BubbleState.IDLE)
+        renderer?.haptic(BubbleMotion.Haptic.REJECT)
+        toast(getString(if (lock == FocusLock.UNCLEAR_HOST) R.string.fokus_unclear_blocked else R.string.float_password_blocked))
     }
 
     private fun fallbackClipboard(text: String) {

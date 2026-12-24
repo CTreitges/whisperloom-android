@@ -10,6 +10,7 @@ import com.chris.whisperloom.RefineWay
 import com.chris.whisperloom.Refined
 import com.chris.whisperloom.Refinement
 import com.chris.whisperloom.TranscriptionEngine
+import com.chris.whisperloom.api.PromptMarkers
 import java.util.Locale
 
 /**
@@ -60,7 +61,7 @@ object SelectionProcessor {
         val german = language == "de"
         val prompt = RewritePrompt.messages(spoken, selection, german)
         val refined = refine(context, selection, language, Refinement(RefineMode.INSTRUCT, prompt = prompt))
-        return outcome(context, refined) { RewritePrompt.cleanOutput(it) }
+        return outcome(context, refined) { RewritePrompt.cleanOutput(it, PromptMarkers.boundaryOf(prompt.second)) }
     }
 
     /** Wendet [choice] auf [selection] an — eingebaute Modi mit den Einstellungen des Diktats. Blockierend. */

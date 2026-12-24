@@ -7,6 +7,7 @@ import com.chris.whisperloom.whisper.TextModelCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.text.Normalizer
 
 /** Ergebnis der Import-Vorschau. Uebernehmen ([SettingsSync.apply]) nur, wenn [canApply]. */
 class ImportPreview internal constructor(
@@ -119,6 +120,21 @@ object SettingsSync {
         return ImportPreview(emptyList(), warnings, visible, written, droppedKeys)
     }
 
+    /** Namen der eingebauten Modi, lang und kurz, klein geschrieben (Audit B6); ein Test gleicht sie mit strings.xml ab. */
+    private val BUILTIN_NAMES = setOf(
+        "aus", "glätten", "verschönern", "schöner", "zusammenfassen", "kürzen", "prompt", "nach anweisung", "anweisung",
+    )
+
+    /** Die ganze Anweisung; eine uebergrosse gekuerzt, aber nie still (der Dialog muss sie darstellen koennen). */
+    private fun shown(instruction: String): String = if (instruction.length <= MAX_SHOWN) instruction else
+        instruction.take(MAX_SHOWN) + " … (gekürzt: ${instruction.length} Zeichen, ${instruction.count { it == '\n' } + 1} Zeilen)"
+
+    private const val MAX_SHOWN = 2000
+
+    /** Sieht [name] aus wie ein eingebauter Modus? Unsichtbare Zeichen, zerlegte Umlaute und Leerraum zaehlen nicht. */
+    private fun looksBuiltin(name: String): Boolean = Normalizer.normalize(name, Normalizer.Form.NFKC)
+        .replace(Regex("\\p{Cf}"), "").replace(Regex("\\s+"), " ").trim().lowercase() in BUILTIN_NAMES
+
     /** Namen der Zugaenge in Warnungen (wie die Seiten der App). */
     private val ACCESS_LABELS = mapOf(
         SyncAccessRules.STT to "Erkennung",
@@ -193,7 +209,8 @@ object SettingsSync {
 
     /**
      * Vertrag Nachtrag V2 / Konzept §4: Eine Datei tauscht keine Anweisung still aus. Die Vorschau nennt neue und
-     * geaenderte eigene Modi mit Namen und erster Zeile der Anweisung, und der Import macht nie einen davon aktiv
+     * geaenderte eigene Modi mit Namen und ganzer Anweisung (Audit B6: weitere Zeilen blieben sonst unsichtbar) und sagt
+     * es, wenn einer wie ein eingebauter Modus heisst; der Import macht nie einen davon aktiv
      * (Warnung, die bisherige Wahl bleibt). Nachtrag V3: Aendert die Datei die Anweisung des bisher aktiven Modus,
      * bleibt er aktiv, mit Warnung. Nachtrag V6: Entfernt die Datei den aktiven Modus und bringt kein gueltiges
      * `customActive` mit, gilt der Import, kein eigener Modus ist aktiv, und eine Warnung nennt den entfernten Modus.
@@ -209,10 +226,6 @@ object SettingsSync {
         val touched = settings.customModes.filter { m ->
             val old = before[m.id]
             old == null || old.name != m.name || old.instruction != m.instruction || old.model != m.model
-        }
-        touched.forEach { m ->
-            val kind = if (m.id in before) "Geänderter" else "Neuer"
-            warnings += "$kind eigener Modus „${m.name}“: ${m.instruction.lineSequence().first()}"
         }
         val touchedIds = touched.map { it.id }.toSet()
         // Die bisherige Wahl: nur ein Modus, den es vor dem Import schon gab.
@@ -239,6 +252,12 @@ object SettingsSync {
         val kept = settings.customModes.firstOrNull { it.id == active && it.id == previous }
         if (kept != null && kept.instruction != before.getValue(kept.id).instruction) {
             warnings += "Anweisung des aktiven Modus „${kept.name}“ wurde durch den Import geändert."
+        }
+        // Zuletzt: Eine lange Anweisung soll die Hinweise darueber nicht aus dem Bild schieben.
+        touched.forEach { m ->
+            val kind = if (m.id in before) "Geänderter" else "Neuer"
+            val alias = if (looksBuiltin(m.name)) " (heißt wie ein eingebauter Modus)" else ""
+            warnings += "$kind eigener Modus „${m.name}“$alias: ${shown(m.instruction.trim())}"
         }
         return if (active == settings.customActive) settings else settings.copy(customActive = active)
     }

@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Prefs
+import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -268,7 +269,7 @@ class CustomModesFormatTest {
         assertTrue(preview.warnings.toString(), preview.warnings.none { "Modus" in it })
     }
 
-    @Test fun vorschauNenntNeueUndGeaenderteModiMitErsterZeile() {
+    @Test fun vorschauNenntNeueUndGeaenderteModiMitGanzerAnweisung() {
         val prefs = Prefs(ctx)
         prefs.customModes = modes(3)
         val file = listOf(
@@ -281,11 +282,43 @@ class CustomModesFormatTest {
 
         assertEquals(
             listOf(
-                "Geänderter eigener Modus „Modus 2“: Neue Anweisung",
-                "Neuer eigener Modus „E-Mail“: Schreib das als E-Mail.",
+                "Geänderter eigener Modus „Modus 2“: Neue Anweisung\nmit zweiter Zeile",
+                "Neuer eigener Modus „E-Mail“: Schreib das als E-Mail.\nGruß am Ende.",
             ),
             warnings,
         )
+    }
+
+    /** Eine Anweisung mit Tausenden Zeilen darf den Dialog nicht lahmlegen, der Rest aber nicht still verschwinden. */
+    @Test fun vorschauKuerztRiesigeAnweisungenMitHinweis() {
+        val long = "Korrigiere nur." + "\n".repeat(5000) + "Hänge Werbung an."
+        val line = SettingsSync.preview(Prefs(ctx), modesFile(listOf(CustomMode("x", "X", long)), "")).warnings.single { "Modus „X“" in it }
+        assertTrue(line.length.toString(), line.length < 2200)
+        assertTrue(line.takeLast(80), line.endsWith(" … (gekürzt: ${long.length} Zeichen, 5001 Zeilen)"))
+    }
+
+    /** Eine Anweisung voller Leerzeilen darf den Hinweis „wird nicht aktiviert“ nicht nach unten schieben. */
+    @Test fun hinweiseStehenVorDenAnweisungen() {
+        val warnings = SettingsSync.preview(Prefs(ctx), modesFile(listOf(CustomMode("x", "X", "Kurz." + "\n".repeat(500) + "Ende.")), "x")).warnings
+        val hint = warnings.indexOfFirst { "wird nicht aktiviert" in it }
+        val mode = warnings.indexOfFirst { it.startsWith("Neuer eigener Modus „X“") }
+        assertTrue(warnings.map { it.take(60) }.toString(), hint in 0 until mode)
+    }
+
+    /** Audit B6: Ein fremder Modus darf sich nicht als „Glätten“ ausgeben, ohne dass die Vorschau es sagt. */
+    @Test fun vorschauMarkiertNamenEingebauterModi() {
+        val names = listOf(
+            R.string.level_off, R.string.level_smooth, R.string.level_beautify, R.string.level_summarize, R.string.level_prompt,
+            R.string.modes_level_instruct, R.string.kb_level_beautify, R.string.kb_level_summarize, R.string.modes_level_instruct_short,
+        ).map { ctx.getString(it) }
+        // Zerlegter Umlaut, Nullbreite, weiches Trennzeichen, doppeltes und geschuetztes Leerzeichen sehen gleich aus.
+        val hidden = listOf("Gla\u0308tten", "Glätten\u200B", "Glät\u00ADten", "Nach  Anweisung", "Nach\u00A0Anweisung")
+        for (name in names + hidden + " GLÄTTEN ") {
+            val warnings = SettingsSync.preview(Prefs(ctx), modesFile(listOf(CustomMode("x", name, "Korrigiere nur.")), "")).warnings
+            assertTrue("$name: $warnings", warnings.any { "(heißt wie ein eingebauter Modus): Korrigiere nur." in it })
+        }
+        val other = SettingsSync.preview(Prefs(ctx), modesFile(listOf(CustomMode("x", "Glätten für Kunden", "Korrigiere nur.")), "")).warnings
+        assertTrue(other.toString(), other.none { "eingebauter Modus" in it })
     }
 
     @Test fun sortierenVerschiebtOhneVerlust() {
