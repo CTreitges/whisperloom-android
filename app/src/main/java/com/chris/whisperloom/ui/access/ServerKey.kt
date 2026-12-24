@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import com.chris.whisperloom.R
 import com.chris.whisperloom.api.ApiAccess
@@ -44,16 +45,15 @@ class ServerKey(private val address: () -> String, private val key: () -> String
     var typing by mutableStateOf(false)
         private set
 
-    /** Adresse beim letzten Verlassen des Felds (anfangs die gespeicherte), nie eine halb getippte. */
-    var settled = address()
-        private set
+    private var atFocus = ""
+
+    /** Die Adresse, bevor der Nutzer zu tippen begann; nie eine halb getippte. */
+    val settled: String get() = if (typing) atFocus else address()
 
     /** Fuers Adressfeld. */
     val modifier: Modifier = Modifier.onFocusChanged {
-        if (typing && !it.isFocused) {
-            settled = address()
-            if (key().isNotBlank()) home = serverOf(settled)
-        }
+        if (typing && !it.isFocused && key().isNotBlank()) home = serverOf(address())
+        if (!typing && it.isFocused) atFocus = address()
         typing = it.isFocused
     }
 
@@ -92,6 +92,11 @@ class ServerKey(private val address: () -> String, private val key: () -> String
         setKey(value)
     }
 
+    /** Der Abschnitt zeigt diesen Anbieter wieder: Das Feld ist neu und hat keinen Fokus. */
+    internal fun reopen() {
+        typing = false
+    }
+
     companion object {
         /** Schema, Host und Port; eine unlesbare Adresse ist ihr eigener Server, null = leer. */
         internal fun serverOf(url: String): String? = ServerUrlCheck.origin(url) ?: url.trim().lowercase().ifBlank { null }
@@ -113,37 +118,51 @@ class ServerKey(private val address: () -> String, private val key: () -> String
     }
 }
 
-/** Ein [ServerKey] je Anbieter [providerId]: Ein Anbieterwechsel beginnt neu. */
+/** Ein [ServerKey] je Anbieter [providerId]: Nach dem Zurueckwechseln wartet ein zurueckgehaltener Key noch. */
 @Composable
 internal fun rememberServerKey(providerId: String, address: () -> String, key: () -> String, setKey: (String) -> Unit): ServerKey {
     val currentAddress by rememberUpdatedState(address)
     val currentKey by rememberUpdatedState(key)
     val currentSetKey by rememberUpdatedState(setKey)
-    return remember(providerId) { ServerKey({ currentAddress() }, { currentKey() }) { currentSetKey(it) } }
+    val all = remember { mutableMapOf<String, ServerKey>() }
+    return remember(providerId) {
+        all.getOrPut(providerId) { ServerKey({ currentAddress() }, { currentKey() }) { currentSetKey(it) } }.also { it.reopen() }
+    }
 }
 
 /**
  * Zugaenge mit eigenem Key, aber ohne eigene Adresse nutzen die von [from]. Gehen sie nach [change] (neue Adresse oder
- * neuer Anbieter) an einen anderen Server als [settled], bekommen sie [settled] fest eingetragen: Ihr Key bleibt bei
- * seinem Server. Ein Feld, das [change] selbst gefuellt oder geleert hat, bleibt, wie es ist.
+ * neuer Anbieter) an einen anderen Server als davor, bekommen sie [settled] fest eingetragen: Ihr Key bleibt bei
+ * seinem Server. Verglichen wird mit dem Stand davor, nicht mit [settled]: Ein Zugang, der nur zufaellig dieselbe Adresse
+ * hat (OpenAI, waehrend hier https://api.openai.com/v1 getippt wird), bewegt sich nicht und bleibt unberuehrt. Ein Feld,
+ * das [change] selbst gefuellt oder geleert hat, bleibt, wie es ist.
+ *
+ * @return true = mindestens ein Zugang hat die bisherige Adresse bekommen; der Aufrufer sagt es dem Nutzer
  */
-internal fun PrefsState.keepFollowersAt(settled: String, from: () -> ApiAccess, change: () -> Unit) {
+internal fun PrefsState.keepFollowersAt(settled: String, from: () -> ApiAccess, change: () -> Unit): Boolean {
     val old = from().baseUrl
-    fun moved(access: ApiAccess) = ServerKey.serverOf(access.baseUrl) != ServerKey.serverOf(settled)
+    fun moved(access: ApiAccess) = ServerKey.serverOf(access.baseUrl) != ServerKey.serverOf(old)
+    var kept = false
+    fun keep(access: ApiAccess, setUrl: (String) -> Unit) {
+        if (!moved(access)) return
+        setUrl(settled)
+        kept = true
+    }
     val followers = buildList<() -> Unit> {
         if (settled.isBlank()) return@buildList
         if (sttFallbackUrl.isBlank() && sttFallbackKey.isNotBlank() && sttFallbackAccess().baseUrl == old) {
-            add { if (moved(sttFallbackAccess())) sttFallbackUrl = settled }
+            add { keep(sttFallbackAccess()) { sttFallbackUrl = it } }
         }
         if (llmUseOwn && llmUrl.isBlank() && llmKey.isNotBlank() && llmAccess().baseUrl == old) {
-            add { if (llmUseOwn && llmUrl.isBlank() && llmKey.isNotBlank() && moved(llmAccess())) llmUrl = settled }
+            add { if (llmUseOwn && llmUrl.isBlank() && llmKey.isNotBlank()) keep(llmAccess()) { llmUrl = it } }
         }
         if (llmFallbackUrl.isBlank() && llmFallbackKey.isNotBlank() && llmFallbackAccess().baseUrl == old) {
-            add { if (moved(llmFallbackAccess())) llmFallbackUrl = settled }
+            add { keep(llmFallbackAccess()) { llmFallbackUrl = it } }
         }
     }
     change()
     followers.forEach { it() }
+    return kept
 }
 
 /**
@@ -167,6 +186,7 @@ internal fun ServerKeyNote(serverKey: ServerKey, address: String, provider: Prov
         elsewhere != null -> stringResource(R.string.key_server_own, ServerKey.display(elsewhere))
         else -> return
     }
+    val focus = LocalFocusManager.current
     val valid = ServerUrlCheck.check(address, provider)?.severity != ServerUrlCheck.Severity.ERROR
     val target = ServerKey.serverOf(address)
     InfoCard(
@@ -175,7 +195,12 @@ internal fun ServerKeyNote(serverKey: ServerKey, address: String, provider: Prov
         container = MaterialTheme.loom.warningContainer,
         onContainer = MaterialTheme.loom.onWarningContainer,
         action = if (held == null || !valid || target == null) null else ({
-            FilledTonalButton(onClick = serverKey::confirm) {
+            FilledTonalButton(
+                onClick = {
+                    serverKey.confirm()
+                    focus.clearFocus() // die Adresse steht: Die Modell-Liste darf laden
+                },
+            ) {
                 Text(stringResource(R.string.key_server_use, ServerKey.display(target)))
             }
         }),

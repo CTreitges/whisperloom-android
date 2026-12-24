@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,6 +115,11 @@ fun LlmAccessSection(snack: SnackController) {
     // andere Anbieter, wenn die Liste fehlt oder aelter als ein Tag ist.
     val serverKey = rememberServerKey(prefs.llmProviderId, { prefs.llmAccess().baseUrl }, { prefs.llmKey }) { prefs.llmKey = it }
     val focus = LocalFocusManager.current
+    val res = LocalResources.current
+    // Neue Adresse oder neuer Anbieter: Zugaenge, die beides hier erben, aber einen eigenen Key haben, bleiben beim alten Server.
+    fun changeTarget(change: () -> Unit) {
+        if (prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess, change)) snack.show(res.getString(R.string.key_server_followers))
+    }
     AutoLoadModels(
         server,
         ready = loadable && !serverKey.typing && llm.baseUrl.isNotBlank() && (!provider.needsKey || llm.apiKey.isNotBlank()),
@@ -146,7 +152,7 @@ fun LlmAccessSection(snack: SnackController) {
             onCheckedChange = { on ->
                 if (on) {
                     switchToOwn()
-                } else prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess) {
+                } else changeTarget {
                     prefs.llmProviderId = AccessResolver.LLM_SAME
                     prefs.clearLlmModels()
                 }
@@ -161,7 +167,7 @@ fun LlmAccessSection(snack: SnackController) {
                     options = providers,
                     optionLabel = { labels[it.id] ?: it.name },
                     onSelect = { p ->
-                        if (p.id != prefs.llmProviderId) prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess) {
+                        if (p.id != prefs.llmProviderId) changeTarget {
                             // Kein Key darf versehentlich an einen anderen Anbieter gehen.
                             prefs.llmProviderId = p.id
                             prefs.llmUrl = ""
@@ -175,7 +181,7 @@ fun LlmAccessSection(snack: SnackController) {
                     val problem = if (prefs.llmUrl.isBlank()) null else ServerUrlCheck.check(prefs.llmUrl, provider)
                     OutlinedTextField(
                         value = prefs.llmUrl,
-                        onValueChange = { url -> prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess) { serverKey.changeAddress { prefs.llmUrl = url } } },
+                        onValueChange = { url -> changeTarget { serverKey.changeAddress { prefs.llmUrl = url } } },
                         modifier = Modifier.fillMaxWidth().then(urlField.modifier).then(serverKey.modifier),
                         label = { Text(stringResource(if (provider.isOllama) R.string.text_ollama_url else R.string.rec_base_url)) },
                         placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "http://server:11434/v1") },

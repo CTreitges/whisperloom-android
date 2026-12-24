@@ -154,6 +154,20 @@ class ServerKeyUiTest {
         assertEquals("attrappe-ersatz", Prefs(ctx).sttFallbackKey)
     }
 
+    /** Die getippte Adresse gleicht kurz der des OpenAI-Zugangs: Der erbt sie nicht, sein Key darf nicht an den alten Server. */
+    @Test fun zugangMitZufaelligGleicherAdresseBleibtUnberuehrt() {
+        prefs.sttFallbackEnabled = true
+        prefs.sttFallbackProviderId = "openai"
+        prefs.sttFallbackKey = "attrappe-openai"
+        prefs.llmProviderId = "openai"
+        prefs.llmKey = "attrappe-openai-ki"
+        show { RecognitionScreen(it) }
+        type(R.string.rec_base_url, "https://api.openai.com/v1")
+        type(R.string.rec_base_url, "https://api.openai.com/v1/")
+        assertEquals("https://api.openai.com/v1", Prefs(ctx).sttFallbackAccess()!!.baseUrl)
+        assertEquals("https://api.openai.com/v1", Prefs(ctx).llmAccess().baseUrl)
+    }
+
     private fun ownLlm() {
         prefs.llmProviderId = "custom"
         prefs.llmUrl = "https://ki-alt.example/v1"
@@ -183,6 +197,26 @@ class ServerKeyUiTest {
         held("https://alt.example").assertExists()
     }
 
+    /** Der wartende Key uebersteht einen Anbieterwechsel hin und zurueck. */
+    @Test fun wartenderKeyUeberstehtDenAnbieterwechsel() {
+        show { RecognitionScreen(it) }
+        type(R.string.rec_base_url, NEU)
+        provider(R.string.provider_groq)
+        assertEquals("", Prefs(ctx).apiKey)
+        provider(R.string.provider_custom)
+        held("https://alt.example").assertExists()
+        assertEquals("", Prefs(ctx).apiKey)
+        type(R.string.rec_base_url, ALT)
+        assertEquals("attrappe-stt", Prefs(ctx).apiKey)
+    }
+
+    private fun provider(name: Int) {
+        compose.onNodeWithTag("dropdown:" + ctx.getString(R.string.rec_provider)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(ctx.getString(name)).performClick()
+        compose.waitForIdle()
+    }
+
     /** Auch ein Anbieterwechsel der Erkennung nimmt dem Ersatz die Adresse nicht weg, zu der sein Key gehoert. */
     @Test fun ersatzOhneAdresseBleibtBeimAnbieterwechselBeiSeinemServer() {
         prefs.sttFallbackEnabled = true
@@ -190,10 +224,7 @@ class ServerKeyUiTest {
         prefs.sttFallbackKey = "attrappe-ersatz"
         prefs.sttFallbackModel = "whisper-1"
         show { RecognitionScreen(it) }
-        compose.onNodeWithTag("dropdown:" + ctx.getString(R.string.rec_provider)).performScrollTo().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(ctx.getString(R.string.provider_groq)).performClick()
-        compose.waitForIdle()
+        provider(R.string.provider_groq)
         assertEquals("groq", Prefs(ctx).sttProviderId)
         assertEquals(ALT, Prefs(ctx).sttFallbackAccess()!!.baseUrl)
     }

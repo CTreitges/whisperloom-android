@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -79,6 +80,11 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
     val server = rememberServerModels(access, ModelKind.STT)
     val serverKey = rememberServerKey(prefs.sttProviderId, { prefs.sttAccess().baseUrl }, { prefs.apiKey }) { prefs.apiKey = it }
     val focus = LocalFocusManager.current
+    val res = LocalResources.current
+    // Neue Adresse oder neuer Anbieter: Zugaenge, die beides hier erben, aber einen eigenen Key haben, bleiben beim alten Server.
+    fun changeTarget(change: () -> Unit) {
+        if (prefs.keepFollowersAt(serverKey.settled, prefs::sttAccess, change)) snack.show(res.getString(R.string.key_server_followers))
+    }
     AutoLoadModels(
         server,
         ready = pro && !serverKey.typing && access.baseUrl.isNotBlank() && (!provider.needsKey || access.apiKey.isNotBlank()),
@@ -96,7 +102,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             options = providers,
             optionLabel = { labels[it.id] ?: it.name },
             onSelect = { p ->
-                if (p.id != prefs.sttProviderId) prefs.keepFollowersAt(serverKey.settled, prefs::sttAccess) {
+                if (p.id != prefs.sttProviderId) changeTarget {
                     left[prefs.sttProviderId] = Triple(prefs.apiBaseUrl, prefs.apiKey, prefs.apiModel)
                     val (url, key, model) = left[p.id] ?: Triple("", "", "")
                     // Kein Key darf an einen anderen Anbieter gehen (Kompass 01a2a153): zuerst weg, der neue zuletzt.
@@ -117,7 +123,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             val problem = if (prefs.apiBaseUrl.isBlank()) null else ServerUrlCheck.check(prefs.apiBaseUrl, provider)
             OutlinedTextField(
                 value = prefs.apiBaseUrl,
-                onValueChange = { url -> prefs.keepFollowersAt(serverKey.settled, prefs::sttAccess) { serverKey.changeAddress { prefs.apiBaseUrl = url } } },
+                onValueChange = { url -> changeTarget { serverKey.changeAddress { prefs.apiBaseUrl = url } } },
                 modifier = Modifier.fillMaxWidth().then(urlField.modifier).then(serverKey.modifier),
                 label = { Text(stringResource(R.string.rec_base_url)) },
                 placeholder = { Text("https://server:8000/v1") },
