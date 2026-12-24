@@ -55,6 +55,11 @@ object PromptMarkers {
         }
     }
 
+    /** Der Begrenzer einer Nutzer-Nachricht, die mit einem Block aus [wrap] beginnt; sonst null. */
+    fun boundaryOf(userText: String): String? = LEADING_BLOCK.find(userText)?.groupValues?.get(1)
+
+    private val LEADING_BLOCK = Regex("\\A<[a-z]+-([a-z0-9]{$BOUNDARY_LENGTH})>")
+
     /** Ein Block `<name-b>` … `</name-b>` um den entschärften Inhalt. */
     fun wrap(name: String, boundary: String, content: String): String =
         "<$name-$boundary>\n${neutralize(content)}\n</$name-$boundary>"
