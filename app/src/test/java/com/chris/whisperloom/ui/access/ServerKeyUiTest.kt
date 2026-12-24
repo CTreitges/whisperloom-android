@@ -147,6 +147,7 @@ class ServerKeyUiTest {
             assertEquals("attrappe-ersatz", it.apiKey)
             assertEquals(ALT, it.baseUrl)
         }
+        compose.onNodeWithText(ctx.getString(R.string.key_server_followers)).assertExists() // die Seite sagt es
         type(R.string.fallback_url, "https://dritter.example/v1")
         assertEquals("", Prefs(ctx).sttFallbackKey)
         use("https://dritter.example").performScrollTo().performClick()
