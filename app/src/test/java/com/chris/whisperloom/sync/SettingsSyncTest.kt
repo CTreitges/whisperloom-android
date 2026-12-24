@@ -398,15 +398,20 @@ class SettingsSyncTest {
     }
 
     @Test fun geerbterKeyGehtNichtAnEineNeueAdresse() {
-        // Eigener Server fuer beides, die Textverbesserung ohne eigenen Key: sie erbt den der Erkennung.
+        // Eigener Server fuer beides, die Textverbesserung ohne eigenen Key: sie erbt den der Erkennung, solange es
+        // derselbe Server ist. Nach dem Import nicht mehr (Kompass 01a2a153), der Key bleibt bei der Erkennung.
         val prefs = Prefs(ctx).apply {
             sttProviderId = "custom"
             apiBaseUrl = "https://a.example.org/v1"
             apiKey = "test-key-not-real-1"
             llmProviderId = "custom"
         }
+        assertEquals("test-key-not-real-1", prefs.llmAccess().apiKey)
         importOk(prefs, """{"llm": {"baseUrl": "https://fremd.example.org/v1"}}""")
-        assertEquals("", prefs.apiKey)
+        assertEquals("https://fremd.example.org/v1", prefs.llmAccess().baseUrl)
+        assertEquals("", prefs.llmAccess().apiKey)
+        assertEquals("https://a.example.org/v1", prefs.sttAccess().baseUrl)
+        assertEquals("test-key-not-real-1", prefs.sttAccess().apiKey)
     }
 
     @Test fun teilDateiNurMitAnbieterLeertAdresseUndModell() {
