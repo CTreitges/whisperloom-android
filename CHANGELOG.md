@@ -4,6 +4,28 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Geändert
+
+- **Neue Tour für den Knopf.** Die Kapitel zum schwebenden Knopf stehen jetzt vorn in der Tour „Neue Funktionen“. Der Startbildschirm bietet sie noch einmal an, auch wenn du die Tour aus 4.0.0 schon kennst.
+- **„Eigene“ merkt sich den Modus.** Ein Tipp auf **Eigene** in der Tastatur startet mit dem eigenen Modus, den du zuletzt benutzt hast. Jeder weitere Tipp wählt den nächsten.
+- **Laufender eigener Modus sichtbar.** Startseite, Einstellungen und Textverbesserung nennen den eigenen Modus, der gerade läuft. Bisher stand dort die gespeicherte Stufe, manchmal sogar „Aus“.
+- **Import-Vorschau zeigt mehr.** Bei neuen und geänderten Modi steht die Anweisung im Ganzen da (ab 2000 Zeichen gekürzt). Ein Hinweis erscheint, wenn ein Modus wie ein eingebauter heißt.
+
+### Sicherheit
+
+- **API-Keys bleiben bei ihrem Server.** Wechselst du den Anbieter der Erkennung, geht der alte Key nicht mehr an den neuen. Die Textverbesserung übernimmt den Key der Erkennung nur noch, wenn beide denselben Server nutzen. Betreibst du zwei Server mit demselben Key, trag ihn beim KI-Zugang einmal selbst ein.
+- **Neue Adresse, alter Key: erst nach deinem Tipp.** Änderst du beim eigenen Server oder bei Ollama (lokal) die Adresse, geht der bisherige Key nicht mehr von selbst mit. Mit **Key für … nutzen** gibst du ihn frei. Die Modell-Liste lädt erst, wenn du das Adressfeld verlässt.
+- **Knopf: keine Aufnahme aus Passwortfeldern an die Erkennung.** Steht der Cursor beim Senden in einem erkannten Passwortfeld, verwirft der Knopf die Aufnahme, ohne sie zu senden.
+- **Keine Steuerzeichen im Text.** Liefert ein Server oder ein Modell unsichtbare Steuerzeichen, fallen sie weg. In Terminal-Apps konnten sie wie Tasten wirken, etwa wie Strg+C.
+- **Klarere Warnung beim Import.** Wechselt ein Server nur das Schema (https zu http), zeigt die Warnung Schema und Port. Ist das neue Ziel unverschlüsselt (http), steht das dabei.
+- **„Nach Anweisung“ nicht für fremde Sprachnachrichten.** Sonst könnte der Absender dem Modell Anweisungen geben.
+
+### Behoben
+
+- **Verlauf am Knopf.** Das Fenster schließt jetzt auch, wenn eine App nach vorn kommt, deren Inhalt für die Bedienungshilfe gesperrt ist. Es bleibt offen, wenn die eigene App beim Öffnen nur kurz beschäftigt war.
+- **Echte Tags bleiben stehen.** Aus Code und XML verschwinden Tags wie `<task>` nicht mehr. Packt das Modell seine Antwort hinter einem Satz wie „Hier ist der Text:“ in eine Markierung, fällt beides weg.
+- **TalkBack am Knopf.** Ansage und Aktionen folgen, wenn du einen eigenen Modus wechselst oder umbenennst.
+
 ## [4.0.0] — 2026-12-10
 
 ### Hinzugefügt

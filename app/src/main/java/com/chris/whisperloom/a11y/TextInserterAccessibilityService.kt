@@ -197,15 +197,19 @@ class TextInserterAccessibilityService : AccessibilityService() {
      * Ist der Wurzelknoten nicht lesbar (z. B. Ansicht als accessibilityDataSensitive markiert), steht statt des
      * Pakets [UNKNOWN_APP_PREFIX] + Fenster-Kennung: Eine solche App vorn gilt so als andere App (Kompass 01a25905).
      * Ist nur die Wurzel desselben Fensters kurz nicht lesbar (App beschaeftigt), bleibt es das zuletzt gelesene Paket.
+     * Hiess das Fenster schon beim Oeffnen des Panels so ([opened]), behaelt es die Kennung: Eine Wurzel, die erst
+     * danach lesbar wird, ist keine andere App.
      */
-    private fun currentForegroundApp(): String? {
+    private fun currentForegroundApp(opened: String?): String? {
         val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
         val front = apps.firstOrNull { it.isActive } ?: apps.firstOrNull() ?: return null
+        val unknown = "$UNKNOWN_APP_PREFIX${front.id}"
+        if (opened == unknown) return unknown
         front.root?.packageName?.toString()?.let {
             lastFront = front.id to it
             return it
         }
-        return lastFront?.takeIf { it.first == front.id }?.second ?: "$UNKNOWN_APP_PREFIX${front.id}"
+        return lastFront?.takeIf { it.first == front.id }?.second ?: unknown
     }
 
     /** Zuletzt gelesenes vorderes App-Fenster (Kennung, Paket) fuer [currentForegroundApp]. */
@@ -470,9 +474,10 @@ class TextInserterAccessibilityService : AccessibilityService() {
 
         /**
          * Paket der App im Vordergrund (eigene Overlays, Tastatur und System-Fenster zaehlen nicht); null = Dienst aus oder
-         * keine. Ohne lesbaren Wurzelknoten [UNKNOWN_APP_PREFIX] + Fenster-Kennung statt des Pakets.
+         * keine. Ohne lesbaren Wurzelknoten [UNKNOWN_APP_PREFIX] + Fenster-Kennung statt des Pakets. [opened] = die
+         * Antwort beim Oeffnen des Panels (null = gerade beim Oeffnen).
          */
-        fun foregroundApp(): String? = instance?.currentForegroundApp()
+        fun foregroundApp(opened: String? = null): String? = instance?.currentForegroundApp(opened)
 
         /** Vordere App ohne lesbaren Wurzelknoten: Kennung statt Paket ([foregroundApp]); kein Paketname enthaelt ":". */
         internal const val UNKNOWN_APP_PREFIX = "window:"

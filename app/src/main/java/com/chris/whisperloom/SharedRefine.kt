@@ -125,7 +125,7 @@ object SharedRefine {
         isCancelled: () -> Boolean = { false },
         refine: (String) -> String,
     ): List<String> =
-        parts.map { it.trim() }.filter { it.isNotEmpty() }.flatMap { part ->
+        parts.map { OutputText.clean(it).trim() }.filter { it.isNotEmpty() }.flatMap { part ->
             if (isCancelled()) throw UnsupportedAudioException("Abgebrochen")
             TextPolisher.polish(refine(part), options)
                 .split(BLANK_LINE)

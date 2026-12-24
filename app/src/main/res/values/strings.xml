@@ -1197,7 +1197,7 @@
     <string name="hst_tile_off">Aus — tippen öffnet die App</string>
     <string name="hst_text_output_paused">Pausiert — wieder ein über „Pause für andere Apps“</string>
     <!-- WA-TUTORIAL: Knopf-Kapitel in Tour und Hilfe (ui/tutorial/BubbleChapters.kt), R12 Gesten -->
-    <string name="tut_p1_body">Erscheint am Textfeld. Tippen: Start und Stopp. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, ✕ verwirft. Auf „Ausblenden“ ziehen: weg bis zum nächsten Feld.</string>
+    <string name="tut_p1_body">Sitzt am Textfeld. Tippen: Start, nochmal: einfügen. Halten: sprechen, loslassen sendet. Halten und wischen: Modus-Kreuz, ✕ verwirft. Auf „Ausblenden“ ziehen: für dieses Feld weg.</string>
     <string name="tut_img_bubble_cross">Gehaltener Knopf am Textfeld, darüber ein Bogen aus Modus-Pillen, eine hervorgehoben, darunter ein ✕.</string>
     <string name="tut_help_bubble">Knopf nur am Textfeld: tippen = Start, nochmal = einfügen; halten = sprechen; halten und wischen = Modus-Kreuz; auf „Ausblenden“ ziehen = weg bis zum nächsten Feld; rot = Fehler.</string>
     <string name="tut_howto_field">Erscheint nur am Textfeld, wenn die Tastatur offen ist</string>

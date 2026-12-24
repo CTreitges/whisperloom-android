@@ -21,7 +21,15 @@ def sub_block(block: str, key: str) -> str | None:
     m = re.search(rf"^  {key}:[ \t]*(.*)\n((?:    .*\n|\n)*)", block, re.MULTILINE)
     if not m:
         return None
-    return (m.group(1) + "\n" + m.group(2)).strip()
+    lines = (m.group(1) + "\n" + m.group(2)).splitlines()
+    return "\n".join(line for line in lines if not line.lstrip().startswith("#")).strip()
+
+
+class SubBlockTest(unittest.TestCase):
+    def test_comment_lines_do_not_count(self):
+        block = "  push:\n    # branches: [main]\n    branches: [dev]\n  pull_request:\n    # nur ein Kommentar\n"
+        self.assertEqual(sub_block(block, "push"), "branches: [dev]")
+        self.assertEqual(sub_block(block, "pull_request"), "")
 
 
 class PushOnlyOnMainTest(unittest.TestCase):
