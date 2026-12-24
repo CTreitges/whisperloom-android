@@ -2,6 +2,8 @@ package com.chris.whisperloom.ui.state
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
+import com.chris.whisperloom.CustomMode
+import com.chris.whisperloom.CustomModes
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.PolishCleanup
@@ -57,6 +59,8 @@ class PrefsState(val prefs: Prefs) {
     var shareRefineMode: RefineMode by pref({ prefs.shareRefineMode }) { prefs.shareRefineMode = it }
     /** Spiegel von [Prefs.customActiveId], nur gelesen (Neuzeichnen bei Wechsel); gewaehlt wird ueber [setRefineModeFor]. */
     val customActiveId: String by pref({ prefs.customActiveId }) { prefs.customActiveId = it }
+    /** Spiegel von [Prefs.customModes], nur gelesen: ein Import kann den laufenden Modus umbenennen. */
+    private val customModes: List<CustomMode> by pref({ prefs.customModes }) {}
 
     // Fallback der Textverbesserung (3.9.1)
     var llmFallbackEnabled: Boolean by pref({ prefs.llmFallbackEnabled }) { prefs.llmFallbackEnabled = it }
@@ -151,10 +155,15 @@ class PrefsState(val prefs: Prefs) {
         }
     }
 
+    /**
+     * Der eigene Modus, der beim Diktat gerade statt der Stufe gilt ([Prefs.refinementFor]); null = es gilt die Stufe.
+     * Alles ueber die Spiegel, damit Compose bei einem Wechsel oder neuen Namen neu zeichnet.
+     */
+    fun runningCustomMode(): CustomMode? = if (promptLevelEnabled) CustomModes.active(customActiveId, customModes) else null
+
     /** Die Stufe, die auf dem Weg gerade gilt; beim Diktat null, solange ein eigener Modus laeuft ([Prefs.activeStage]). */
     fun activeStageFor(way: RefineWay): RefineMode? = when (way) {
-        // customActiveId gelesen, damit Compose bei einem Wechsel des eigenen Modus neu zeichnet.
-        RefineWay.DICTATION -> if (customActiveId.isNotEmpty() && promptLevelEnabled) prefs.activeStage() else refineMode
+        RefineWay.DICTATION -> if (runningCustomMode() != null) null else refineMode
         RefineWay.SHARE -> shareRefineMode
     }
 
@@ -186,6 +195,7 @@ class PrefsState(val prefs: Prefs) {
 
     /** Wie [Prefs.refinementFor], ueber die Spiegel. */
     fun refinementFor(way: RefineWay): Refinement {
+        if (way == RefineWay.DICTATION) runningCustomMode()?.let { return Refinement(RefineMode.INSTRUCT, custom = it) }
         val stage = refineModeFor(way)
         return Refinement.of(way, stage, polishCleanupFor(way), paragraphsFor(stage), summarizeFormFor(way))
     }
@@ -217,8 +227,8 @@ class PrefsState(val prefs: Prefs) {
         serverModels = prefs.modelCache,
     )
 
-    /** Wie [Prefs.llmAccess]: mit [mode] gilt das Modell dieser Stufe. */
-    fun llmAccess(mode: RefineMode? = null): ApiAccess = resolveLlm(llmModelFor(mode), mode)
+    /** Wie [Prefs.llmAccess]: mit [mode] gilt das Modell dieser Stufe, mit [model] das eines eigenen Modus. */
+    fun llmAccess(mode: RefineMode? = null, model: String = ""): ApiAccess = resolveLlm(model.ifEmpty { llmModelFor(mode) }, mode)
 
     /**
      * Der Zugang, den die Stufe von [mode] ohne eigenes Modell haette: das Modell des Zugangs, sonst
