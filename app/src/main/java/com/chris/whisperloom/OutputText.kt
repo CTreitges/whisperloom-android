@@ -1,9 +1,9 @@
 package com.chris.whisperloom
 
 /**
- * Bereinigung des Ausgabetexts: Steuerzeichen aus einem Modell-Ergebnis oder von einem fremden Server erreichen weder das
- * Eingabefeld noch die Zwischenablage. In Terminal-Apps wirken sie wie Strg-Tasten (U+0003 wie Strg+C), Bidi-Steuerzeichen
- * lassen Text anders aussehen, als er ist. Regeln wie `OutputText.Clean` am Desktop; rein, JVM-testbar.
+ * Bereinigung des Ausgabetexts: Steuerzeichen aus einem Modell-Ergebnis oder von einem fremden Server fallen weg,
+ * bevor der Text ins Feld oder in den Verlauf kommt (aeltere Verlaufseintraege bleiben, wie sie sind). In Terminal-Apps
+ * wirken sie wie Strg-Tasten (U+0003 wie Strg+C), Bidi-Steuerzeichen lassen Text anders aussehen, als er ist. Regeln wie `OutputText.Clean` am Desktop; rein, JVM-testbar.
  *
  * Mit festen Zeichen statt Regex-Klassen: `\s` und `\p{Cc}` umfassen auf dem Geraet (ICU) mehr als im JVM-Test.
  */
