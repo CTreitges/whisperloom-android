@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,8 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.R
@@ -74,9 +78,16 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
     }
     val pro = prefs.serverModelsEnabled
     val server = rememberServerModels(access, ModelKind.STT)
+    val serverKey = rememberServerKey(prefs.sttProviderId, { prefs.sttAccess().baseUrl }, { prefs.apiKey }) { prefs.apiKey = it }
+    val focus = LocalFocusManager.current
+    val res = LocalResources.current
+    // Neue Adresse oder neuer Anbieter: Zugaenge, die beides hier erben, aber einen eigenen Key haben, bleiben beim alten Server.
+    fun changeTarget(change: () -> Unit) {
+        if (prefs.keepFollowersAt(serverKey.settled, prefs::sttAccess, change)) snack.show(res.getString(R.string.key_server_followers))
+    }
     AutoLoadModels(
         server,
-        ready = pro && access.baseUrl.isNotBlank() && (!provider.needsKey || access.apiKey.isNotBlank()),
+        ready = pro && !serverKey.typing && access.baseUrl.isNotBlank() && (!provider.needsKey || access.apiKey.isNotBlank()),
         apiKey = access.apiKey,
     ) { prefs.sttAccess() }
 
@@ -91,7 +102,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             options = providers,
             optionLabel = { labels[it.id] ?: it.name },
             onSelect = { p ->
-                if (p.id != prefs.sttProviderId) {
+                if (p.id != prefs.sttProviderId) changeTarget {
                     left[prefs.sttProviderId] = Triple(prefs.apiBaseUrl, prefs.apiKey, prefs.apiModel)
                     val (url, key, model) = left[p.id] ?: Triple("", "", "")
                     // Kein Key darf an einen anderen Anbieter gehen (Kompass 01a2a153): zuerst weg, der neue zuletzt.
@@ -112,12 +123,13 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             val problem = if (prefs.apiBaseUrl.isBlank()) null else ServerUrlCheck.check(prefs.apiBaseUrl, provider)
             OutlinedTextField(
                 value = prefs.apiBaseUrl,
-                onValueChange = { prefs.apiBaseUrl = it },
-                modifier = Modifier.fillMaxWidth().then(urlField.modifier),
+                onValueChange = { url -> changeTarget { serverKey.changeAddress { prefs.apiBaseUrl = url } } },
+                modifier = Modifier.fillMaxWidth().then(urlField.modifier).then(serverKey.modifier),
                 label = { Text(stringResource(R.string.rec_base_url)) },
                 placeholder = { Text("https://server:8000/v1") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                 supportingText = {
                     Text(
@@ -133,11 +145,12 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
 
         ApiKeyField(
             value = prefs.apiKey,
-            onValueChange = { prefs.apiKey = it },
+            onValueChange = serverKey::changeKey,
             modifier = keyField.modifier,
             optional = provider.isCustom,
             error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
         )
+        ServerKeyNote(serverKey, access.baseUrl, provider)
 
         if (pro) {
             LoomPickerField(
@@ -148,7 +161,7 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
                 supportingText = if (provider.isCustom) modelSupport else null,
             )
             // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
-            LoadModelsButton(server, validate = { submitRequired(urlField to urlMissing) }, snack = snack) { prefs.sttAccess() }
+            LoadModelsButton(server, validate = { focus.clearFocus(); submitRequired(urlField to urlMissing) }, snack = snack) { prefs.sttAccess() }
         } else if (provider.isCustom) {
             OutlinedTextField(
                 value = prefs.apiModel,
@@ -182,7 +195,11 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
 
         TestAccessRow(
             label = stringResource(R.string.rec_test),
-            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+            // Der Tipp nimmt dem Adressfeld den Fokus nicht: verlassen, damit sich ein neuer Key an diese Adresse bindet.
+            validate = {
+                focus.clearFocus()
+                submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing)
+            },
         ) {
             AccessTest.stt(prefs.sttAccess(), Vocabulary.prompt(Vocabulary.entries(prefs.apiPrompt)).text, prefs.language)
         }
