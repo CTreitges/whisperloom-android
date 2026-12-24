@@ -87,4 +87,21 @@ object ServerUrlCheck {
         val host = u.host ?: return ""
         return if (u.port == -1) host.lowercase() else "${host.lowercase()}:${u.port}"
     }
+
+    /**
+     * Schema, Host und Port in Kleinbuchstaben; ein ausgeschriebener Standard-Port (443 bzw. 80) zaehlt wie keiner
+     * (Pruefrunde 1: sonst Fehlwarnung „api.openai.com → api.openai.com:443“). null = leer oder keine lesbare Adresse.
+     */
+    fun origin(url: String): String? {
+        val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+        val host = uri.host ?: return null
+        val scheme = uri.scheme.orEmpty().lowercase()
+        val port = when {
+            uri.port != -1 -> uri.port
+            scheme == "https" -> 443
+            scheme == "http" -> 80
+            else -> -1
+        }
+        return "$scheme://${host.lowercase()}:$port"
+    }
 }

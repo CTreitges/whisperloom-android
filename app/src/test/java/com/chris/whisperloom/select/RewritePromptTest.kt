@@ -98,11 +98,13 @@ class RewritePromptTest {
         assertEquals("New", RewritePrompt.cleanOutput(" <SELECTION>New</selection> "))
         assertEquals("Text mit <auswahl> mitten", RewritePrompt.cleanOutput("Text mit <auswahl> mitten"))
         // Mit Begrenzer (V5): Markierungen der Vorlage fallen weg, wo sie auch stehen.
-        assertEquals("Neuer Text", RewritePrompt.cleanOutput("<auswahl-$b>\nNeuer Text\n</auswahl-$b>"))
-        assertEquals("New", RewritePrompt.cleanOutput("<selection-$b>New</SELECTION-$b>"))
-        assertEquals("Neu", RewritePrompt.cleanOutput("<instruction-$b>Neu"))
+        assertEquals("Neuer Text", RewritePrompt.cleanOutput("<auswahl-$b>\nNeuer Text\n</auswahl-$b>", b))
+        assertEquals("New", RewritePrompt.cleanOutput("<selection-$b>New</SELECTION-$b>", b))
+        assertEquals("Neu", RewritePrompt.cleanOutput("<instruction-$b>Neu", b))
         // Entschaerfter Text aus der Markierung ist Inhalt und bleibt.
-        assertEquals("a ‹/auswahl> b", RewritePrompt.cleanOutput("a ‹/auswahl> b"))
+        assertEquals("a ‹/auswahl> b", RewritePrompt.cleanOutput("a ‹/auswahl> b", b))
+        // Tags mit fremdem Anhang sind Inhalt (HTML, XML), nicht Markierung.
+        assertEquals("<selection-list>x</selection-list>", RewritePrompt.cleanOutput("<selection-list>x</selection-list>", b))
     }
 
     @Test fun refinementZeigtImLogKeinenText() {

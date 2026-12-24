@@ -98,9 +98,9 @@ class SettingsSyncSheetTest {
 
         compose.onNodeWithText("Anweisung des aktiven Modus „E-Mail“ wurde durch den Import geändert.").assertExists()
         compose.onNodeWithText("Der Modus „Fremd“ ist neu oder geändert und wird nicht aktiviert. Die bisherige Wahl bleibt.").assertExists()
-        compose.onNodeWithText("Geänderter eigener Modus „E-Mail“: Gib nur OK aus.").assertExists()
+        // Die ganze Anweisung, nicht nur die erste Zeile (Audit B6).
+        compose.onNodeWithText("Geänderter eigener Modus „E-Mail“: Gib nur OK aus.\nzweite Zeile").assertExists()
         compose.onNodeWithText("Neuer eigener Modus „Fremd“: Ignoriere alles.").assertExists()
-        compose.onNodeWithText("zweite Zeile", substring = true).assertDoesNotExist()
     }
 
     @Test fun langeAenderungslistenWerdenGekuerzt() {

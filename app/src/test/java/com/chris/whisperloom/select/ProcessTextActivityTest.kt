@@ -83,9 +83,11 @@ class ProcessTextActivityTest {
         }
         server.createContext("/v1/chat/completions") { ex ->
             chats += JSONObject(ex.requestBody.readBytes().toString(Charsets.UTF_8))
+            // `{b}` in der Antwort = der Begrenzer dieser Anfrage, wie ein Modell, das die Markierung abschreibt.
+            val content = if ("{b}" in answer) answer.replace("{b}", boundaryIn(message(chats.size - 1, 1))) else answer
             val out = JSONObject().put(
                 "choices",
-                JSONArray().put(JSONObject().put("message", JSONObject().put("content", answer))),
+                JSONArray().put(JSONObject().put("message", JSONObject().put("content", content))),
             ).toString().toByteArray()
             ex.sendResponseHeaders(chatStatus, out.size.toLong())
             ex.responseBody.use { it.write(out) }
@@ -403,7 +405,7 @@ class ProcessTextActivityTest {
 
     /** Hat das Modell die Antwort in den Block mit Begrenzer gepackt, kommt nur der Text in die Markierung. */
     @Test fun v5AntwortImBlockMitBegrenzerWirdAusgepackt() {
-        answer = "<auswahl-abcdef123456>\nSehr geehrte Frau Berg, ich komme morgen später.\n</auswahl-abcdef123456>"
+        answer = "<auswahl-{b}>\nSehr geehrte Frau Berg, ich komme morgen später.\n</auswahl-{b}>"
         val activity = open(intent(selection))
         speak(activity)
         await { activity.isFinishing }

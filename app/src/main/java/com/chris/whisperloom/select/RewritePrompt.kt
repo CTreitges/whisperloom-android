@@ -43,16 +43,18 @@ object RewritePrompt {
     }
 
     /**
-     * Gibt das Modell Markierungen des Markieren-Menues zurueck (mit Begrenzer, Vertrag V5), fallen sie weg; hat es
-     * das ganze Ergebnis in einen Block ohne Begrenzer gepackt, wird es ausgepackt (Desktop `CleanOutput`).
+     * Gibt das Modell Markierungen des Markieren-Menues zurueck (mit dem Begrenzer [boundary] dieser Anfrage, Vertrag V5),
+     * fallen sie weg; Tags mit anderem Anhang (`<selection-list>`) sind Inhalt und bleiben. Hat es das ganze Ergebnis in
+     * einen Block ohne Begrenzer gepackt, wird es ausgepackt (Desktop `CleanOutput`).
      */
-    fun cleanOutput(output: String): String {
-        val text = TAGGED.replace(output, "")
+    fun cleanOutput(output: String, boundary: String? = null): String {
+        val text = if (boundary == null) output else tagged(boundary).replace(output, "")
         return WRAPPED.matchEntire(text)?.groupValues?.get(2) ?: text.trim()
     }
 
     // Markierungen der Vorlage mit Begrenzer; `<anweisung-b>` entfernt schon TextRefiner.cleanFree.
-    private val TAGGED = Regex("</?(?:auswahl|selection|anweisung|instruction)-[a-z0-9]+>", RegexOption.IGNORE_CASE)
+    private fun tagged(boundary: String) =
+        Regex("</?(?:auswahl|selection|anweisung|instruction)-${Regex.escape(boundary)}>", RegexOption.IGNORE_CASE)
     private val WRAPPED = Regex("\\A\\s*<(auswahl|selection)>\\s*(.*?)\\s*</\\1>\\s*\\z", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
     // Wortgleich zur Vertragsfassung V5a (Test-Ressource contract-rewrite-de.txt); ohne `-{b}` und Begrenzer-Satz

@@ -74,7 +74,7 @@ fun SttFallbackSection() {
             access = access,
             url = prefs.sttFallbackUrl,
             key = prefs.sttFallbackKey,
-            keyFrom = primary.takeIf { it.provider.id == provider.id && prefs.sttFallbackKey.isBlank() && it.apiKey.isNotBlank() }
+            keyFrom = primary.takeIf { it.provider.id == provider.id && prefs.sttFallbackKey.isBlank() && access.apiKey.isNotBlank() }
                 ?.let { stringResource(R.string.fallback_key_from_stt) },
             urlField = urlField,
             urlMissing = urlMissing,

@@ -81,8 +81,9 @@ object AccessResolver {
     /**
      * Textverbesserung: `same` (oder leer) uebernimmt den Transkriptions-Zugang komplett.
      * Ist derselbe Anbieter explizit gewaehlt, fuellen leere Felder sich aus dem
-     * Transkriptions-Zugang; ein anderer Anbieter bekommt seine eigenen Defaults —
-     * der OpenAI-Key darf nie versehentlich an Groq gehen.
+     * Transkriptions-Zugang, der Key nur beim selben Server ([sameServer] oder gleiches Schema, Host und Port, wie
+     * auf dem Desktop); ein anderer Anbieter bekommt seine eigenen Defaults — der OpenAI-Key darf nie versehentlich
+     * an Groq gehen, der Key des einen eigenen Servers nie an den anderen (Kompass 01a2a153).
      *
      * @param sttOffline Erkennung laeuft offline. Dann gibt es nichts zu uebernehmen: der noch
      *   gespeicherte Online-Zugang ist abgewaehlt, und der erkannte Text darf nicht still dorthin
@@ -131,7 +132,7 @@ object AccessResolver {
         val key = when {
             same -> stt.apiKey
             apiKey.isNotBlank() -> apiKey.trim()
-            sameProvider -> stt.apiKey
+            sameProvider && sameServer(baseUrl, stt) -> stt.apiKey
             else -> ""
         }
         return ApiAccess(
@@ -168,14 +169,17 @@ object AccessResolver {
     }
 
     /**
-     * Darf ein leerer Key des Fallbacks den von [donor] erben? Bei Anbietern mit fester Adresse ist
-     * derselbe Anbieter derselbe Server. Beim eigenen Server und bei Ollama lokal nur, wenn die Adresse
-     * leer (= die des Donors) oder dieselbe ist — sonst ginge Server As Key an Server B (Review 3.9.1).
+     * Darf ein leerer Key der Textverbesserung oder des Fallbacks den von [donor] erben? Nur, wenn die Adresse leer
+     * (= die des Donors) oder derselbe Server ist — sonst ginge Server As Key an Server B (Review 3.9.1). Das gilt auch
+     * fuer Anbieter mit fester Adresse: Ein Import darf dort eine fremde Adresse setzen (Audit B1).
      */
     private fun sameServer(baseUrl: String, donor: ApiAccess): Boolean =
-        !donor.provider.needsUrl || baseUrl.isBlank() || normalized(baseUrl) == normalized(donor.baseUrl)
+        baseUrl.isBlank() || normalized(baseUrl) == normalized(donor.baseUrl) || sameOrigin(baseUrl, donor.baseUrl)
 
     private fun normalized(url: String) = url.trim().trimEnd('/').lowercase()
+
+    /** Derselbe Server unter anderem Pfad; eine unlesbare Adresse ist nie dieselbe. */
+    private fun sameOrigin(a: String, b: String): Boolean = ServerUrlCheck.origin(a)?.let { it == ServerUrlCheck.origin(b) } ?: false
 
     /**
      * Fallback der Textverbesserung (3.9.1). Leere Adresse und leerer Key kommen von einem Zugang
