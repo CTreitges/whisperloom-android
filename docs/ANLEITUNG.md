@@ -144,7 +144,7 @@ Hast du das Mikrofon schon zweimal abgelehnt, zeigt Android den Dialog nicht meh
 
 Der schwebende Knopf liegt über anderen Apps — dafür braucht Android deine Erlaubnis. **Einstellung öffnen** führt in die Systemeinstellung; dort den Schalter **„Über anderen Apps anzeigen"** für WhisperLoom einschalten und mit der Zurück-Taste zurückkehren. WhisperLoom prüft automatisch. Der aufklappbare Text **Was passiert dabei?** beschreibt die drei Schritte.
 
-**Nur Tastatur nutzen:** Wenn du keinen schwebenden Knopf willst (oder ihn nicht erlauben kannst), überspringst du den Schritt mit diesem Button. Dann funktioniert nur die Tastatur-Variante — Schritt 7 wird deshalb zum Pflichtschritt. Der Chip zeigt **Übersprungen**; du kannst die Erlaubnis später jederzeit unter Einstellungen → Knopf & Tastatur → Berechtigungen nachholen.
+**Nur Tastatur nutzen:** Wenn du keinen schwebenden Knopf willst (oder ihn nicht erlauben kannst), überspringst du den Schritt mit diesem Button. Dann funktioniert nur die Tastatur-Variante — Schritt 6 wird deshalb zum Pflichtschritt. Der Chip zeigt **Übersprungen**; du kannst die Erlaubnis später jederzeit unter Einstellungen → Knopf & Tastatur → Berechtigungen nachholen.
 
 ### Schritt 5 — Text automatisch einfügen (empfohlen)
 
@@ -675,7 +675,7 @@ Seit 4.0 heißen die Stufen der Textverbesserung **Modi**, und du kannst eigene 
 
 „Prompt“, „Nach Anweisung“ und eigene Modi sind Pro-Funktionen: Einstellungen → Pro-Funktionen → **Modus „Prompt“ anbieten**. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.
 
-Modi wählst du unter Einstellungen → Textverbesserung, in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen); dort ohne „Nach Anweisung“ und eigene Modi), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster. Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
+Modi wählst du unter Einstellungen → Textverbesserung (dort ohne eigene Modi), in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen); dort ohne „Nach Anweisung“ und eigene Modi), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster. Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
 
 ---
 
