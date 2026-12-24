@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -14,9 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.chris.whisperloom.Engine
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.SetupState
@@ -57,6 +60,9 @@ fun SttFallbackSection() {
     val keyMissing = provider.needsKey && !provider.isCustom && access.apiKey.isBlank()
     val modelMissing = provider.isCustom && prefs.sttFallbackModel.isBlank()
     val modelError = modelField.error(modelMissing)
+    val serverKey = rememberServerKey(prefs.sttFallbackProviderId, { prefs.sttFallbackAccess().baseUrl }, { prefs.sttFallbackKey }) {
+        prefs.sttFallbackKey = it
+    }
 
     FallbackFrame(
         enabled = prefs.sttFallbackEnabled,
@@ -89,8 +95,9 @@ fun SttFallbackSection() {
                     prefs.sttFallbackModel = ""
                 }
             },
-            onUrl = { prefs.sttFallbackUrl = it },
-            onKey = { prefs.sttFallbackKey = it },
+            onUrl = { url -> serverKey.changeAddress { prefs.sttFallbackUrl = url } },
+            serverKey = serverKey,
+            keyElsewhere = ServerKey.keyElsewhere(access, primary),
         )
         if (provider.isCustom) {
             OutlinedTextField(
@@ -156,6 +163,11 @@ fun LlmFallbackSection() {
     val keyMissing = provider.needsKey && access.apiKey.isBlank()
     val modelMissing = !catalog && prefs.llmFallbackModel.isBlank()
     val modelError = modelField.error(modelMissing)
+    val serverKey = rememberServerKey(prefs.llmFallbackProviderId, { prefs.llmFallbackAccess().baseUrl }, { prefs.llmFallbackKey }) {
+        prefs.llmFallbackKey = it
+    }
+    // Dieselben Geber wie AccessResolver.resolveLlmFallback: offline erkannt zaehlt die Erkennung nicht.
+    val donors = listOfNotNull(primary, prefs.sttAccess().takeIf { prefs.engine != Engine.OFFLINE }).toTypedArray()
     val recommended = stringResource(R.string.text_models_recommended)
     val recommendedSub = stringResource(
         R.string.text_models_recommended_sub,
@@ -198,8 +210,9 @@ fun LlmFallbackSection() {
                     prefs.llmFallbackModel = ""
                 }
             },
-            onUrl = { prefs.llmFallbackUrl = it },
-            onKey = { prefs.llmFallbackKey = it },
+            onUrl = { url -> serverKey.changeAddress { prefs.llmFallbackUrl = url } },
+            serverKey = serverKey,
+            keyElsewhere = ServerKey.keyElsewhere(access, *donors),
         )
         if (catalog) {
             LoomDropdown(
@@ -276,6 +289,7 @@ private fun FallbackFrame(
  * Anbieter, Adresse (nur wenn der Anbieter keine feste hat) und Key des Fallbacks.
  *
  * @param keyFrom woher ein leer gelassener Key kommt ("Key der Spracherkennung"); null = nirgends.
+ * @param keyElsewhere Server, bei dem der Key desselben Anbieters bleibt ([ServerKey.keyElsewhere]).
  */
 @Composable
 private fun FallbackProviderFields(
@@ -290,8 +304,10 @@ private fun FallbackProviderFields(
     keyMissing: Boolean,
     onProvider: (Provider) -> Unit,
     onUrl: (String) -> Unit,
-    onKey: (String) -> Unit,
+    serverKey: ServerKey,
+    keyElsewhere: String?,
 ) {
+    val focus = LocalFocusManager.current
     val provider = access.provider
     val labels = providers.associate { it.id to providerLabel(it) }
     LoomDropdown(
@@ -308,11 +324,12 @@ private fun FallbackProviderFields(
         OutlinedTextField(
             value = url,
             onValueChange = onUrl,
-            modifier = Modifier.fillMaxWidth().then(urlField.modifier),
+            modifier = Modifier.fillMaxWidth().then(urlField.modifier).then(serverKey.modifier),
             label = { Text(stringResource(R.string.fallback_url)) },
             placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "https://server:8000/v1") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             // Rot erst nach Verlassen oder Pruefen, nicht schon beim Einschalten (WA-FIXES Runde 3).
             isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
             supportingText = {
@@ -329,12 +346,13 @@ private fun FallbackProviderFields(
     }
     ApiKeyField(
         value = key,
-        onValueChange = onKey,
+        onValueChange = serverKey::changeKey,
         modifier = keyField.modifier,
         optional = !provider.needsKey || keyFrom != null,
         error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
         label = stringResource(if (!provider.needsKey || keyFrom != null) R.string.fallback_key_optional else R.string.fallback_key),
     )
+    ServerKeyNote(serverKey, access.baseUrl, provider, keyElsewhere)
     if (keyFrom != null) {
         Text(keyFrom, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

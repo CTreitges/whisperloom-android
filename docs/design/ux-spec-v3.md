@@ -1508,7 +1508,7 @@ gelistete Empfehlung in Warnfarbe mit `models_stale` — nicht bei ElevenLabs, n
 Server · Stand <Datum>“ (`models_server`, `DateFormat.SHORT`; leere Liste → `models_none`) · Fußzeile
 `rec_model_custom` / `common_close`. Darunter `LoadModelsButton` `models_refresh` (ic_refresh, beim Laden
 `models_loading`) mit Snackbar `models_count` / `models_none` / `models_load_failed`. Beim Öffnen stilles
-Nachladen (700 ms, nur wenn die Liste fehlt oder älter als 24 h ist und der Key, falls nötig, da ist; Fehler
+Nachladen (700 ms, nie solange das Adressfeld den Fokus hat, nur wenn die Liste fehlt oder älter als 24 h ist und der Key, falls nötig, da ist; Fehler
 stumm). Aus: Dropdown wie bisher; Ollama lädt weiter bei jedem Öffnen, Knopf `text_ollama_load_models`
 (ic_download_for_offline), leere Liste → `text_ollama_no_models`. Hilfe E5 Abschnitt 6 nennt die Funktion mit
 `help_widgets_models` (ic_refresh), weil dort „Erweitert“ erklärt wird.

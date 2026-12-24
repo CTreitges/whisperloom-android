@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,9 +76,11 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
     }
     val pro = prefs.serverModelsEnabled
     val server = rememberServerModels(access, ModelKind.STT)
+    val serverKey = rememberServerKey(prefs.sttProviderId, { prefs.sttAccess().baseUrl }, { prefs.apiKey }) { prefs.apiKey = it }
+    val focus = LocalFocusManager.current
     AutoLoadModels(
         server,
-        ready = pro && access.baseUrl.isNotBlank() && (!provider.needsKey || access.apiKey.isNotBlank()),
+        ready = pro && !serverKey.typing && access.baseUrl.isNotBlank() && (!provider.needsKey || access.apiKey.isNotBlank()),
         apiKey = access.apiKey,
     ) { prefs.sttAccess() }
 
@@ -112,12 +116,13 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             val problem = if (prefs.apiBaseUrl.isBlank()) null else ServerUrlCheck.check(prefs.apiBaseUrl, provider)
             OutlinedTextField(
                 value = prefs.apiBaseUrl,
-                onValueChange = { prefs.apiBaseUrl = it },
-                modifier = Modifier.fillMaxWidth().then(urlField.modifier),
+                onValueChange = { url -> prefs.keepFollowersAt(serverKey.settled, prefs::sttAccess) { serverKey.changeAddress { prefs.apiBaseUrl = url } } },
+                modifier = Modifier.fillMaxWidth().then(urlField.modifier).then(serverKey.modifier),
                 label = { Text(stringResource(R.string.rec_base_url)) },
                 placeholder = { Text("https://server:8000/v1") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                 supportingText = {
                     Text(
@@ -133,11 +138,12 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
 
         ApiKeyField(
             value = prefs.apiKey,
-            onValueChange = { prefs.apiKey = it },
+            onValueChange = serverKey::changeKey,
             modifier = keyField.modifier,
             optional = provider.isCustom,
             error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
         )
+        ServerKeyNote(serverKey, access.baseUrl, provider)
 
         if (pro) {
             LoomPickerField(

@@ -21,5 +21,8 @@
     <string name="select_close">Close</string>
     <string name="select_interrupted">Interrupted – the text stays unchanged.</string>
     <string name="sec_err_url_user_info">Enter the address without a user part (nothing before an @)</string>
+    <string name="key_server_held">The previous key belongs to %1$s and is not sent to the new address. It applies again if you enter the old address before you leave this page.</string>
+    <string name="key_server_use">Also use the key for %1$s</string>
+    <string name="key_server_own">The key of your other access with this provider only goes to %1$s. If this address needs a key, enter it here.</string>
     <string name="sec_foreign_server">Own server: %1$s – not the provider’s address. Key and dictations go there.</string>
 </resources>
