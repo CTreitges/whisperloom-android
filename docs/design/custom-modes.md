@@ -147,6 +147,6 @@ Pro-Funktion wie „Prompt“, Modell je Modus, **keine Obergrenze** (statt 20).
   wiederherstellen“), darunter die eigenen Modi (anlegen, bearbeiten, löschen mit Rückfrage, sortieren per Pfeil).
 - **Zuletzt benutzt (2.1 Punkt 1):** Android merkt die ID des zuletzt benutzten eigenen Modus (`Prefs.lastCustomMode()`),
   nur auf dem Gerät, nicht im Sync-Format. „Eigene“ startet damit; ist er gelöscht oder keiner bekannt, mit dem ersten.
-- **Laufender eigener Modus in den Einstellungen:** „Textverbesserung“ nennt ihn über den Stufen und in der
-  Einstellungs-Übersicht; keine Stufe ist dann als aktiv markiert.
+- **Laufender eigener Modus in der Anzeige:** „Textverbesserung“ nennt ihn über den Stufen und in der
+  Einstellungs-Übersicht, die Startseite nennt ihn mit seinem Modell; keine Stufe ist dann als aktiv markiert.
 - Unbekannte Felder in `refine` und in einzelnen Modi bleiben beim Lesen und Zurückschreiben erhalten.
