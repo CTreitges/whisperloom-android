@@ -1,10 +1,10 @@
 # WhisperLoom — Anleitung
 
-Version 3.9.5 (Neuerungen aus 4.0.0 stehen im [CHANGELOG](../CHANGELOG.md)) · Stand 2026-10-29 · Für Android 8.0 (API 26) und neuer
+Version 4.0.0 · Stand 2026-12-24 · Für Android 8.0 (API 26) und neuer
 
 Diese Anleitung richtet sich an Anwender, die WhisperLoom installieren, einrichten und im Alltag nutzen wollen. Entwickler finden Bau- und Architektur-Hinweise in der [README](../README.md); was sich von Version zu Version geändert hat, steht im [CHANGELOG](../CHANGELOG.md).
 
-Alle Bezeichnungen in dieser Anleitung („Mikro-Knopf starten", „Zugang prüfen", „Füllwörter ausblenden" …) sind die Bezeichnungen, die in der App selbst stehen. Preise und Modellnamen der Online-Anbieter: **Stand 09/2026, Textmodelle 10/2026, ohne Gewähr** — die Anbieter ändern beides laufend.
+Alle Bezeichnungen in dieser Anleitung („Knopf am Textfeld zeigen", „Zugang prüfen", „Füllwörter ausblenden" …) sind die Bezeichnungen, die in der App selbst stehen. Preise und Modellnamen der Online-Anbieter: **Stand 09/2026, Textmodelle 10/2026, ohne Gewähr** — die Anbieter ändern beides laufend.
 
 ---
 
@@ -13,11 +13,11 @@ Alle Bezeichnungen in dieser Anleitung („Mikro-Knopf starten", „Zugang prüf
 1. [Was WhisperLoom kann](#1-was-whisperloom-kann)
 2. [Installation](#2-installation)
 3. [Erste Einrichtung — der Assistent Schritt für Schritt](#3-erste-einrichtung--der-assistent-schritt-für-schritt)
-4. [Diktieren mit dem schwebenden Knopf](#4-diktieren-mit-dem-schwebenden-knopf)
+4. [Diktieren mit dem schwebenden Knopf](#4-diktieren-mit-dem-schwebenden-knopf) — mit [Verlauf am Knopf](#47-verlauf-am-knopf) · [Pause für andere Apps](#48-pause-für-andere-apps)
 5. [Diktieren mit der Tastatur](#5-diktieren-mit-der-tastatur)
 6. [Sprachnachrichten abtippen](#6-sprachnachrichten-abtippen)
 7. [Anbieter und API-Keys](#7-anbieter-und-api-keys) — mit [Fallback](#77-fallback)
-8. [Textverbesserung](#8-textverbesserung) — [Diktat](#81-diktat) · [Sprachnachrichten](#82-sprachnachrichten) · [KI-Zugang](#83-ki-zugang) · [Modell je Stufe](#84-modell-je-stufe) · [Bei Offline-Erkennung](#85-bei-offline-erkennung) · [Feste Regeln](#86-feste-regeln) · [Wörterbuch und Sprache](#87-wörterbuch-und-sprache)
+8. [Textverbesserung](#8-textverbesserung) — [Diktat](#81-diktat) · [Sprachnachrichten](#82-sprachnachrichten) · [KI-Zugang](#83-ki-zugang) · [Modell je Stufe](#84-modell-je-stufe) · [Bei Offline-Erkennung](#85-bei-offline-erkennung) · [Feste Regeln](#86-feste-regeln) · [Wörterbuch und Sprache](#87-wörterbuch-und-sprache) · [Modi und Plätze](#88-modi-und-plätze)
 9. [Offline-Modus](#9-offline-modus) — mit [Lokales Textmodell (Gemma 4)](#97-lokales-textmodell-gemma-4)
 10. [Eigener Server](#10-eigener-server)
 11. [Verlauf](#11-verlauf)
@@ -94,7 +94,7 @@ WhisperLoom liegt in einem eigenen F-Droid-Repository. Damit bekommst du Updates
 
 ## 3. Erste Einrichtung — der Assistent Schritt für Schritt
 
-Beim ersten Start öffnet WhisperLoom die **Einrichtung** — einen Assistenten mit bis zu sieben Schritten. Die Kopfzeile zeigt „Schritt x von y" (7 Schritte ab Android 13, sonst 6, weil es dort keinen Benachrichtigungs-Schritt gibt). Über das Listen-Symbol oben rechts („Alle Schritte anzeigen") kannst du jederzeit zu einem anderen Schritt springen. Jeder Schritt zeigt oben ein Bild dazu und trägt einen Status-Chip: **Erledigt**, **Fehlt noch**, **Optional** oder **Übersprungen**.
+Beim ersten Start öffnet WhisperLoom die **Einrichtung** — einen Assistenten mit sechs Schritten. Die Kopfzeile zeigt „Schritt x von 6". Über das Listen-Symbol oben rechts („Alle Schritte anzeigen") kannst du jederzeit zu einem anderen Schritt springen. Jeder Schritt zeigt oben ein Bild dazu und trägt einen Status-Chip: **Erledigt**, **Fehlt noch**, **Optional** oder **Übersprungen**.
 
 Der Assistent merkt sich, was erledigt ist. Wenn du ihn verlässt und WhisperLoom später wieder öffnest, landest du auf dem ersten noch offenen Pflichtschritt. Kehrst du aus einem Systemdialog zurück, prüft WhisperLoom den Status automatisch neu — du musst nichts bestätigen.
 
@@ -144,7 +144,7 @@ Hast du das Mikrofon schon zweimal abgelehnt, zeigt Android den Dialog nicht meh
 
 Der schwebende Knopf liegt über anderen Apps — dafür braucht Android deine Erlaubnis. **Einstellung öffnen** führt in die Systemeinstellung; dort den Schalter **„Über anderen Apps anzeigen"** für WhisperLoom einschalten und mit der Zurück-Taste zurückkehren. WhisperLoom prüft automatisch. Der aufklappbare Text **Was passiert dabei?** beschreibt die drei Schritte.
 
-**Nur Tastatur nutzen:** Wenn du keinen schwebenden Knopf willst (oder ihn nicht erlauben kannst), überspringst du den Schritt mit diesem Button. Dann funktioniert nur die Tastatur-Variante — Schritt 7 wird deshalb zum Pflichtschritt. Der Chip zeigt **Übersprungen**; du kannst die Erlaubnis später jederzeit unter Einstellungen → Knopf & Tastatur → Berechtigungen nachholen.
+**Nur Tastatur nutzen:** Wenn du keinen schwebenden Knopf willst (oder ihn nicht erlauben kannst), überspringst du den Schritt mit diesem Button. Dann funktioniert nur die Tastatur-Variante — Schritt 6 wird deshalb zum Pflichtschritt. Der Chip zeigt **Übersprungen**; du kannst die Erlaubnis später jederzeit unter Einstellungen → Knopf & Tastatur → Berechtigungen nachholen.
 
 ### Schritt 5 — Text automatisch einfügen (empfohlen)
 
@@ -158,11 +158,7 @@ Ohne diesen Schritt landet der Text in der **Zwischenablage** — du fügst ihn 
 
 Dieser Schritt lässt sich mit **Überspringen** auslassen; auf dem Startbildschirm erinnert dann ein Banner daran.
 
-### Schritt 6 — Beenden per Benachrichtigung (ab Android 13, empfohlen)
-
-„Solange der Knopf läuft, zeigt Android eine stille Benachrichtigung mit „Beenden". Ohne Erlaubnis ist sie unsichtbar — beenden kannst du dann in der App." Button **Benachrichtigungen erlauben**; bei dauerhafter Ablehnung wieder **App-Einstellungen öffnen**. Auch dieser Schritt ist überspringbar.
-
-### Schritt 7 — Diktat-Tastatur (optional; Pflicht, wenn du in Schritt 4 „Nur Tastatur nutzen" gewählt hast)
+### Schritt 6 — Diktat-Tastatur (optional; Pflicht, wenn du in Schritt 4 „Nur Tastatur nutzen" gewählt hast)
 
 Zwei Zeilen, in dieser Reihenfolge:
 
@@ -173,13 +169,13 @@ Darunter ein Probierfeld („Zum Diktieren hierher tippen …"), um die Tastatur
 
 ### Fertig — „Bereit zum Diktieren"
 
-Die Abschlussseite fasst unter **Deine Einrichtung** alles zusammen (Erkennung, Mikrofon, Über anderen Apps, Bedienungshilfe, Benachrichtigungen, Tastatur). Übersprungene Zeilen sind antippbar und führen zum jeweiligen Schritt. Darunter die Kurzanleitung:
+Die Abschlussseite fasst unter **Deine Einrichtung** alles zusammen (Erkennung, Mikrofon, Über anderen Apps, Bedienungshilfe, Tastatur). Übersprungene Zeilen sind antippbar und führen zum jeweiligen Schritt. Darunter die Kurzanleitung:
 
 1. Knopf antippen = Aufnahme
 2. Nochmal antippen = fertig & einfügen
 3. Auf ✕ ziehen = verwerfen
 
-**Knopf starten & los** zeigt beim ersten Mal ein kurzes, bebildertes **Tutorial** (vier Seiten: Diktieren mit dem Knopf · Diktat-Tastatur · Sprachnachrichten abtippen · Der Text ist da); **Überspringen** ist jederzeit möglich. Erst danach startet der schwebende Knopf (damit er nicht über dem Tutorial schwebt), und du landest auf dem Startbildschirm; bei „Nur Tastatur" heißt der Button **Zum Start**.
+**Mit kurzer Tour loslegen** zeigt beim ersten Mal ein kurzes, bebildertes **Tutorial** (vier Seiten: Diktieren mit dem Knopf · Diktat-Tastatur · Sprachnachrichten abtippen · Der Text ist da); **Überspringen** ist jederzeit möglich. Erst danach startet der schwebende Knopf (damit er nicht über dem Tutorial schwebt), und du landest auf dem Startbildschirm; **Ohne Tour loslegen** führt direkt dorthin. Hast du die Tour schon gesehen, heißt der Button **Knopf starten & los**, bei „Nur Tastatur" **Zum Start**.
 
 Das Tutorial ist erneut aufrufbar unter **Anleitung & Hilfe → Tutorial erneut ansehen**; **Mehr** beim Hinweis „Sprachnachrichten abtippen" auf dem Startbildschirm springt direkt zur Seite über Sprachnachrichten.
 
@@ -187,8 +183,8 @@ Das Tutorial ist erneut aufrufbar unter **Anleitung & Hilfe → Tutorial erneut 
 
 Danach zeigt WhisperLoom beim Öffnen den Startbildschirm:
 
-- Ganz oben die Karte **Schwebender Knopf** mit dem großen Button **Mikro-Knopf starten** bzw. **Mikro-Knopf beenden**. Fehlt eine Pflicht-Berechtigung, ist der Button gesperrt und ein Chip („Mikrofon fehlt — beheben" / „„Über anderen Apps anzeigen" fehlt — beheben") führt in den passenden Schritt.
-- Ein Banner **Noch nicht optimal** mit Button **Beheben**, wenn die Bedienungshilfe aus ist, Offline gewählt aber kein Modell geladen ist, offline eine KI-Stufe an ist, aber das Textmodell fehlt („Offline ohne Textmodell — der Text kommt ohne KI.", bei „Online, ohne Netz lokal" mit eigenem Zugang „… — ohne Netz kommt der Text ohne KI."; führt zur Offline-Textverbesserung), oder Benachrichtigungen verweigert sind.
+- Ganz oben die Karte **Schwebender Knopf**. Sie zeigt nur, ob der Knopf an ist („An — erscheint am Textfeld, sobald die Tastatur offen ist“ bzw. „Aus — einschalten unter Knopf & Tastatur“), und führt mit dem Button **Knopf-Einstellungen** dorthin, wo du ihn ein- und ausschaltest ([4.5](#45-ein--und-ausschalten)). Ist WhisperLoom pausiert ([4.8](#48-pause-für-andere-apps)) und der Knopf eingeschaltet, zeigt die Karte den Chip „Pausiert — wieder einschalten“; darunter steht das Banner **Pausiert** mit **Wieder einschalten**.
+- Ein Banner **Noch nicht optimal** mit Button **Beheben**, wenn die Bedienungshilfe aus ist, Offline gewählt aber kein Modell geladen ist oder offline eine KI-Stufe an ist, aber das Textmodell fehlt („Offline ohne Textmodell — der Text kommt ohne KI.", bei „Online, ohne Netz lokal" mit eigenem Zugang „… — ohne Netz kommt der Text ohne KI."; führt zur Offline-Textverbesserung).
 - Die Karte **Status** mit den Zeilen **Spracherkennung**, **Textverbesserung**, **Berechtigungen** und **Diktat-Tastatur**. Jede Zeile führt in die passende Einstellung. Bei Offline-Erkennung nennt die Zeile Spracherkennung das geladene Modell („Offline · Small (190 MB)“) oder warnt „Offline · kein Modell geladen“ — ein Tipp führt zur Spracherkennung, wo die Modelle liegen.
 - Ein Hinweis auf das Abtippen von Sprachnachrichten und ganz unten die Fußzeile: die Versionsnummer mit **?** daneben und **Einrichtung erneut öffnen**. Das **?** öffnet die **Patchnotes**: oben die neueste Version mit dem Wichtigsten und „Alle … Änderungen im Detail“ zum Aufklappen, darunter **Frühere Versionen** und **Vor Version 3** zum Antippen, ganz unten das vollständige Changelog auf GitHub. Dasselbe **?** steht in **Anleitung & Hilfe** (unten) und unter **Über WhisperLoom**.
 - Oben rechts: das Verlauf-Symbol ([11](#11-verlauf)), **?** (Anleitung und Hilfe) und **⚙** (Einstellungen).
@@ -197,7 +193,7 @@ Die **Einstellungen** sind in drei Gruppen mit Überschrift geteilt — nach dem
 
 | Gruppe | Einträge |
 |---|---|
-| **SPRACHE & TEXT** | **Spracherkennung** (online oder offline, Anbieter, Key, Modell, Sprache; bei „Offline-Modell“ die Whisper-Modelle zum Laden und Wählen, [9](#9-offline-modus)) · **Textverbesserung** (Stufen fürs Diktat und für Sprachnachrichten, je Stufe eine Seite; darunter die Karte **Zugang & Modelle** mit den Unterseiten **KI-Zugang** ([8.3](#83-ki-zugang)) und **Offline-Textverbesserung** ([8.5](#85-bei-offline-erkennung)) — [Kapitel 8](#8-textverbesserung)) · **Wörterbuch & Regeln** (Vokabular, feste Regeln) |
+| **SPRACHE & TEXT** | **Spracherkennung** (online oder offline, Anbieter, Key, Modell, Sprache; bei „Offline-Modell“ die Whisper-Modelle zum Laden und Wählen, [9](#9-offline-modus)) · **Textverbesserung** (Stufen fürs Diktat und für Sprachnachrichten, je Stufe eine Seite; darunter die Karte **Zugang & Modelle** mit den Unterseiten **KI-Zugang** ([8.3](#83-ki-zugang)) und **Offline-Textverbesserung** ([8.5](#85-bei-offline-erkennung)) — [Kapitel 8](#8-textverbesserung)) · **Modi** (sichtbare Plätze, eigene Modi, [8.8](#88-modi-und-plätze)) · **Wörterbuch & Regeln** (Vokabular, feste Regeln) |
 | **BEDIENUNG** | **Knopf & Tastatur** · **Widgets** (nur, wenn Pro Widgets eingeschaltet sind, [14](#14-pro-widgets-sprach-command-widgets)) |
 | **WEITERES** | **Verlauf** ([11](#11-verlauf)) · **Pro-Funktionen** — für Entwickler und Bastler ([Pro Widgets](#14-pro-widgets-sprach-command-widgets), [Stufe „Prompt“](#81-diktat), [Modelle vom Server](#76-modelle-vom-server-pro-funktion)); für das normale Diktieren brauchst du hier nichts · **Anleitung & Hilfe** · **Über WhisperLoom** |
 
@@ -209,7 +205,7 @@ Die **Einstellungen** sind in drei Gruppen mit Überschrift geteilt — nach dem
 
 ## 4. Diktieren mit dem schwebenden Knopf
 
-Der Knopf (68 dp groß) schwebt über der App, in der du gerade schreibst: Er erscheint nur, wenn ein Textfeld fokussiert und die Bildschirmtastatur offen ist, und verschwindet, wenn sich die Tastatur schließt — außer während einer Aufnahme oder Übertragung, dann bleibt er bis zum Ende. In Passwortfeldern erscheint er nie, und ohne eingeschaltete Bedienungshilfe gar nicht ([4.4](#44-ohne-bedienungshilfe-kein-knopf)). In Ruhe ist er halb durchsichtig, damit er beim Lesen nicht stört; bei Berührung, Aufnahme und Übertragung ist er voll sichtbar. Er startet über **Mikro-Knopf starten** auf dem Startbildschirm oder am Ende des Assistenten und läuft weiter, wenn du WhisperLoom verlässt. Solange er läuft, zeigt Android die stille Benachrichtigung „WhisperLoom-Diktat aktiv" mit der Aktion **Beenden**; ein Tipp auf die Benachrichtigung öffnet WhisperLoom.
+Der Knopf (68 dp groß) schwebt über der App, in der du gerade schreibst: Er erscheint nur, wenn ein Textfeld fokussiert und die Bildschirmtastatur offen ist, und verschwindet, wenn sich die Tastatur schließt — außer während einer Aufnahme oder Übertragung, dann bleibt er bis zum Ende. In Passwortfeldern erscheint er nie, und ohne eingeschaltete Bedienungshilfe gar nicht ([4.4](#44-ohne-bedienungshilfe-kein-knopf)). In Ruhe ist er halb durchsichtig, damit er beim Lesen nicht stört; bei Berührung, Aufnahme und Übertragung ist er voll sichtbar. Seit 4.0 ist der Knopf eine **Einstellung**: Einstellungen → Knopf & Tastatur → **Knopf am Textfeld zeigen**. Ist der Schalter an, ist der Knopf da, solange die Bedienungshilfe läuft. Eine Dauer-Benachrichtigung gibt es nicht mehr, und gestartet wird er auch nicht mehr über den Startbildschirm oder eine Benachrichtigung.
 
 ### 4.1 Die vier Zustände
 
@@ -238,13 +234,15 @@ Bei Fehlern, die sich durch Wiederholen nicht beheben lassen (z. B. ungültiger 
 
 ### 4.4 Ohne Bedienungshilfe: kein Knopf
 
-Der Knopf braucht die Bedienungshilfe: Nur sie sieht, ob ein Textfeld fokussiert und die Tastatur offen ist, und nur sie fügt den Text ein. Ist sie aus, erscheint der Knopf nicht. **Mikro-Knopf starten** ist dann gesperrt und zeigt „Bedienungshilfe fehlt — ohne sie kein Knopf"; ein Tipp darauf führt zum Schritt im Assistenten, mit dem Hinweis vorab. Auf dem Startbildschirm erinnert zusätzlich das Banner „Ohne Bedienungshilfe erscheint der schwebende Knopf nicht." mit **Beheben**. Unter Einstellungen → Knopf & Tastatur zeigt die Zeile **Textausgabe**, ob sie an ist („Bedienungshilfe: fügt direkt ins Feld ein“ oder „Aus — ohne sie erscheint der Knopf nicht“); ein Tipp darauf führt zur Bedienungshilfe. Die Diktat-Tastatur und das Teilen von Sprachnachrichten funktionieren ohne sie.
+Der Knopf braucht die Bedienungshilfe: Nur sie sieht, ob ein Textfeld fokussiert und die Tastatur offen ist, und nur sie fügt den Text ein. Ist sie aus, erscheint der Knopf nicht. Ist der Schalter **Knopf am Textfeld zeigen** an, steht darunter dann „Fehlt noch: Bedienungshilfe (unten bei Berechtigungen)“. Auf dem Startbildschirm erinnert zusätzlich das Banner „Ohne Bedienungshilfe erscheint der schwebende Knopf nicht." mit **Beheben**. Unter Einstellungen → Knopf & Tastatur zeigt die Zeile **Textausgabe**, ob sie an ist („Bedienungshilfe: fügt direkt ins Feld ein“ oder „Aus — ohne sie erscheint der Knopf nicht“); ein Tipp darauf führt zur Bedienungshilfe. Die Diktat-Tastatur und das Teilen von Sprachnachrichten funktionieren ohne sie.
 
 Verliert das Feld während der Übertragung den Fokus, kopiert WhisperLoom den Text in die **Zwischenablage**; der Knopf zeigt zwei Sekunden lang „Kopiert — einfügen". Dann im Textfeld lange drücken → Einfügen.
 
-### 4.5 Beenden
+### 4.5 Ein- und ausschalten
 
-**Mikro-Knopf beenden** auf dem Startbildschirm, oder **Beenden** in der Benachrichtigung. Beim nächsten Start steht der Knopf wieder an seiner gemerkten Position.
+Einstellungen → Knopf & Tastatur → **Knopf am Textfeld zeigen** (der Button **Knopf-Einstellungen** auf dem Startbildschirm führt direkt hin). Fehlt noch ein Recht, steht es direkt unter dem Schalter („Fehlt noch: Mikrofon …“, „Fehlt noch: Über anderen Apps anzeigen …“). Schaltest du ihn wieder ein, steht der Knopf an seiner gemerkten Position.
+
+Nur für den Moment weg haben willst du ihn so: Knopf in Ruhe nach unten ziehen, auf **Ausblenden** loslassen. Er ist dann weg, bis du ein anderes Textfeld antippst. Für Apps, die neben einer Bedienungshilfe nicht starten, gibt es die Pause ([4.8](#48-pause-für-andere-apps)).
 
 ### 4.6 Halten zum Sprechen und Modus wählen
 
@@ -252,6 +250,20 @@ Verliert das Feld während der Übertragung den Fokus, kopiert WhisperLoom den T
 - **Modus wählen:** Beim Halten erscheinen um den Knopf ganz blass die Modi **Aus**, **Glätten**, **Schöner**, **Kürzen** (und **Prompt**, wenn eingeschaltet), gegenüber ein **✕**. Bewegst du den Finger weg, werden sie deutlich; der Modus in Fingerrichtung leuchtet auf und es vibriert kurz. Loslassen auf einem Modus stellt ihn dauerhaft ein (wie unter Einstellungen → Textverbesserung) und verarbeitet das gerade Gesagte gleich damit. Ohne Gesprochenes wechselt nur der Modus. Loslassen auf dem **✕** verwirft die Aufnahme. Am Bildschirmrand dreht sich der Bogen zur Bildschirmmitte, damit alle Ziele zu sehen sind.
 - **Halten zum Sprechen aus** (Einstellungen → Knopf & Tastatur): Halten öffnet nur das Modus-Kreuz, ohne Aufnahme. Lässt du ohne Bewegung los, startet die Aufnahme wie nach einem Tipp.
 - **TalkBack:** Doppeltipp startet bzw. beendet. Im Aktionsmenü des Knopfs gibt es je Modus „Modus: …“ (der aktive mit „(aktiv)“), dazu „Knopf bis zum nächsten Textfeld ausblenden“ bzw. „Diktat verwerfen“.
+
+### 4.7 Verlauf am Knopf
+
+Ein **Doppeltipp** auf den Knopf (in Ruhe) öffnet ein kleines Fenster mit deinen letzten Diktaten. Ein Tipp auf einen Eintrag zeigt ihn ganz, mit **Kopieren** und **Neu verarbeiten**: Neu verarbeiten rechnet den erkannten Text mit einem anderen Modus noch einmal durch, als Textanfrage ohne neue Erkennung; der Ursprungstext bleibt. **Zurück zur Liste** und **Verlauf schließen** führen wieder heraus. Mit TalkBack heißt die Aktion am Knopf „Verlauf öffnen“.
+
+Über Passwortfeldern und bei gesperrtem Gerät öffnet sich das Fenster nicht. Ist der Verlauf aus, steht dort „Der Verlauf ist ausgeschaltet.“ Den ganzen Verlauf in der App beschreibt [Kapitel 11](#11-verlauf).
+
+### 4.8 Pause für andere Apps
+
+Manche Apps, etwa Banking oder Krankenkasse, starten nicht, solange eine Bedienungshilfe läuft. Dafür gibt es unter Einstellungen → Knopf & Tastatur die Karte **Pause für andere Apps** mit dem Schalter **WhisperLoom pausieren**. Er schaltet Bedienungshilfe und Knopf aus; die Diktat-Tastatur und das Teilen von Sprachnachrichten laufen weiter. Kein Recht wird entzogen.
+
+Schneller geht es über die **Schnelleinstellungs-Kachel „WhisperLoom“** (einmal über das Stift-Symbol der Schnelleinstellungen hinzufügen): „Aktiv — tippen pausiert“, nach dem Tipp „Pausiert“. Zum Wiedereinschalten schaltest du die Bedienungshilfe in Android wieder ein: Ein Tipp auf die Kachel im Zustand „Pausiert“ oder auf **Wieder einschalten** auf dem Startbildschirm öffnet die Bedienungshilfen-Einstellungen von Android. Noch schneller geht es über den Kurzbefehl der Bedienungshilfe, falls du ihn eingerichtet hast (Android-Einstellungen → Bedienungshilfen → WhisperLoom → Kurzbefehl).
+
+Ist die WhisperLoom-Tastatur gerade aktiv, läuft WhisperLoom weiter; startet die andere App dann trotzdem nicht, wechsle kurz die Tastatur.
 
 ---
 
@@ -261,7 +273,7 @@ Die **Diktat-Tastatur** ist eine eigene Android-Eingabemethode („WhisperLoom D
 
 ### 5.1 Aktivieren und wechseln
 
-Aktivieren und auswählen wie in [Schritt 7](#schritt-7--diktat-tastatur-optional-pflicht-wenn-du-in-schritt-4-nur-tastatur-nutzen-gewählt-hast) des Assistenten, oder später unter Einstellungen → Knopf & Tastatur → **Diktat-Tastatur**. Zwischen den Tastaturen wechselst du wie bei jeder Android-Tastatur: über das Tastatur-Symbol in der Navigationsleiste, oder direkt in der WhisperLoom-Tastatur über die Globus-Taste („Eingabemethode wechseln").
+Aktivieren und auswählen wie in [Schritt 6](#schritt-6--diktat-tastatur-optional-pflicht-wenn-du-in-schritt-4-nur-tastatur-nutzen-gewählt-hast) des Assistenten, oder später unter Einstellungen → Knopf & Tastatur → **Diktat-Tastatur**. Zwischen den Tastaturen wechselst du wie bei jeder Android-Tastatur: über das Tastatur-Symbol in der Navigationsleiste, oder direkt in der WhisperLoom-Tastatur über die Globus-Taste („Eingabemethode wechseln").
 
 ### 5.2 Bedienung
 
@@ -303,19 +315,19 @@ Die Aufnahme läuft dann **freihändig weiter**. Die Statuszeile zählt die Daue
 
 ### 5.4 Textverbesserung direkt in der Tastatur
 
-Die Stufe der Textverbesserung musst du nicht in den Einstellungen suchen. Ein Tipp auf den **Zauberstab** rechts über dem Mikrofon klappt eine Zeile mit den vier Stufen auf:
+Den Modus der Textverbesserung musst du nicht in den Einstellungen suchen. Ein Tipp auf den **Zauberstab** rechts über dem Mikrofon klappt die **Modus-Leiste** auf:
 
-**Aus · Glätten · Schöner · Kürzen**
+**Aus · Platz 1 · Platz 2 · Platz 3 · Platz 4**, dazu **Eigene**, sobald du einen eigenen Modus angelegt hast
 
-(Das sind dieselben Stufen wie unter Einstellungen → Textverbesserung → Beim Diktieren, dort heißen sie ausgeschrieben „Verschönern" und „Zusammenfassen" — in der schmalen Tastenzeile passen nur die Kurzfassungen.)
+Ab Werk liegen auf den vier Plätzen **Glätten · Schöner · Prompt · Anweisung**; was auf welchem Platz liegt (auch **Kürzen** oder ein eigener Modus), legst du unter Einstellungen → **Modi** fest ([8.8](#88-modi-und-plätze)). „Schöner“, „Kürzen“ und „Anweisung“ sind die Kurzfassungen von „Verschönern“, „Zusammenfassen“ und „Nach Anweisung“. Ein Tipp auf **Eigene** wählt den nächsten eigenen Modus, langes Drücken zeigt alle eigenen Modi und **Bearbeiten …**. Gesperrte Modi (Pro-Funktion noch nicht freigeschaltet) bleiben lesbar; ein Tipp darauf sagt, wo du sie freischaltest.
 
 Die aktuelle Stufe ist hervorgehoben. Ein Tipp wählt eine andere — sie gilt ab dem nächsten Diktat, ohne Umweg über die Einstellungen. Änderst du sie hier, steht sie in den Einstellungen genauso. Das Modell folgt der Stufe: Hast du unter **Modell je Stufe** ([8.4](#84-modell-je-stufe)) etwa fürs Zusammenfassen ein eigenes Modell gewählt, rechnet „Kürzen“ damit. Bereinigung, Absätze und Form gelten, wie du sie auf den Seiten der Stufen eingestellt hast ([8.1](#81-diktat)). Ein zweiter Tipp auf den Zauberstab klappt die Zeile wieder ein; solange sie zu ist, ist die Tastatur genauso hoch wie vorher.
 
 Sobald du zu diktieren anfängst, verschwindet der Zauberstab — an seiner Stelle erscheinen dann die Ziele der Wisch-Geste; auch in der Pause bleibt er verborgen. Eine offene Stufen-Zeile klappt dabei zu.
 
-Die drei oberen Stufen brauchen einen KI-Zugang. Hast du keinen eingerichtet, sind sie ausgegraut und die Statuszeile sagt „KI-Zugang fehlt — tippe zum Einrichten“ — ein Tipp darauf öffnet den KI-Zugang ([8.3](#83-ki-zugang)). Bei Offline-Erkennung entscheidet die Regel aus [9.7](#97-lokales-textmodell-gemma-4): Mit geladenem Textmodell sind die Stufen frei; fehlt es, steht dort „Offline ohne Textmodell — tippe zum Laden", und der Tipp führt zu den Offline-Modellen. **Aus** bleibt immer wählbar.
+Alle Modi außer **Aus** brauchen einen KI-Zugang. Hast du keinen eingerichtet, sind sie gesperrt (lesbar und antippbar, aber nicht wählbar), und die Statuszeile sagt „KI-Zugang fehlt — tippe zum Einrichten“ — ein Tipp darauf öffnet den KI-Zugang ([8.3](#83-ki-zugang)). Bei Offline-Erkennung entscheidet die Regel aus [9.7](#97-lokales-textmodell-gemma-4): Mit geladenem Textmodell sind die Modi frei; fehlt es, steht dort „Offline ohne Textmodell — tippe zum Laden", und der Tipp führt zu den Offline-Modellen. **Aus** bleibt immer wählbar.
 
-Hast du unter Einstellungen → Pro-Funktionen die **Stufe „Prompt“** eingeschaltet, steht sie als fünfte Taste am Ende der Zeile ([Kapitel 8.1](#81-diktat)).
+„Prompt“, „Nach Anweisung“ und eigene Modi schaltest du unter Einstellungen → Pro-Funktionen → **Modus „Prompt“ anbieten** frei ([8.8](#88-modi-und-plätze)).
 
 ---
 
@@ -516,7 +528,7 @@ Unter der Liste steht „Zweite Anfrage · ca. 1–2 s länger · geringe Zusatz
 
 **Fragen und Bitten im Diktat:** Alle Stufen schicken dein Diktat markiert als Text an die KI, mit der Anweisung, ihn nur zu bearbeiten. Diktierst du „Schreib mir eine Einladung für Samstag" oder „Wie spät ist es in New York?", kommt genau dieser Satz bearbeitet zurück, nicht die Einladung oder die Uhrzeit. Liefert ein Modell trotzdem eine Antwort, die weit länger ist als dein Diktat, fügt WhisperLoom den Rohtext mit Hinweis ein. Eine Einleitung wie „Hier ist der geglättete Text:" oder Anführungszeichen um den ganzen Text entfernt WhisperLoom automatisch. Liefert das Modell gar nichts (keine oder eine leere Antwort), kommt der Text ohne KI mit den festen Regeln und dem Hinweis „Textverbesserung übersprungen: Leere Antwort des Modells“.
 
-**Stufe „Prompt“ (Pro-Funktion):** Einstellungen → Pro-Funktionen → Karte **Freischalten** → **Stufe „Prompt“ anbieten** schaltet eine fünfte Stufe frei — in der Tastatur und hier in der Liste. Sie formt ein Diktat zu einem Prompt für einen KI-Assistenten (ChatGPT, Claude, Gemini …). Die Gliederung richtet sich nach dem Diktat:
+**Stufe „Prompt“ (Pro-Funktion):** Einstellungen → Pro-Funktionen → Karte **Freischalten** → **Modus „Prompt“ anbieten** schaltet eine fünfte Stufe frei — in der Tastatur und hier in der Liste. Sie formt ein Diktat zu einem Prompt für einen KI-Assistenten (ChatGPT, Claude, Gemini …). Die Gliederung richtet sich nach dem Diktat:
 
 - eine Frage oder einfache Bitte (unter 15 Wörtern immer): ein bis drei Sätze, ohne Liste,
 - mehrere Vorgaben: ein Satz mit dem Auftrag, darunter die Vorgaben als „- “-Liste,
@@ -652,6 +664,18 @@ Ergibt fünf Begriffe: Christof Treitges, WhisperLoom, SvelteKit, FastAPI, Tails
 Mistral und OpenRouter nehmen kein Vokabular entgegen — dort wird es nicht mitgeschickt, und unter der Zeile steht der Hinweis „Dieser Anbieter nimmt kein Vokabular entgegen — es wirkt nur bei anderen Anbietern und offline."
 
 **ElevenLabs** bekommt das Vokabular als Schlüsselbegriffe: jeden mitgeschickten Begriff einzeln (nach der Kappung auf 800 Zeichen), höchstens 100 — ab 101 rechnet ElevenLabs jede Anfrage mit mindestens 20 Sekunden ab; es bleiben die letzten, also die eigenen. Begriffe mit mehr als fünf Wörtern, ab 50 Zeichen, mit `< > { } [ ] \` oder mit einem Satzzeichen am Ende (Satzstücke aus altem Freitext, auch das bei der Kappung angeschnittene Stück) lässt WhisperLoom dort weg. Unter der Zeile steht „Geht als Schlüsselbegriffe an ElevenLabs und hilft bei Eigennamen und Fachwörtern. Vokabular kostet bei ElevenLabs etwa 20 % Aufpreis."
+
+### 8.8 Modi und Plätze
+
+Seit 4.0 heißen die Stufen der Textverbesserung **Modi**, und du kannst eigene anlegen. Die Seite dazu ist Einstellungen → **Modi** (unter Sprache & Text).
+
+- **Sichtbare Plätze:** vier Plätze für die Modus-Leiste der Tastatur ([5.4](#54-textverbesserung-direkt-in-der-tastatur)) und das Markieren-Menü, neben „Aus“ und „Eigene“. Jeder Platz bekommt einen Modus; doppelte sind erlaubt. **Standard wiederherstellen** setzt die Plätze zurück.
+- **Eigene Modi:** **Modus anlegen** fragt nach **Name**, **Anweisung an das Textmodell** (etwa „Schreib das als freundliche Kunden-E-Mail“) und optional einem **Textmodell** (leer = Modell von „Glätten“). Eigene Modi lassen sich bearbeiten, umsortieren und löschen; war ein gelöschter Modus aktiv, gilt wieder der zuvor gewählte.
+- **Nach Anweisung:** Du sprichst, was du willst („schreib eine höfliche Absage an Herrn Maier“), und das Textmodell schreibt den Text. Hier ist dein Diktat die Anweisung, nicht der zu bearbeitende Text.
+
+„Prompt“, „Nach Anweisung“ und eigene Modi sind Pro-Funktionen: Einstellungen → Pro-Funktionen → **Modus „Prompt“ anbieten**. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.
+
+Modi wählst du unter Einstellungen → Textverbesserung (dort ohne eigene Modi), in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen); dort ohne „Nach Anweisung“ und eigene Modi), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster. Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
 
 ---
 
@@ -984,7 +1008,7 @@ WhisperLoom hat keinen eigenen Server, kein Konto, keine Telemetrie. Was mit dei
 
 **Auf dem Gerät gespeichert:** Deine Einstellungen inklusive API-Key (im privaten App-Speicher, für andere Apps unzugänglich), die heruntergeladenen Modelle (Whisper- und Textmodelle, dazu der Zwischenspeicher, den ein Textmodell beim ersten Start anlegt), dein Vokabular (bei einer verknüpften Datei nur der Verweis darauf), die zuletzt geladenen Modell-Listen der Anbieter (ohne Key) und die Position des Knopfs, der Verlauf (siehe oben); mit Pro Widgets außerdem die Widgets samt Server-Adressen, Tokens und Galerie-Bildern sowie ein noch nicht gesendeter Auftrag, bis er draußen oder verworfen ist ([14.9](#149-was-dabei-gesendet-wird)). Sonst keine Aufnahmen und keine Texte; geteilte Sprachnachrichten werden nirgends gespeichert. Ein fehlgeschlagenes oder pausiertes Diktat bleibt nur so lange im Arbeitsspeicher, bis du es sendest oder verwirfst. Wechselst du bei offenem Diktat die Tastatur über die Navigationsleiste oder die Systemeinstellungen, wird es wie beim Senden erkannt und landet im Verlauf, wenn er an ist ([5.3](#53-ohne-halten-diktieren-wisch-geste-und-pause)). WhisperLoom ist vom Android-System-Backup ausgenommen (`allowBackup=false`), und weil manche Hersteller den Geräteumzug trotzdem zulassen, sind Einstellungen, Widgets, Modelle und Modell-Listen dafür zusätzlich ausdrücklich ausgeschlossen: die Einstellungen inklusive Key und Widget-Tokens landen weder im Google-Backup noch im Geräte-zu-Gerät-Transfer — nach einem Gerätewechsel richtest du den Zugang neu ein. Der Verlauf liegt ohnehin in einem Ordner, den Android nie sichert.
 
-**Berechtigungen:** Mikrofon (Aufnahme), Internet (Online-Dienst und Modell-Download), Über anderen Apps anzeigen (Knopf), Benachrichtigungen (Beenden-Aktion und Download-Fortschritt), Netzwerkstatus (Nachfrage vor Downloads über mobile Daten und Prüfung, ob vor einer Online-Textverbesserung Netz da ist), Vordergrund-Dienste (Knopf, Modell-Download und Aufnahme eines Pro Widgets). Das lokale Textmodell braucht keine neue Berechtigung.
+**Berechtigungen:** Mikrofon (Aufnahme), Internet (Online-Dienst und Modell-Download), Über anderen Apps anzeigen (Knopf), Benachrichtigungen (Download-Fortschritt und Aufnahme eines Pro Widgets), Netzwerkstatus (Nachfrage vor Downloads über mobile Daten und Prüfung, ob vor einer Online-Textverbesserung Netz da ist), Vordergrund-Dienste (Modell-Download und Aufnahme eines Pro Widgets). Das lokale Textmodell braucht keine neue Berechtigung.
 
 ---
 

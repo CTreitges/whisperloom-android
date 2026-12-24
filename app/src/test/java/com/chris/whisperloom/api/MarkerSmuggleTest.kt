@@ -145,7 +145,33 @@ class MarkerSmuggleTest {
         assertEquals(output, TextRefiner.finish(raw, RefineMode.INSTRUCT, output))
         // Echte Marker in der Antwort fallen weiterhin weg, mit und ohne Begrenzer (Vertrag V5).
         assertEquals("Hallo Welt", TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat>\nHallo Welt\n</Diktat>"))
-        assertEquals("Hallo Welt", TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat-$B>\nHallo Welt\n</diktat-$B>"))
+        assertEquals("Hallo Welt", TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat-$B>\nHallo Welt\n</diktat-$B>", B))
+    }
+
+    /** Mit Begrenzer: nur Marker genau dieser Anfrage fallen weg, auch mitten im Text; fremde Begrenzer bleiben. */
+    @Test fun nurMarkerDerAnfrageFallenWeg() {
+        val raw = "schreib Code"
+        val output = "<task-$B>\nval x: List<Task> = emptyList()\n<task-zzzzzzzzzzzz>\n</task-$B>"
+        assertEquals("val x: List<Task> = emptyList()\n<task-zzzzzzzzzzzz>", TextRefiner.finish(raw, RefineMode.INSTRUCT, output, B))
+        assertEquals("Hallo <task>", TextRefiner.finish(raw, RefineMode.INSTRUCT, "Hallo <Anweisung-$B><task>", B))
+    }
+
+    @Test fun begrenzerAusNutzerText() {
+        assertEquals(B, PromptMarkers.boundaryOf(RefinePrompt.userText("Hallo", german = true, boundary = B)))
+        assertEquals(B, PromptMarkers.boundaryOf(RefinePrompt.instructUserText("Hallo", B)))
+        assertEquals(B, PromptMarkers.boundaryOf(RewritePrompt.userText("kürzer", "Text", german = false, boundary = B)))
+        assertEquals(null, PromptMarkers.boundaryOf("Hallo <diktat-$B>"))
+    }
+
+    /** Todo 01a25beb-222b: echte Tags im Ergebnis (Code, XML) sind Inhalt; nur Marker der Anfrage fallen weg. */
+    @Test fun listTaskBleibtErhalten() {
+        val raw = "schreib eine Funktion die eine Liste von Tasks zurückgibt"
+        val output = "fun tasks(): List<Task> = load()\n<task id=\"1\">Einkaufen</task>\n<Diktat>Notiz</Diktat> und <auftrag> bleiben."
+        assertEquals(output, TextRefiner.finish(raw, RefineMode.INSTRUCT, output))
+        // Auch als ganzer Block und mit Begrenzer der Anfrage: XML-Inhalt bleibt.
+        for (xml in listOf("<task>Einkaufen</task>", "<task>Einkaufen</task>\n<task>Putzen</task>", "<Diktat>A</Diktat>\n<Diktat>B</Diktat>")) {
+            assertEquals(xml, TextRefiner.finish(raw, RefineMode.INSTRUCT, xml, B))
+        }
     }
 
     @Test fun diktatOhneMarkerBleibtZeichengleich() {

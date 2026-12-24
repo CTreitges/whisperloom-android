@@ -86,16 +86,24 @@ class HistoryPanelAppSwitchTest {
     /** Fensterliste der Bedienungshilfe, oberstes zuerst (wie getWindows). */
     private fun fenster(vararg w: AccessibilityWindowInfo) = shadowOf(a11y.get()).setWindows(w.toList())
 
-    private fun appFenster(pkg: String, active: Boolean = false) = window(AccessibilityWindowInfo.TYPE_APPLICATION, pkg, active)
+    private fun appFenster(pkg: String, active: Boolean = false, id: Int? = null) =
+        window(AccessibilityWindowInfo.TYPE_APPLICATION, pkg, active, id = id)
 
-    private fun window(type: Int, pkg: String, active: Boolean = false): AccessibilityWindowInfo {
+    private fun window(type: Int, pkg: String?, active: Boolean = false, pip: Boolean = false, id: Int? = null): AccessibilityWindowInfo {
         val w = AccessibilityWindowInfo.obtain()
         val s = Shadow.extract<ShadowAccessibilityWindowInfo>(w)
         s.setType(type)
         s.setActive(active)
-        s.setRoot(AccessibilityNodeInfo().apply { packageName = pkg })
+        s.setPictureInPicture(pip)
+        id?.let { s.setId(it) }
+        // pkg null: App ohne lesbaren Wurzelknoten (z. B. Ansicht als accessibilityDataSensitive markiert)
+        if (pkg != null) s.setRoot(AccessibilityNodeInfo().apply { packageName = pkg })
         return w
     }
+
+    /** App-Fenster, dessen Wurzelknoten die Bedienungshilfe nicht lesen kann: Paket unbekannt. */
+    private fun appFensterOhneWurzel(id: Int, active: Boolean = false) =
+        window(AccessibilityWindowInfo.TYPE_APPLICATION, null, active, id = id)
 
     /** Ereignis an die echte Bedienungshilfe, danach laufen die Meldungen an den Knopf. */
     private fun ereignis(type: Int) {
@@ -196,6 +204,103 @@ class HistoryPanelAppSwitchTest {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
         ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
         assertGeschlossen("Geraet gesperrt")
+    }
+
+    // --- Nachbarwege (Kompass 01a25905): Benachrichtigung, Link, Split-Screen, Bild-im-Bild ---------------
+
+    private val mail = "com.example.mail"
+    private val browser = "com.example.browser"
+
+    @Test fun benachrichtigungsTippSchliesst() {
+        oeffnen()
+        // Benachrichtigungsleiste (System) heruntergezogen: die Chat-App bleibt die vordere App, das Panel bleibt
+        fenster(eigenesOverlay(), window(AccessibilityWindowInfo.TYPE_SYSTEM, "com.android.systemui"), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Benachrichtigungsleiste offen")
+        // Tipp auf die Mail-Benachrichtigung: Leiste zu, Mail-App per Activity-Start oben (das Panel behaelt den Fokus)
+        fenster(eigenesOverlay(), appFenster(mail), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("Mail-App aus der Benachrichtigung")
+    }
+
+    @Test fun linkInAndererAppSchliesst() {
+        oeffnen()
+        // Link aus der Chat-App: Browser (oder Custom Tab eines fremden Pakets) liegt vorn; nur Fensterwechsel
+        fenster(eigenesOverlay(), appFenster(browser), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertGeschlossen("Browser per Link vorn")
+    }
+
+    @Test fun splitScreenSchliesstErstBeiWechselInsAndereFenster() {
+        // Zwei Apps nebeneinander, die Chat-App aktiv
+        fenster(appFenster(chat, active = true), appFenster(browser))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        oeffnen()
+        // Panel nimmt den Fokus: keine App aktiv, die Chat-App liegt oben
+        fenster(eigenesOverlay(), appFenster(chat), appFenster(browser))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Split-Screen, Chat-App weiter oben")
+
+        // Activity-Start in der anderen Haelfte: sie liegt jetzt oben (ein Tipp dort schliesst schon per ACTION_OUTSIDE)
+        fenster(eigenesOverlay(), appFenster(browser), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("andere Split-Screen-Haelfte aktiv")
+    }
+
+    @Test fun bildImBildFremderAppSchliesstNicht() {
+        oeffnen()
+        // Video einer fremden App im Bild-im-Bild ueber allem, auch aktiv (angetippt): kein App-Wechsel
+        fenster(
+            window(AccessibilityWindowInfo.TYPE_APPLICATION, "com.example.video", active = true, pip = true),
+            eigenesOverlay(),
+            appFenster(chat),
+        )
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Bild-im-Bild einer fremden App")
+        // Die Video-App kommt aus dem Bild-im-Bild in den Vollbildmodus
+        fenster(eigenesOverlay(), appFenster("com.example.video"), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("Video-App im Vollbild")
+    }
+
+    // --- Restluecken aus dem Review (Kompass 01a25905): Paket der vorderen App unbekannt ---------------------
+
+    @Test fun appOhneLesbareWurzelVornSchliesst() {
+        oeffnen()
+        // Banking-App o. ae. per Benachrichtigung vorn; ihr Wurzelknoten ist fuer die Bedienungshilfe nicht lesbar
+        fenster(eigenesOverlay(), appFensterOhneWurzel(id = 41), appFenster(chat))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("App ohne lesbare Wurzel vorn")
+    }
+
+    @Test fun geoeffnetInAppOhneLesbareWurzelSchliesstBeiFremderApp() {
+        // Panel in einer App ohne lesbare Wurzel geoeffnet: das Paket ist beim Oeffnen unbekannt
+        fenster(appFensterOhneWurzel(id = 41, active = true))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        oeffnen()
+        fenster(eigenesOverlay(), appFensterOhneWurzel(id = 41))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("dieselbe App bleibt vorn")
+        // Tipp auf eine Mail-Benachrichtigung: die erste fremde App darf nicht als Ausgangs-App gelten
+        fenster(eigenesOverlay(), appFenster(mail), appFensterOhneWurzel(id = 41))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("Mail-App nach Oeffnen in App ohne lesbare Wurzel")
+    }
+
+    @Test fun wurzelKurzNichtLesbarInDerselbenAppSchliesstNicht() {
+        fenster(appFenster(chat, active = true, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        oeffnen()
+        fenster(eigenesOverlay(), appFenster(chat, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        // Dasselbe App-Fenster, die Wurzel ist einen Moment nicht lesbar (App beschaeftigt): keine andere App
+        fenster(eigenesOverlay(), appFensterOhneWurzel(id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Wurzel derselben App kurz nicht lesbar")
+        // Ein anderes Fenster ohne lesbare Wurzel ist eine andere App
+        fenster(eigenesOverlay(), appFensterOhneWurzel(id = 41), appFenster(chat, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("anderes Fenster ohne lesbare Wurzel")
     }
 
     @Test fun kopierenGehtNachFensterereignissenWeiter() {

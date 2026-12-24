@@ -90,11 +90,20 @@ object SettingsSync {
         }
         // Audit B1 (wie Desktop KeyRoutes.NewDictationTargets): je neuem Host eine Zeile, auch ohne gespeicherten Key.
         // Zugaenge desselben Anbieters erben die Adresse, darum nennt eine Zeile alle Zugaenge, die dorthin gehen.
-        SyncAccessRules.newTargets(prefs, settings).groupBy { it.newHost }.forEach { (host, targets) ->
+        // Gruppiert nach dem Ziel (Schema, Host, Port); angezeigt wird die laengste Form, bei Schemawechsel mit Schema.
+        SyncAccessRules.newTargets(prefs, settings).groupBy { it.target }.forEach { (_, targets) ->
+            val host = targets.maxBy { it.newHost.length }.newHost
             val who = targets.joinToString(", ") { "${ACCESS_LABELS.getValue(it.access)} (${it.provider})" }
-            val old = targets.map { it.oldHost.ifEmpty { "—" } }.distinct().joinToString(", ")
-            warnings += "Neues Ziel für $who: $old → $host. " +
-                "Diktate und ein dort eingegebener Key gehen künftig an $host. Nur übernehmen, wenn du diesem Server vertraust."
+            // Unverschluesselt immer nennen: Der Vergleich alt/neu kennt nur den alten Host DESSELBEN Zugangs.
+            val plain = if (targets.first().target.startsWith("http://")) "unverschlüsselt (http) " else ""
+            val next = "Diktate und ein dort eingegebener Key gehen künftig ${plain}an $host. Nur übernehmen, wenn du diesem Server vertraust."
+            warnings += if (targets.all { it.turnedOn }) {
+                // Kompass 01a25c56-84c1: ein abgeschalteter Zugang mit unveraendertem Ziel wird nur eingeschaltet.
+                "$who wird eingeschaltet: aus → $host. $next"
+            } else {
+                val old = targets.map { if (it.turnedOn) "aus" else it.oldHost.ifEmpty { "—" } }.distinct().joinToString(", ")
+                "Neues Ziel für $who: $old → $host. $next"
+            }
         }
         val droppedKeys = SyncAccessRules.droppedKeys(prefs, settings)
         if (droppedKeys.isNotEmpty()) {

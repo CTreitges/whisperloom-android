@@ -47,10 +47,13 @@ class InstructRefineTest {
         prefs = Prefs(ctx)
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/v1/chat/completions") { ex ->
-            requests += JSONObject(ex.requestBody.readBytes().toString(Charsets.UTF_8))
+            val request = JSONObject(ex.requestBody.readBytes().toString(Charsets.UTF_8))
+            requests += request
+            // `{b}` in der Antwort = der Begrenzer dieser Anfrage, wie ein Modell ihn zurueckgibt.
+            val b = boundaryOf(request.getJSONArray("messages").getJSONObject(1).getString("content"))
             val out = JSONObject().put(
                 "choices",
-                org.json.JSONArray().put(JSONObject().put("message", JSONObject().put("content", answer))),
+                org.json.JSONArray().put(JSONObject().put("message", JSONObject().put("content", answer.replace("{b}", b)))),
             ).toString().toByteArray()
             ex.sendResponseHeaders(200, out.size.toLong())
             ex.responseBody.use { it.write(out) }
@@ -253,8 +256,16 @@ class InstructRefineTest {
         assertEquals("Hallo Welt.", refine("hallo welt").text)
         prefs.promptLevelEnabled = true
         prefs.refineMode = RefineMode.INSTRUCT
-        answer = "<anweisung-abcdef123456>Sehr geehrter Herr Maier, ich sage ab.</anweisung-abcdef123456>"
+        answer = "<anweisung-{b}>Sehr geehrter Herr Maier, ich sage ab.</anweisung-{b}>"
         assertEquals("Sehr geehrter Herr Maier, ich sage ab.", refine("schreib ne absage").text)
+    }
+
+    /** Todo 01a25beb-222b: der Weg ueber refine() reicht den Begrenzer durch; echte Tags im Ergebnis bleiben. */
+    @Test fun antwortBehaeltEchteTaskTags() {
+        prefs.promptLevelEnabled = true
+        prefs.refineMode = RefineMode.INSTRUCT
+        answer = "<anweisung-{b}>\nval todo: List<Task> = listOf(<task>a</task>)\n</anweisung-{b}>"
+        assertEquals("val todo: List<Task> = listOf(<task>a</task>)", refine("schreib eine Task-Liste").text)
     }
 
     // --- Freischaltung wie "Prompt" -------------------------------------------------------------

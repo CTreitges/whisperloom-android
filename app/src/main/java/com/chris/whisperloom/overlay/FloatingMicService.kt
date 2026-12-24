@@ -248,11 +248,12 @@ class FloatingMicService : Service() {
     }
 
     /**
-     * Modus oder Prompt-Schalter aenderten sich ausserhalb des Knopfs (Tastatur-Leiste, Einstellungen):
+     * Modus, eigener Modus oder Prompt-Schalter aenderten sich ausserhalb des Knopfs (Tastatur-Leiste, Einstellungen):
      * TalkBack-Ansage und -Aktionen nachziehen. Harte Referenz, SharedPreferences haelt Horcher nur schwach.
      */
     private val onPrefsChange = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Prefs.KEY_REFINE_MODE || key == Prefs.KEY_PROMPT_LEVEL) refreshActions()
+        // KEY_CUSTOM_MODES: Umbenennen des laufenden eigenen Modus aendert nur die Liste, nicht die aktive ID.
+        if (key in REFRESH_KEYS) refreshActions()
     }
 
     // --- Bubble --------------------------------------------------------------
@@ -734,16 +735,13 @@ class FloatingMicService : Service() {
 
     /**
      * Jede Meldung der Bedienungshilfe (Fokus, Fensterwechsel, Fensterzustand) prueft das offene Panel: Feld,
-     * Sperre und App im Vordergrund. War beim Oeffnen noch keine App bekannt, gilt die erste fremde Meldung.
+     * Sperre und App im Vordergrund ([HistoryPanelGuard.leftApp]).
      */
     private fun closeHistoryOnChange(focus: FieldFocus?) {
-        val app = foregroundApp()
         if (HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked()) ||
-            HistoryPanelGuard.leftApp(app, historyOpenedApp, packageName)
+            HistoryPanelGuard.leftApp(foregroundApp(), historyOpenedApp, packageName)
         ) {
             historyPanel.hide()
-        } else if (historyOpenedApp == null && app != packageName) {
-            historyOpenedApp = app
         }
     }
 
@@ -1002,6 +1000,11 @@ class FloatingMicService : Service() {
 
     companion object {
         private const val TAG = "FloatingMic"
+
+        /** Einstellungen, die Ansage und TalkBack-Aktionen des Knopfs bestimmen ([onPrefsChange]). */
+        private val REFRESH_KEYS = setOf(
+            Prefs.KEY_REFINE_MODE, Prefs.KEY_PROMPT_LEVEL, Prefs.KEY_CUSTOM_ACTIVE, Prefs.KEY_CUSTOM_MODES,
+        )
 
         /** Fenstertitel des Knopfs in `dumpsys window` (Emulator-Pruefung tools/bubble_emulator_check.py). */
         const val WINDOW_TITLE = "WhisperLoomBubble"

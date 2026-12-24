@@ -145,10 +145,22 @@ object RefinePrompt {
     private const val TAG_TASK_EN = "task"
 
     /**
-     * Antwort-Bereinigung: alle Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus), mit oder
-     * ohne Begrenzer, falls das Modell sie zurueckgibt. Fuer fremden Text in der Anfrage gilt [PromptMarkers.neutralize].
+     * Antwort-Bereinigung: die Markierungen der Vorlagen (Diktat, Anweisung, Auftrag eines eigenen Modus) mit genau dem
+     * Begrenzer [boundary] dieser Anfrage, falls das Modell sie zurueckgibt. Tags ohne Begrenzer (`List<Task>`, XML)
+     * sind Inhalt und bleiben (Todo 01a25beb-222b). Fuer fremden Text in der Anfrage gilt [PromptMarkers.neutralize].
      */
-    internal val ALL_MARKERS = Regex("</?\\s*(diktat|dictation|anweisung|auftrag|task)(-[a-z0-9]+)?\\s*>", RegexOption.IGNORE_CASE)
+    internal fun requestMarkers(boundary: String) =
+        Regex("</?\\s*(diktat|dictation|anweisung|auftrag|task)-${Regex.escape(boundary)}\\s*>", RegexOption.IGNORE_CASE)
+
+    /**
+     * Die ganze Antwort in EINEM Diktat- oder Anweisungs-Block ohne Begrenzer (`<diktat>…</diktat>`): ausgepackt,
+     * Gruppe 2 = Inhalt. Nur wenn innen kein weiterer Tag desselben Namens steht; `<task>`/`<auftrag>` sind auch als
+     * ganzer Block Inhalt (XML, Code), siehe [requestMarkers].
+     */
+    internal val BARE_WRAP = Regex(
+        "\\A\\s*<\\s*(diktat|dictation|anweisung)\\s*>\\s*((?:(?!<\\s*/?\\s*\\1\\s*>).)*?)\\s*</\\s*\\1\\s*>\\s*\\z",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
     private val WHITESPACE = Regex("\\s+")
 
     /**

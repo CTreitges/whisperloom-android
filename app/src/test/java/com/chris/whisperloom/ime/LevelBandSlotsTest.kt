@@ -291,7 +291,7 @@ class LevelBandSlotsTest {
         assertEquals("gesperrter Tipp hat Einstellungen geschrieben", vorher, alleWerte())
         assertEquals(RefineMode.BEAUTIFY, prefs.refineMode)
         assertNull("Liste trotz Sperre offen", mitText("Bearbeiten …"))
-        assertEquals("Modus gesperrt — tippe, um ihn unter Erweitert freizuschalten", statusText)
+        assertEquals("Modus gesperrt — tippe, um ihn unter Pro-Funktionen freizuschalten", statusText)
         root.findViewById<View>(R.id.status).performClick()
         assertEquals(AppNav.ROUTE_ADVANCED, shadowOf(app).nextStartedActivity?.getStringExtra(AppNav.EXTRA_ROUTE))
     }

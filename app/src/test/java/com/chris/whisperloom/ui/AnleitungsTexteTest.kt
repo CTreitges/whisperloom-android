@@ -1,6 +1,7 @@
 package com.chris.whisperloom.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import com.chris.whisperloom.R
 import com.chris.whisperloom.RefinePlan
@@ -12,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 /**
  * Laengen der Erklaer- und Anleitungstexte (Spec 3.7.1 §0/§8): kurz genug, um sie neben einer
@@ -99,13 +101,34 @@ class AnleitungsTexteTest {
     }
 
     @Test fun tutorialSeitenHabenHoechstens180Zeichen() {
-        val seiten = texte.filterKeys { it.matches(Regex("tutorial_(pro_)?p\\d+_body")) }
+        // Einsteiger-Tour seit 4.0 mit Praefix tut_ (tut_p1_body), Pro Widgets weiter tutorial_pro_.
+        val seiten = texte.filterKeys { it.matches(Regex("tut_p\\d+_body|tutorial_(pro_)?p\\d+_body")) }
+        assertTrue("tut_p1_body fehlt", "tut_p1_body" in seiten)
         assertEquals("4 Einsteiger- und 6 Pro-Widgets-Seiten", 10, seiten.size)
         assertEquals(emptyMap<String, Int>(), zuLang(seiten, 180))
+        // Knopf-Kapitel der Tour und seine Zeile in der Hilfe (WA-TUTORIAL).
+        val knopf = texte.filterKeys { it.matches(Regex("tut_bubble_\\w+_body|tut_help_\\w+")) }
+        assertTrue("Knopf-Kapitel fehlt", knopf.size >= 6)
+        assertEquals(emptyMap<String, Int>(), zuLang(knopf, 180))
         // Heft "Neue Funktionen" (WA-TUTORIAL): neue Texte nur mit Praefix tut_.
         val neu = texte.filterKeys { it.matches(Regex("tut_feature_\\w+_body")) }
         assertEquals("4 Seiten Neue Funktionen", 4, neu.size)
         assertEquals(emptyMap<String, Int>(), zuLang(neu, 180))
+    }
+
+    @Test fun textverbesserungHeisstModusUndProFunktionen() {
+        // 4.0: aus den Stufen wurden Modi, "Erweitert" heisst seit 3.9.1 "Pro-Funktionen" (Kompass 01a25beb-4555).
+        // Robolectric liest values-en, wo es eine Uebersetzung gibt (select_locked): dort "Advanced" und "level".
+        val alt = Regex("""\bStufen?\b|Erweitert|Advanced|\blevel\b""")
+        assertEquals(emptyMap<String, String>(), texte.filterValues { alt.containsMatchIn(it) })
+        listOf("kb_slot_locked_pro", "modes_locked_hint", "select_locked", "wa_share_reprocess_locked").forEach {
+            val text = texte.getValue(it)
+            assertTrue("$it: $text", text.contains("Pro-Funktionen"))
+        }
+        // Die deutsche Fassung von select_locked liest Robolectric sonst nicht (en-US mit values-en).
+        val de = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(Locale.GERMAN) })
+        val selectDe = de.getString(R.string.select_locked)
+        assertTrue(selectDe, selectDe.contains("Pro-Funktionen") && !alt.containsMatchIn(selectDe))
     }
 
     @Test fun kurztexteUnterIllustrationenUndImAssistentenHabenHoechstens160Zeichen() {

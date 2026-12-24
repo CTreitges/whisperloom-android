@@ -61,7 +61,8 @@ class TextRefiner(
         if (access.baseUrl.isBlank()) throw ApiNotConfiguredException()
 
         val (systemPrompt, userText) = messages(raw, language, mode, smartFillers, paragraphs, custom, prompt)
-        return finish(raw, mode, if (access.provider.isOllama) ollama(systemPrompt, userText) else openAi(systemPrompt, userText))
+        val output = if (access.provider.isOllama) ollama(systemPrompt, userText) else openAi(systemPrompt, userText)
+        return finish(raw, mode, output, PromptMarkers.boundaryOf(userText))
     }
 
     /**
@@ -186,7 +187,7 @@ class TextRefiner(
          *
          * @throws RefineRejectedException bei unplausibel langer oder leerer Ausgabe.
          */
-        fun finish(raw: String, mode: RefineMode, output: String?): String {
+        fun finish(raw: String, mode: RefineMode, output: String?, boundary: String? = null): String {
             val text = output
                 ?.let { stripThinking(it) }
                 ?.trim()
@@ -194,7 +195,7 @@ class TextRefiner(
                     when (mode) {
                         RefineMode.PROMPT -> cleanPrompt(raw, it)
                         // Anweisung und eigene Modi duerfen stark kuerzen oder verlaengern (Konzept §3): ohne Laengenpruefung.
-                        RefineMode.INSTRUCT -> cleanFree(it)
+                        RefineMode.INSTRUCT -> cleanFree(it, boundary)
                         else -> cleanText(raw, it)
                     }
                 }
@@ -237,9 +238,13 @@ class TextRefiner(
          *
          * @throws RefineRejectedException bei unplausibel langer Ausgabe.
          */
-        /** Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Markierungen, Vorrede, Rahmen weg; keine Laengenpruefung. */
-        fun cleanFree(output: String): String {
-            val text = RefinePrompt.ALL_MARKERS.replace(output, "").trim()
+        /**
+         * Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Markierungen dieser Anfrage ([boundary]), Vorrede,
+         * Rahmen weg; keine Laengenpruefung. Ohne Begrenzer faellt nur ein Vorlagen-Block weg, der die GANZE Antwort umfasst.
+         */
+        fun cleanFree(output: String, boundary: String? = null): String {
+            var text = (boundary?.let { RefinePrompt.requestMarkers(it).replace(output, "") } ?: output).trim()
+            text = RefinePrompt.BARE_WRAP.matchEntire(text)?.groupValues?.get(2) ?: text
             return unwrap(stripPreamble(text, TEXT_PREAMBLE))
         }
 
