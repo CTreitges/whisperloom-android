@@ -57,6 +57,10 @@ class BoundaryLeakTest {
     @Test fun begrenzerImNachdenkenStoertNicht() =
         assertEquals(good, TextRefiner.finish(raw, RefineMode.INSTRUCT, "<think>Begrenzer $B, also …</think>$good", B))
 
+    /** Vertrag V10: zuerst die Markierungen, dann das Nachdenken, sonst steht es im Rahmen nicht am Anfang. */
+    @Test fun rahmenUmNachdenkenUndTextFaelltWeg() =
+        assertEquals(good, TextRefiner.finish(raw, RefineMode.INSTRUCT, "<diktat-$B>\n<think>Begrenzer $B</think>\n$good\n</diktat-$B>", B))
+
     /** Markieren-Menue, derselbe Weg wie `SelectionProcessor.byInstruction`: erst [TextRefiner.finish], dann `cleanOutput`. */
     @Test fun markierenMenueBehaeltGutenTextUndVerwirftReste() {
         for (german in listOf(true, false)) {
@@ -80,6 +84,6 @@ class BoundaryLeakTest {
         const val B = "k3f9q7x2m4ab"
         const val OTHER = "zzzz00001111"
         val NAMES = listOf("diktat", "dictation", "auswahl", "selection", "anweisung", "instruction", "auftrag", "task")
-        val MODES = listOf(RefineMode.POLISH, RefineMode.BEAUTIFY, RefineMode.SUMMARIZE, RefineMode.PROMPT, RefineMode.INSTRUCT)
+        val MODES = listOf(RefineMode.POLISH, RefineMode.READABLE, RefineMode.BEAUTIFY, RefineMode.SUMMARIZE, RefineMode.PROMPT, RefineMode.INSTRUCT)
     }
 }

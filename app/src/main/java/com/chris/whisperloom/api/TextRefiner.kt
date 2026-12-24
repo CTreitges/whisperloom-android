@@ -120,7 +120,7 @@ class TextRefiner(
          */
         const val MSG_TRUNCATED = "Antwort des Modells abgeschnitten (Längengrenze)"
 
-        /** Das Modell hat nichts geliefert (keine oder leere Antwort, nur Nachdenken oder Markierung). */
+        /** Das Modell hat nichts Brauchbares geliefert: keine oder leere Antwort, nur Nachdenken, Reste der Anweisung (V10). */
         const val MSG_EMPTY = "Leere Antwort des Modells"
 
         /** Eigener Modus ohne Anweisung (Desktop `Rewrite_NoInstruction`): es geht keine Anfrage raus. */
@@ -193,8 +193,8 @@ class TextRefiner(
          */
         fun finish(raw: String, mode: RefineMode, output: String?, boundary: String? = null): String {
             val text = output
-                ?.let { stripThinking(it) }
                 ?.let { if (boundary == null) it else RefinePrompt.requestMarkers(boundary).replace(it, "") }
+                ?.let { stripThinking(it) }
                 ?.trim()
                 ?.let {
                     when (mode) {
