@@ -83,7 +83,7 @@ still: der Import scheitert nicht, nur die Profil-Wahl des eigenen Modus geht do
 - `refine.customModes` (Liste, Standard `[]`): `id` (a–z, 0–9, `-`, höchstens 32, eindeutig), `name`,
   `instruction`, `model` (`""` = Standard). Listen werden beim Import ganz ersetzt (wie heute).
 - Prüfung beim Import: Längen wie in 2.2, `customActive` muss eine vorhandene `id` oder `""` sein.
-- Die Import-Vorschau nennt neue und geänderte eigene Modi mit **Namen und erster Zeile der Anweisung**, damit eine
+- Die Import-Vorschau nennt neue und geänderte eigene Modi mit **Namen und ganzer Anweisung** (seit Audit B6, vorher nur die erste Zeile), damit eine
   fremde Datei nicht still eine Anweisung austauscht. Ein Import setzt `customActive` (auch `profiles[].customActive`)
   **nie** auf einen Modus, den dieselbe Datei neu anlegt oder ändert (Warnung, bisherige Wahl bleibt). **Ausnahme
   Provisioning** (Datei bzw. Server der IT, gleicher Zusammenführungs-Code `SyncImport.Merge`): dort darf die IT einen

@@ -119,6 +119,11 @@ object SettingsSync {
         return ImportPreview(emptyList(), warnings, visible, written, droppedKeys)
     }
 
+    /** Namen der eingebauten Modi, lang und kurz, klein geschrieben (Audit B6); ein Test gleicht sie mit strings.xml ab. */
+    private val BUILTIN_NAMES = setOf(
+        "aus", "glätten", "verschönern", "schöner", "zusammenfassen", "kürzen", "prompt", "nach anweisung", "anweisung",
+    )
+
     /** Namen der Zugaenge in Warnungen (wie die Seiten der App). */
     private val ACCESS_LABELS = mapOf(
         SyncAccessRules.STT to "Erkennung",
@@ -193,7 +198,8 @@ object SettingsSync {
 
     /**
      * Vertrag Nachtrag V2 / Konzept §4: Eine Datei tauscht keine Anweisung still aus. Die Vorschau nennt neue und
-     * geaenderte eigene Modi mit Namen und erster Zeile der Anweisung, und der Import macht nie einen davon aktiv
+     * geaenderte eigene Modi mit Namen und ganzer Anweisung (Audit B6: weitere Zeilen blieben sonst unsichtbar) und sagt
+     * es, wenn einer wie ein eingebauter Modus heisst; der Import macht nie einen davon aktiv
      * (Warnung, die bisherige Wahl bleibt). Nachtrag V3: Aendert die Datei die Anweisung des bisher aktiven Modus,
      * bleibt er aktiv, mit Warnung. Nachtrag V6: Entfernt die Datei den aktiven Modus und bringt kein gueltiges
      * `customActive` mit, gilt der Import, kein eigener Modus ist aktiv, und eine Warnung nennt den entfernten Modus.
@@ -212,7 +218,8 @@ object SettingsSync {
         }
         touched.forEach { m ->
             val kind = if (m.id in before) "Geänderter" else "Neuer"
-            warnings += "$kind eigener Modus „${m.name}“: ${m.instruction.lineSequence().first()}"
+            val alias = if (m.name.trim().lowercase() in BUILTIN_NAMES) " (heißt wie ein eingebauter Modus)" else ""
+            warnings += "$kind eigener Modus „${m.name}“$alias: ${m.instruction.trim()}"
         }
         val touchedIds = touched.map { it.id }.toSet()
         // Die bisherige Wahl: nur ein Modus, den es vor dem Import schon gab.
