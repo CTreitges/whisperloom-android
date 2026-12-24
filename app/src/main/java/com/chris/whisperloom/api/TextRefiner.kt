@@ -185,21 +185,27 @@ class TextRefiner(
          * mit Hinweis und den vollen Regeln. Als Rohtext "verbessert" kam er frueher ohne Hinweis durch,
          * mit "Fuellwoerter intelligent" samt jedem "ähm" (N7).
          *
-         * @throws RefineRejectedException bei unplausibel langer oder leerer Ausgabe.
+         * Vertrag V10: Zuerst fallen die Markierungen mit dem Begrenzer dieser Anfrage weg ([boundary]), auf jedem Weg.
+         * Steht der Begrenzer danach noch in der Antwort, hat das Modell Teile seiner Anweisung ausgegeben: ebenfalls
+         * gescheitert. Im fremden Text kommt er nie vor ([PromptMarkers.newBoundary]).
+         *
+         * @throws RefineRejectedException bei unplausibel langer oder leerer Ausgabe oder mit Resten der Anweisung.
          */
         fun finish(raw: String, mode: RefineMode, output: String?, boundary: String? = null): String {
             val text = output
                 ?.let { stripThinking(it) }
+                ?.let { if (boundary == null) it else RefinePrompt.requestMarkers(boundary).replace(it, "") }
                 ?.trim()
                 ?.let {
                     when (mode) {
                         RefineMode.PROMPT -> cleanPrompt(raw, it)
                         // Anweisung und eigene Modi duerfen stark kuerzen oder verlaengern (Konzept §3): ohne Laengenpruefung.
-                        RefineMode.INSTRUCT -> cleanFree(it, boundary)
+                        RefineMode.INSTRUCT -> cleanFree(it)
                         else -> cleanText(raw, it)
                     }
                 }
             if (text.isNullOrBlank()) throw RefineRejectedException(MSG_EMPTY)
+            if (boundary != null && text.contains(boundary, ignoreCase = true)) throw RefineRejectedException(MSG_EMPTY)
             return text
         }
 
@@ -239,11 +245,12 @@ class TextRefiner(
          * @throws RefineRejectedException bei unplausibel langer Ausgabe.
          */
         /**
-         * Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Markierungen dieser Anfrage ([boundary]), Vorrede,
-         * Rahmen weg; keine Laengenpruefung. Ohne Begrenzer faellt nur ein Vorlagen-Block weg, der die GANZE Antwort umfasst.
+         * Nachbearbeitung fuer "Nach Anweisung" und eigene Modi: Vorrede und Rahmen weg; keine Laengenpruefung. Die
+         * Markierungen dieser Anfrage hat [finish] schon entfernt; ohne Begrenzer faellt nur ein Vorlagen-Block weg,
+         * der die GANZE Antwort umfasst.
          */
-        fun cleanFree(output: String, boundary: String? = null): String {
-            var text = (boundary?.let { RefinePrompt.requestMarkers(it).replace(output, "") } ?: output).trim()
+        fun cleanFree(output: String): String {
+            var text = output.trim()
             text = RefinePrompt.BARE_WRAP.matchEntire(text)?.groupValues?.get(2) ?: text
             return unwrap(stripPreamble(text, TEXT_PREAMBLE))
         }
