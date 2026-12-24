@@ -168,6 +168,27 @@ class DictationTest {
         assertEquals("keine Anfrage fuer nichts", 0, chatRequests.get())
     }
 
+    /** Steuerzeichen vom Erkenner: weder im Rohtext (Verlauf, Anfrage an die KI) noch im Ergebnis. */
+    @Test fun steuerzeichenDesErkennersKommenNirgendsAn() {
+        prefs.refineMode = RefineMode.OFF
+        erkannt("also\u0003 hallo\u202e welt\u0000")
+        val d = TranscriptionEngine.transcribe(ctx, speech)
+        assertEquals("also hallo welt", d.raw)
+        assertEquals("Also hallo welt", d.text)
+
+        erkannt("\u0003\u0004")
+        assertEquals("nur Steuerzeichen = nichts erkannt", "", TranscriptionEngine.transcribe(ctx, speech).raw)
+    }
+
+    private fun erkannt(text: String) {
+        TranscriptionEngine.backendFactory = { _, _ ->
+            object : TranscriptionBackend {
+                override val label = "Offline · Small"
+                override fun transcribe(upload: WavUpload, language: String) = TranscriptResult(text, "de")
+            }
+        }
+    }
+
     /** Der Verlauf rechnet aus dem gespeicherten Rohtext dasselbe wie das Diktat — keine zweite Logik. */
     @Test fun refineAusDemRohtextGleichtDemDiktat() {
         ownAccess(OfflineRefineRule.SKIP)

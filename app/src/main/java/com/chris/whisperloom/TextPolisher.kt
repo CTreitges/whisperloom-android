@@ -129,7 +129,7 @@ object TextPolisher {
     private val COMMA_BEFORE_END = Pattern.compile(",\\s*(?=[.!?…])")
 
     fun polish(raw: String, options: PolishOptions = PolishOptions()): String {
-        var text = raw.trim()
+        var text = OutputText.clean(raw).trim() // Netz fuer alle Wege: geteilte Audios, alte Rohtexte, Markieren-Menue
         if (text.isEmpty()) return ""
 
         text = normalizeWhitespace(text, options.keepLineBreaks)

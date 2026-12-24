@@ -148,7 +148,7 @@ object TranscriptionEngine {
         val configured = language?.takeIf { it.isNotBlank() } ?: prefs.language
         val result = backend.transcribe(WavUpload.fromSamples(trimmed), configured)
         val sttNote = sttFallbackNote(backend)
-        val raw = result.text
+        val raw = OutputText.clean(result.text) // auch der Rohtext im Verlauf und die Anfrage an die KI
         val spoken = effectiveLanguage(configured, result.detectedLanguage)
         // Diktat, Knopf und Widget: die Stufe und ihre Einstellungen fuers Diktat, nie die der Sprachnachrichten.
         val refinement = fixedRefinement ?: prefs.refinementFor(RefineWay.DICTATION)

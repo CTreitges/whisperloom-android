@@ -127,7 +127,7 @@ zum `versionCode` die Highlight-Datei existieren.
 
 ### CI (GitHub Actions)
 
-`.github/workflows/build.yml` läuft bei jedem Push und Pull Request sowie manuell (`workflow_dispatch`); ein neuerer Lauf auf demselben Branch bricht den älteren ab:
+`.github/workflows/build.yml` läuft bei jedem Pull Request, bei Push auf `main`, bei Tags sowie manuell (`workflow_dispatch`); ein neuerer Lauf auf demselben Branch bricht den älteren ab:
 
 1. Checkout mit Submodulen, JDK 17, Gradle-Cache, Android-SDK; `sdkmanager` installiert NDK 28.2.13676358, CMake 3.22.1, Build-Tools 36.0.0 und Platform 37.
 2. CMake-Zwischenstand (`app/.cxx`) wird gecacht (Key: Submodul-Commit + `cpp/**` + `build.gradle.kts`).

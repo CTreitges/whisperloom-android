@@ -726,7 +726,7 @@ class FloatingMicService : Service() {
         }
         renderer?.haptic(BubbleMotion.Haptic.CONFIRM)
         historyOpenedIn = focusField
-        historyOpenedApp = foregroundApp()
+        historyOpenedApp = foregroundApp(null)
         historyPanel.show()
     }
 
@@ -739,7 +739,7 @@ class FloatingMicService : Service() {
      */
     private fun closeHistoryOnChange(focus: FieldFocus?) {
         if (HistoryPanelGuard.closesOn(focus, historyOpenedIn, deviceLocked()) ||
-            HistoryPanelGuard.leftApp(foregroundApp(), historyOpenedApp, packageName)
+            HistoryPanelGuard.leftApp(foregroundApp(historyOpenedApp), historyOpenedApp, packageName)
         ) {
             historyPanel.hide()
         }
@@ -1043,8 +1043,11 @@ class FloatingMicService : Service() {
         /** Lage von Fokusfeld, Nachbarfeldern und Tastatur (Tests setzen sie direkt). */
         internal var fieldLayout: () -> FieldLayout? = TextInserterAccessibilityService::fieldLayout
 
-        /** Paket der App im Vordergrund fuer das Verlaufs-Fenster (null = Bedienungshilfe aus oder unbekannt). */
-        internal var foregroundApp: () -> String? = TextInserterAccessibilityService::foregroundApp
+        /**
+         * App im Vordergrund fuer das Verlaufs-Fenster: Paket oder Fenster-Kennung, wenn die App unlesbar ist (null =
+         * Bedienungshilfe aus oder kein App-Fenster). Parameter: die Antwort beim Oeffnen, null beim Oeffnen selbst.
+         */
+        internal var foregroundApp: (String?) -> String? = TextInserterAccessibilityService::foregroundApp
 
         private val _running = MutableStateFlow(false)
 

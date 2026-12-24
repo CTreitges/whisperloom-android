@@ -303,6 +303,31 @@ class HistoryPanelAppSwitchTest {
         assertGeschlossen("anderes Fenster ohne lesbare Wurzel")
     }
 
+    @Test fun wurzelErstNachDemOeffnenLesbarSchliesstNicht() {
+        // Die Chat-App ist beim Oeffnen beschaeftigt: ihre Wurzel ist erst danach lesbar, das Fenster ist dasselbe
+        fenster(appFensterOhneWurzel(id = 7, active = true))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        oeffnen()
+        fenster(eigenesOverlay(), appFenster(chat, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        assertOffen("Wurzel derselben App jetzt lesbar")
+        fenster(eigenesOverlay(), appFenster(mail, id = 41), appFenster(chat, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertGeschlossen("andere App vorn")
+    }
+
+    @Test fun vorDemOeffnenUnlesbarBleibtNichtAlsKennungHaengen() {
+        // Beim Start der App unlesbar, beim Oeffnen lesbar: Es gilt das Paket, ein neues Fenster derselben App schliesst nicht
+        fenster(appFensterOhneWurzel(id = 7, active = true))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        fenster(appFenster(chat, active = true, id = 7))
+        ereignis(AccessibilityEvent.TYPE_WINDOWS_CHANGED)
+        oeffnen()
+        fenster(eigenesOverlay(), appFenster(chat, id = 9))
+        ereignis(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+        assertOffen("neues Fenster derselben App")
+    }
+
     @Test fun kopierenGehtNachFensterereignissenWeiter() {
         Prefs(app).historyEnabled = true
         val at = 1_765_000_000_000L
