@@ -79,6 +79,7 @@ import com.chris.whisperloom.ui.models.offlineRule
 import com.chris.whisperloom.ui.nav.NavState
 import com.chris.whisperloom.ui.nav.Screen
 import com.chris.whisperloom.ui.nav.SetupRouter
+import com.chris.whisperloom.ui.settings.anyAiStage
 import com.chris.whisperloom.ui.settings.recognitionValue
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
@@ -352,13 +353,14 @@ private fun StatusCard(nav: NavState, modelInstalled: Boolean, kassePaused: Bool
     val status = env.status
 
     val recognitionText = recognitionValue(prefs, status)
-    // Das Modell, mit dem das naechste Diktat rechnet: das der Stufe (Modell je Stufe, gleich welche Bereinigung).
-    val llm = prefs.llmAccess(prefs.refinementFor(RefineWay.DICTATION).mode)
-    val level = levelLabel(prefs.refineMode)
+    // Das naechste Diktat: ein laufender eigener Modus gilt vor der gespeicherten Stufe, auch wenn dort "Aus" steht.
+    val refinement = prefs.refinementFor(RefineWay.DICTATION)
+    // Das Modell, mit dem es rechnet: das des eigenen Modus, sonst das der Stufe (gleich welche Bereinigung).
+    val llm = prefs.llmAccess(refinement.mode, refinement.custom?.model.orEmpty())
+    val level = refinement.custom?.name ?: levelLabel(prefs.refineMode)
     // Offline erkannt: die Regel entscheidet (lokal, online mit Ausweg, uebersprungen) — "wie Erkennung" zaehlt nie.
     // Auch wenn nur die Stufe fuer geteilte Sprachnachrichten an ist: fehlt das Modell, warnt die Zeile wie das Banner.
-    val anyStage = prefs.refineMode != RefineMode.OFF || prefs.shareRefineMode != RefineMode.OFF
-    val offlineRefine = if (prefs.engine == Engine.OFFLINE && anyStage) {
+    val offlineRefine = if (prefs.engine == Engine.OFFLINE && anyAiStage(prefs)) {
         HomeStatus.offlineRefine(offlineRule(prefs, status), SetupState.llmReady(llm), status.textModelReady(prefs.localLlmModel))
     } else {
         null
@@ -366,7 +368,7 @@ private fun StatusCard(nav: NavState, modelInstalled: Boolean, kassePaused: Bool
     // Gleiches Kriterium wie TextRefiner: ElevenLabs "wie Erkennung" hat keinen Chat, Together/
     // DeepInfra ohne eingetragenes Modell auch nicht — sonst stuende hier "Glaetten · " ohne Modell.
     val refineText = when {
-        prefs.refineMode == RefineMode.OFF ->
+        refinement.mode == RefineMode.OFF ->
             if (offlineRefine != null && HomeStatus.offlineRefineTone(offlineRefine) == Tone.WARNING) {
                 stringResource(R.string.home_val_refine_off_share_missing)
             } else {
@@ -385,7 +387,7 @@ private fun StatusCard(nav: NavState, modelInstalled: Boolean, kassePaused: Bool
         llm.refineBlock == RefineBlock.NO_MODEL -> stringResource(R.string.home_val_refine_no_model, level)
         else -> stringResource(R.string.home_val_refine, level, modelLabel(llm))
     }
-    val refineTone = if (offlineRefine != null) HomeStatus.offlineRefineTone(offlineRefine) else HomeStatus.refineTone(prefs.refineMode, llm.refineBlock)
+    val refineTone = if (offlineRefine != null) HomeStatus.offlineRefineTone(offlineRefine) else HomeStatus.refineTone(refinement.mode, llm.refineBlock)
     val permTone = HomeStatus.permissionsTone(status.micGranted, status.canDrawOverlays, status.a11yRunning)
     val permText = when (permTone) {
         Tone.SUCCESS -> stringResource(R.string.home_val_perms_ok)

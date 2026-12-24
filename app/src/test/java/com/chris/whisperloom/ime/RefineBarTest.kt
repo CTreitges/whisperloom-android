@@ -182,9 +182,9 @@ class RefineBarTest {
 
     @Test fun naechsterEigenerModusLaeuftImKreis() {
         val modes = listOf(brief, CustomMode("mail", "Mail", "x"))
-        assertEquals(brief, RefineSlots.nextCustom(modes, null))
-        assertEquals(modes[1], RefineSlots.nextCustom(modes, brief))
-        assertEquals(brief, RefineSlots.nextCustom(modes, modes[1]))
-        assertNull(RefineSlots.nextCustom(emptyList(), null))
+        assertEquals(brief, RefineSlots.nextCustom(modes, null, last = null))
+        assertEquals(modes[1], RefineSlots.nextCustom(modes, brief, last = brief))
+        assertEquals(brief, RefineSlots.nextCustom(modes, modes[1], last = modes[1]))
+        assertNull(RefineSlots.nextCustom(emptyList(), null, last = null))
     }
 }

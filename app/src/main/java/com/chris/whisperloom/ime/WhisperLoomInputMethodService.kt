@@ -666,14 +666,13 @@ class WhisperLoomInputMethodService : InputMethodService() {
     }
 
     /**
-     * Wahl in der Modus-Leiste. Die Tastatur schreibt nur `refine.stage` und `refine.customActive`: ein eingebauter
-     * Modus loescht den aktiven eigenen (der gilt sonst vor der Stufe, [Prefs.refinementFor]).
+     * Wahl in der Modus-Leiste. Die Tastatur schreibt nur `refine.stage` und `refine.customActive` (und welcher eigene
+     * Modus zuletzt lief): ein eingebauter Modus beendet den aktiven eigenen ([Prefs.selectStage]).
      */
     private fun pickRefine(pick: RefineBar.Pick) {
         when (pick) {
             is RefineBar.Pick.Stage -> {
-                prefs.refineMode = pick.mode
-                if (prefs.customActiveId.isNotEmpty()) prefs.customActiveId = ""
+                prefs.selectStage(pick.mode)
                 confirmRefine(refineLabel(pick.mode))
             }
             is RefineBar.Pick.Custom -> {
@@ -682,7 +681,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
             }
             RefineBar.Pick.NextCustom -> {
                 val modes = prefs.customModes
-                RefineSlots.nextCustom(modes, CustomModes.active(prefs.customActiveId, modes))
+                RefineSlots.nextCustom(modes, CustomModes.active(prefs.customActiveId, modes), prefs.lastCustomMode())
                     ?.let { pickRefine(RefineBar.Pick.Custom(it)) }
             }
             // Gesperrt: nichts waehlen, sondern den Weg zur Freischaltung zeigen (Befund R14 aus WA-REVIEW).

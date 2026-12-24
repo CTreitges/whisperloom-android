@@ -47,6 +47,12 @@ fun RefineScreen(nav: NavState) {
             titleIconTint = MaterialTheme.colorScheme.tertiary,
             gap = 4.dp,
         ) {
+            // Laeuft ein eigener Modus, ist unten keine Stufe markiert: hier steht, was stattdessen gilt.
+            prefs.runningCustomMode()?.let { mode ->
+                PageLinkRow(R.drawable.ic_edit_note, stringResource(R.string.fix_sync_label_custom_active), mode.name) {
+                    nav.push(Screen.Modes)
+                }
+            }
             StageList(prefs, RefineWay.DICTATION, RefineMode.settings(prefs.promptLevelEnabled), nav)
             Text(
                 stringResource(R.string.text_level_cost),

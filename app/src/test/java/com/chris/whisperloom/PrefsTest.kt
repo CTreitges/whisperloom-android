@@ -336,6 +336,17 @@ class PrefsTest {
         for (way in RefineWay.entries) assertEquals(way.name, Prefs(ctx).refinementFor(way), state.refinementFor(way))
         assertEquals(Refinement(RefineMode.POLISH, smartFillers = true, paragraphs = false), state.refinementFor(RefineWay.DICTATION))
         assertEquals(Refinement(RefineMode.READABLE), state.refinementFor(RefineWay.SHARE))
+        // Auch mit einem laufenden und mit einem gesperrten eigenen Modus (Kompass 01a2a187).
+        Prefs(ctx).apply {
+            promptLevelEnabled = true
+            customModes = listOf(CustomMode("brief", "Brief", "Als Brief.", "gpt-4.1-mini"))
+            customActiveId = "brief"
+        }
+        for (pro in listOf(true, false)) {
+            Prefs(ctx).promptLevelEnabled = pro
+            for (way in RefineWay.entries) assertEquals("$way, Pro $pro", Prefs(ctx).refinementFor(way), state.refinementFor(way))
+            assertEquals(if (pro) "brief" else null, state.refinementFor(RefineWay.DICTATION).custom?.id)
+        }
         state.dispose()
     }
 
