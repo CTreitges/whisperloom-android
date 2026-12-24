@@ -14,6 +14,7 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 ### Sicherheit
 
 - **API-Keys bleiben bei ihrem Server.** Wechselst du den Anbieter der Erkennung, geht der alte Key nicht mehr an den neuen. Die Textverbesserung übernimmt den Key der Erkennung nur noch, wenn beide denselben Server nutzen. Betreibst du zwei Server mit demselben Key, trag ihn beim KI-Zugang einmal selbst ein.
+- **Neue Adresse, alter Key: erst nach deinem Tipp.** Änderst du beim eigenen Server oder bei Ollama (lokal) die Adresse, geht der bisherige Key nicht mehr von selbst mit. Mit **Key für … nutzen** gibst du ihn frei. Die Modell-Liste lädt erst, wenn du das Adressfeld verlässt.
 - **Knopf: keine Aufnahme aus Passwortfeldern an die Erkennung.** Steht der Cursor beim Senden in einem erkannten Passwortfeld, verwirft der Knopf die Aufnahme, ohne sie zu senden.
 - **Keine Steuerzeichen im Text.** Liefert ein Server oder ein Modell unsichtbare Steuerzeichen, fallen sie weg. In Terminal-Apps konnten sie wie Tasten wirken, etwa wie Strg+C.
 - **Keine Reste der Anweisung im Text.** Erkennt WhisperLoom in der Antwort des Sprachmodells Teile seiner eigenen Anweisung, verwirft es die Antwort. Dein Text kommt dann ohne KI, mit Hinweis.

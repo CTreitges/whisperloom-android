@@ -83,8 +83,8 @@ fun rememberServerModels(access: ApiAccess, kind: ModelKind): ServerModels {
 
 /**
  * Laedt die Liste still im Hintergrund, sobald der Zugang steht ([ready]): nur wenn sie fehlt oder
- * veraltet ist, mit [always] bei jedem Oeffnen (Ollama wie bisher). Die Pause entprellt das Tippen
- * in Adress- und Key-Feld; ein Fehler bleibt hier stumm (der Knopf meldet ihn). Ist das Laden
+ * veraltet ist, mit [always] bei jedem Oeffnen (Ollama wie bisher). Solange das Adressfeld den Fokus hat, ist der Zugang
+ * nicht [ready] ([ServerKey.typing]); die Pause entprellt das Tippen im Key-Feld; ein Fehler bleibt hier stumm (der Knopf meldet ihn). Ist das Laden
  * innerhalb eines Tages schon gescheitert, wartet es — ausser der Key wurde seit dem Oeffnen geaendert.
  */
 @Composable

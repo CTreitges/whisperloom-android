@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chris.whisperloom.Engine
@@ -109,9 +113,16 @@ fun LlmAccessSection(snack: SnackController) {
     // Zugang steht (Adresse da, bei Bedarf der Key): Liste still nachladen — Ollama bei jedem
     // Oeffnen wie bisher, damit das Auswahlfeld sofort die Server-Modelle zeigt; mit Pro jeder
     // andere Anbieter, wenn die Liste fehlt oder aelter als ein Tag ist.
+    val serverKey = rememberServerKey(prefs.llmProviderId, { prefs.llmAccess().baseUrl }, { prefs.llmKey }) { prefs.llmKey = it }
+    val focus = LocalFocusManager.current
+    val res = LocalResources.current
+    // Neue Adresse oder neuer Anbieter: Zugaenge, die beides hier erben, aber einen eigenen Key haben, bleiben beim alten Server.
+    fun changeTarget(change: () -> Unit) {
+        if (prefs.keepFollowersAt(serverKey.settled, prefs::llmAccess, change)) snack.show(res.getString(R.string.key_server_followers))
+    }
     AutoLoadModels(
         server,
-        ready = loadable && llm.baseUrl.isNotBlank() && (!provider.needsKey || llm.apiKey.isNotBlank()),
+        ready = loadable && !serverKey.typing && llm.baseUrl.isNotBlank() && (!provider.needsKey || llm.apiKey.isNotBlank()),
         apiKey = llm.apiKey,
         always = provider.isOllama,
         onLoaded = takeFirst,
@@ -141,7 +152,7 @@ fun LlmAccessSection(snack: SnackController) {
             onCheckedChange = { on ->
                 if (on) {
                     switchToOwn()
-                } else {
+                } else changeTarget {
                     prefs.llmProviderId = AccessResolver.LLM_SAME
                     prefs.clearLlmModels()
                 }
@@ -156,7 +167,7 @@ fun LlmAccessSection(snack: SnackController) {
                     options = providers,
                     optionLabel = { labels[it.id] ?: it.name },
                     onSelect = { p ->
-                        if (p.id != prefs.llmProviderId) {
+                        if (p.id != prefs.llmProviderId) changeTarget {
                             // Kein Key darf versehentlich an einen anderen Anbieter gehen.
                             prefs.llmProviderId = p.id
                             prefs.llmUrl = ""
@@ -170,12 +181,13 @@ fun LlmAccessSection(snack: SnackController) {
                     val problem = if (prefs.llmUrl.isBlank()) null else ServerUrlCheck.check(prefs.llmUrl, provider)
                     OutlinedTextField(
                         value = prefs.llmUrl,
-                        onValueChange = { prefs.llmUrl = it },
-                        modifier = Modifier.fillMaxWidth().then(urlField.modifier),
+                        onValueChange = { url -> changeTarget { serverKey.changeAddress { prefs.llmUrl = url } } },
+                        modifier = Modifier.fillMaxWidth().then(urlField.modifier).then(serverKey.modifier),
                         label = { Text(stringResource(if (provider.isOllama) R.string.text_ollama_url else R.string.rec_base_url)) },
                         placeholder = { Text(if (provider.isOllama) "http://homeserver:11434" else "http://server:11434/v1") },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                         // Leer = Pflichtfeld offen: ohne URL ginge die Anfrage an "/chat/completions".
                         isError = urlError || problem?.severity == ServerUrlCheck.Severity.ERROR,
                         supportingText = {
@@ -192,11 +204,12 @@ fun LlmAccessSection(snack: SnackController) {
                 }
                 ApiKeyField(
                     value = prefs.llmKey,
-                    onValueChange = { prefs.llmKey = it },
+                    onValueChange = serverKey::changeKey,
                     modifier = keyField.modifier,
                     optional = !provider.needsKey,
                     error = if (keyField.error(keyMissing)) stringResource(R.string.fix_err_key_missing) else null,
                 )
+                ServerKeyNote(serverKey, llm.baseUrl, provider, elsewhere = ServerKey.keyElsewhere(llm, stt))
                 ProviderNote(provider)
                 TextButton(onClick = { showKeySheet = true }) {
                     LoomIcon(R.drawable.ic_help, null, Modifier.size(18.dp))
@@ -253,7 +266,7 @@ fun LlmAccessSection(snack: SnackController) {
             // Ohne Adresse nicht still gesperrt: der Tipp markiert das Adressfeld (WA-FIXES Runde 3).
             LoadModelsButton(
                 server,
-                validate = { submitRequired(urlField to urlMissing) },
+                validate = { focus.clearFocus(); submitRequired(urlField to urlMissing) },
                 snack = snack,
                 label = if (pro) R.string.models_refresh else R.string.text_ollama_load_models,
                 icon = if (pro) R.drawable.ic_refresh else R.drawable.ic_download_for_offline,
@@ -268,7 +281,10 @@ fun LlmAccessSection(snack: SnackController) {
         TestAccessRow(
             label = stringResource(R.string.text_test),
             enabled = !noLlmWithoutOwn && llm.refineBlock.let { it == null || it == RefineBlock.NO_MODEL },
-            validate = { submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing) },
+            validate = {
+                focus.clearFocus()
+                submitRequired(urlField to urlMissing, keyField to keyMissing, modelField to modelMissing)
+            },
         ) {
             AccessTest.llm(prefs.llmAccess(), prefs.language, prefs.prefs.modelCache::rememberNoTemperature)
         }

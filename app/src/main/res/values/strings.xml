@@ -1341,5 +1341,10 @@
     <string name="tut_img_feature_select">Markierter Text mit geöffnetem Menü und dem Eintrag WhisperLoom.</string>
     <string name="tut_img_feature_share">Sprachnachricht als Text mit Chips für Ursprungstext und anderen Modus.</string>
     <string name="sec_err_url_user_info">Adresse ohne Benutzerteil eintragen (nichts vor einem @)</string>
+    <!-- Key bleibt bei seinem Server (ui/access/ServerKey.kt) -->
+    <string name="key_server_held">Der bisherige Key gehört zu %1$s und geht nicht an die neue Adresse. Trägst du gleich wieder die alte ein, gilt er wieder. Verlässt du die Seite, ist er weg.</string>
+    <string name="key_server_followers">Andere Zugänge mit eigenem Key bleiben bei der bisherigen Adresse. Ändere sie bei Bedarf dort.</string>
+    <string name="key_server_use">Key für %1$s nutzen</string>
+    <string name="key_server_own">Der Key deines anderen Zugangs mit diesem Anbieter geht nur an %1$s. Braucht diese Adresse einen Key, trag ihn hier ein.</string>
     <string name="sec_foreign_server">Eigener Server: %1$s – nicht die Adresse des Anbieters. Key und Diktate gehen dorthin.</string>
 </resources>
