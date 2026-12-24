@@ -41,6 +41,13 @@ class BoundaryLeakTest {
         }
     }
 
+    /** Unsichtbare Zeichen in der Folge verstecken sie nicht: Sie fielen spaeter weg, und der Begrenzer stuende wieder ganz da. */
+    @Test fun begrenzerMitUnsichtbarenZeichenWirdVerworfen() {
+        for (mode in MODES) for (hidden in listOf("\u200e", "\u0001")) {
+            rejected(mode, "$good\n${B.take(6)}$hidden${B.drop(6)}")
+        }
+    }
+
     @Test fun rahmenUmGutenTextFaelltNurWeg() {
         for (mode in MODES) for (name in NAMES) {
             assertEquals("$mode $name", good, TextRefiner.finish(raw, mode, "<$name-$B>\n$good\n</$name-$B>", B))

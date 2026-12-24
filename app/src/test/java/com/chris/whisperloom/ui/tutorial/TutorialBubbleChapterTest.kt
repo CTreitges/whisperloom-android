@@ -104,7 +104,8 @@ class TutorialBubbleChapterTest {
     @Test fun seite1ErklaertHaltenModusKreuzUndAusblenden() {
         show { TutorialScreen(onFinish = {}) }
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        text("Erscheint am Textfeld.").assertIsDisplayed()
+        text("Sitzt am Textfeld.").assertIsDisplayed()
+        text("Tippen: Start, nochmal: einfügen.").assertIsDisplayed()
         text("Halten: sprechen, loslassen sendet.").assertIsDisplayed()
         text("Halten und wischen: Modus-Kreuz").assertIsDisplayed()
         text("Auf „Ausblenden“ ziehen").assertIsDisplayed()
