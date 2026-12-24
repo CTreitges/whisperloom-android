@@ -821,6 +821,26 @@ class TextModelUiTest {
         compose.onNodeWithText("Beheben").assertDoesNotExist()
     }
 
+    /** Gespeicherte Stufe "Aus", ein eigener Modus laeuft: Zeile und Banner sagen dasselbe (Kompass 01a2a187). */
+    @Test fun homeMitEigenemModusOhneTextmodellWarnenZeileUndBannerGemeinsam() {
+        offlineOhneTextmodell()
+        prefs.refineMode = RefineMode.OFF
+        eigenerModusLaeuft()
+        screen(env(homeStatus())) { HomeScreen(it) }
+        compose.onNodeWithText("Brief · Textmodell fehlt — Text ohne KI").assertExists()
+        compose.onNodeWithText("Offline ohne Textmodell — der Text kommt ohne KI.").assertExists()
+        compose.onNodeWithText("Aus").assertDoesNotExist()
+    }
+
+    @Test fun homeMitEigenemModusUndTextmodellRechnetLokal() {
+        offlineOhneTextmodell()
+        prefs.refineMode = RefineMode.OFF
+        eigenerModusLaeuft()
+        screen(env(homeStatus(setOf("gemma4_e2b")))) { HomeScreen(it) }
+        compose.onNodeWithText("Brief · lokal · Gemma 4 E2B").assertExists()
+        compose.onNodeWithText("Beheben").assertDoesNotExist()
+    }
+
     @Test fun homeMitGeladenemTextmodellRechnetLokalOhneBanner() {
         offlineOhneTextmodell()
         screen(env(homeStatus(setOf("gemma4_e2b")))) { HomeScreen(it) }

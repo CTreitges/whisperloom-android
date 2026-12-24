@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.RefineMode
@@ -99,5 +100,44 @@ class HomeStageModelTest {
         prefs.setLlmModelFor(RefineMode.BEAUTIFY, "Y")
         home()
         compose.onNodeWithText("Verschönern · kein Textmodell eingetragen").assertExists()
+    }
+
+    // --- Laufender eigener Modus (Kompass 01a2a187): er gilt vor der gespeicherten Stufe -----------------
+
+    private fun eigenerModusLaeuft(model: String = "") {
+        prefs.refineMode = RefineMode.OFF
+        prefs.promptLevelEnabled = true
+        prefs.customModes = listOf(CustomMode("brief", "Brief", "Als Brief.", model))
+        prefs.customActiveId = "brief"
+    }
+
+    @Test fun laufenderEigenerModusStehtMitSeinemModellStattAus() {
+        eigenerModusLaeuft(model = "gpt-4.1-mini")
+        home()
+        compose.onNodeWithText("Brief · GPT-4.1 mini").assertExists()
+        compose.onNodeWithText("Aus").assertDoesNotExist()
+    }
+
+    @Test fun eigenerModusOhneModellNenntDasFuerNachAnweisung() {
+        eigenerModusLaeuft()
+        prefs.setLlmModelFor(RefineMode.INSTRUCT, "gpt-4.1-mini")
+        home()
+        compose.onNodeWithText("Brief · GPT-4.1 mini").assertExists()
+    }
+
+    @Test fun eigenerModusOhneTextmodellDesZugangsSagtEs() {
+        prefs.sttProviderId = "together"
+        eigenerModusLaeuft()
+        home()
+        compose.onNodeWithText("Brief · kein Textmodell eingetragen").assertExists()
+    }
+
+    /** Gesperrt (Pro-Funktion aus) gilt die Stufe, auch wenn noch ein eigener Modus gespeichert ist. */
+    @Test fun gesperrterEigenerModusStehtNichtInDerZeile() {
+        eigenerModusLaeuft()
+        prefs.promptLevelEnabled = false
+        home()
+        compose.onNodeWithText("Aus").assertExists()
+        compose.onNodeWithText("Brief", substring = true).assertDoesNotExist()
     }
 }

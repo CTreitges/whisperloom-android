@@ -195,6 +195,7 @@ class PrefsState(val prefs: Prefs) {
 
     /** Wie [Prefs.refinementFor], ueber die Spiegel. */
     fun refinementFor(way: RefineWay): Refinement {
+        if (way == RefineWay.DICTATION) runningCustomMode()?.let { return Refinement(RefineMode.INSTRUCT, custom = it) }
         val stage = refineModeFor(way)
         return Refinement.of(way, stage, polishCleanupFor(way), paragraphsFor(stage), summarizeFormFor(way))
     }
@@ -226,8 +227,8 @@ class PrefsState(val prefs: Prefs) {
         serverModels = prefs.modelCache,
     )
 
-    /** Wie [Prefs.llmAccess]: mit [mode] gilt das Modell dieser Stufe. */
-    fun llmAccess(mode: RefineMode? = null): ApiAccess = resolveLlm(llmModelFor(mode), mode)
+    /** Wie [Prefs.llmAccess]: mit [mode] gilt das Modell dieser Stufe, mit [model] das eines eigenen Modus. */
+    fun llmAccess(mode: RefineMode? = null, model: String = ""): ApiAccess = resolveLlm(model.ifEmpty { llmModelFor(mode) }, mode)
 
     /**
      * Der Zugang, den die Stufe von [mode] ohne eigenes Modell haette: das Modell des Zugangs, sonst
