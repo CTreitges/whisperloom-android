@@ -1,6 +1,6 @@
 # WhisperLoom — Anleitung
 
-Version 3.9.5 (Neuerungen aus 4.0.0 stehen im [CHANGELOG](../CHANGELOG.md)) · Stand 2026-10-29 · Für Android 8.0 (API 26) und neuer
+Version 4.0.0 · Stand 2026-12-24 · Für Android 8.0 (API 26) und neuer
 
 Diese Anleitung richtet sich an Anwender, die WhisperLoom installieren, einrichten und im Alltag nutzen wollen. Entwickler finden Bau- und Architektur-Hinweise in der [README](../README.md); was sich von Version zu Version geändert hat, steht im [CHANGELOG](../CHANGELOG.md).
 
@@ -94,7 +94,7 @@ WhisperLoom liegt in einem eigenen F-Droid-Repository. Damit bekommst du Updates
 
 ## 3. Erste Einrichtung — der Assistent Schritt für Schritt
 
-Beim ersten Start öffnet WhisperLoom die **Einrichtung** — einen Assistenten mit bis zu sieben Schritten. Die Kopfzeile zeigt „Schritt x von y" (7 Schritte ab Android 13, sonst 6, weil es dort keinen Benachrichtigungs-Schritt gibt). Über das Listen-Symbol oben rechts („Alle Schritte anzeigen") kannst du jederzeit zu einem anderen Schritt springen. Jeder Schritt zeigt oben ein Bild dazu und trägt einen Status-Chip: **Erledigt**, **Fehlt noch**, **Optional** oder **Übersprungen**.
+Beim ersten Start öffnet WhisperLoom die **Einrichtung** — einen Assistenten mit sechs Schritten. Die Kopfzeile zeigt „Schritt x von 6". Über das Listen-Symbol oben rechts („Alle Schritte anzeigen") kannst du jederzeit zu einem anderen Schritt springen. Jeder Schritt zeigt oben ein Bild dazu und trägt einen Status-Chip: **Erledigt**, **Fehlt noch**, **Optional** oder **Übersprungen**.
 
 Der Assistent merkt sich, was erledigt ist. Wenn du ihn verlässt und WhisperLoom später wieder öffnest, landest du auf dem ersten noch offenen Pflichtschritt. Kehrst du aus einem Systemdialog zurück, prüft WhisperLoom den Status automatisch neu — du musst nichts bestätigen.
 
@@ -158,11 +158,7 @@ Ohne diesen Schritt landet der Text in der **Zwischenablage** — du fügst ihn 
 
 Dieser Schritt lässt sich mit **Überspringen** auslassen; auf dem Startbildschirm erinnert dann ein Banner daran.
 
-### Schritt 6 — Beenden per Benachrichtigung (ab Android 13, empfohlen)
-
-„Solange der Knopf läuft, zeigt Android eine stille Benachrichtigung mit „Beenden". Ohne Erlaubnis ist sie unsichtbar — beenden kannst du dann in der App." Button **Benachrichtigungen erlauben**; bei dauerhafter Ablehnung wieder **App-Einstellungen öffnen**. Auch dieser Schritt ist überspringbar.
-
-### Schritt 7 — Diktat-Tastatur (optional; Pflicht, wenn du in Schritt 4 „Nur Tastatur nutzen" gewählt hast)
+### Schritt 6 — Diktat-Tastatur (optional; Pflicht, wenn du in Schritt 4 „Nur Tastatur nutzen" gewählt hast)
 
 Zwei Zeilen, in dieser Reihenfolge:
 
@@ -173,13 +169,13 @@ Darunter ein Probierfeld („Zum Diktieren hierher tippen …"), um die Tastatur
 
 ### Fertig — „Bereit zum Diktieren"
 
-Die Abschlussseite fasst unter **Deine Einrichtung** alles zusammen (Erkennung, Mikrofon, Über anderen Apps, Bedienungshilfe, Benachrichtigungen, Tastatur). Übersprungene Zeilen sind antippbar und führen zum jeweiligen Schritt. Darunter die Kurzanleitung:
+Die Abschlussseite fasst unter **Deine Einrichtung** alles zusammen (Erkennung, Mikrofon, Über anderen Apps, Bedienungshilfe, Tastatur). Übersprungene Zeilen sind antippbar und führen zum jeweiligen Schritt. Darunter die Kurzanleitung:
 
 1. Knopf antippen = Aufnahme
 2. Nochmal antippen = fertig & einfügen
 3. Auf ✕ ziehen = verwerfen
 
-**Knopf starten & los** zeigt beim ersten Mal ein kurzes, bebildertes **Tutorial** (vier Seiten: Diktieren mit dem Knopf · Diktat-Tastatur · Sprachnachrichten abtippen · Der Text ist da); **Überspringen** ist jederzeit möglich. Erst danach startet der schwebende Knopf (damit er nicht über dem Tutorial schwebt), und du landest auf dem Startbildschirm; bei „Nur Tastatur" heißt der Button **Zum Start**.
+**Mit kurzer Tour loslegen** zeigt beim ersten Mal ein kurzes, bebildertes **Tutorial** (vier Seiten: Diktieren mit dem Knopf · Diktat-Tastatur · Sprachnachrichten abtippen · Der Text ist da); **Überspringen** ist jederzeit möglich. Erst danach startet der schwebende Knopf (damit er nicht über dem Tutorial schwebt), und du landest auf dem Startbildschirm; **Ohne Tour loslegen** führt direkt dorthin. Hast du die Tour schon gesehen, heißt der Button **Knopf starten & los**, bei „Nur Tastatur" **Zum Start**.
 
 Das Tutorial ist erneut aufrufbar unter **Anleitung & Hilfe → Tutorial erneut ansehen**; **Mehr** beim Hinweis „Sprachnachrichten abtippen" auf dem Startbildschirm springt direkt zur Seite über Sprachnachrichten.
 
@@ -188,7 +184,7 @@ Das Tutorial ist erneut aufrufbar unter **Anleitung & Hilfe → Tutorial erneut 
 Danach zeigt WhisperLoom beim Öffnen den Startbildschirm:
 
 - Ganz oben die Karte **Schwebender Knopf**. Sie zeigt nur, ob der Knopf an ist („An — erscheint am Textfeld, sobald die Tastatur offen ist“ bzw. „Aus — einschalten unter Knopf & Tastatur“), und führt mit dem Button **Knopf-Einstellungen** dorthin, wo du ihn ein- und ausschaltest ([4.5](#45-ein--und-ausschalten)). Ist WhisperLoom pausiert ([4.8](#48-pause-für-andere-apps)) und der Knopf eingeschaltet, zeigt die Karte den Chip „Pausiert — wieder einschalten“; darunter steht das Banner **Pausiert** mit **Wieder einschalten**.
-- Ein Banner **Noch nicht optimal** mit Button **Beheben**, wenn die Bedienungshilfe aus ist, Offline gewählt aber kein Modell geladen ist, offline eine KI-Stufe an ist, aber das Textmodell fehlt („Offline ohne Textmodell — der Text kommt ohne KI.", bei „Online, ohne Netz lokal" mit eigenem Zugang „… — ohne Netz kommt der Text ohne KI."; führt zur Offline-Textverbesserung), oder Benachrichtigungen verweigert sind.
+- Ein Banner **Noch nicht optimal** mit Button **Beheben**, wenn die Bedienungshilfe aus ist, Offline gewählt aber kein Modell geladen ist oder offline eine KI-Stufe an ist, aber das Textmodell fehlt („Offline ohne Textmodell — der Text kommt ohne KI.", bei „Online, ohne Netz lokal" mit eigenem Zugang „… — ohne Netz kommt der Text ohne KI."; führt zur Offline-Textverbesserung).
 - Die Karte **Status** mit den Zeilen **Spracherkennung**, **Textverbesserung**, **Berechtigungen** und **Diktat-Tastatur**. Jede Zeile führt in die passende Einstellung. Bei Offline-Erkennung nennt die Zeile Spracherkennung das geladene Modell („Offline · Small (190 MB)“) oder warnt „Offline · kein Modell geladen“ — ein Tipp führt zur Spracherkennung, wo die Modelle liegen.
 - Ein Hinweis auf das Abtippen von Sprachnachrichten und ganz unten die Fußzeile: die Versionsnummer mit **?** daneben und **Einrichtung erneut öffnen**. Das **?** öffnet die **Patchnotes**: oben die neueste Version mit dem Wichtigsten und „Alle … Änderungen im Detail“ zum Aufklappen, darunter **Frühere Versionen** und **Vor Version 3** zum Antippen, ganz unten das vollständige Changelog auf GitHub. Dasselbe **?** steht in **Anleitung & Hilfe** (unten) und unter **Über WhisperLoom**.
 - Oben rechts: das Verlauf-Symbol ([11](#11-verlauf)), **?** (Anleitung und Hilfe) und **⚙** (Einstellungen).
@@ -197,7 +193,7 @@ Die **Einstellungen** sind in drei Gruppen mit Überschrift geteilt — nach dem
 
 | Gruppe | Einträge |
 |---|---|
-| **SPRACHE & TEXT** | **Spracherkennung** (online oder offline, Anbieter, Key, Modell, Sprache; bei „Offline-Modell“ die Whisper-Modelle zum Laden und Wählen, [9](#9-offline-modus)) · **Textverbesserung** (Stufen fürs Diktat und für Sprachnachrichten, je Stufe eine Seite; darunter die Karte **Zugang & Modelle** mit den Unterseiten **KI-Zugang** ([8.3](#83-ki-zugang)) und **Offline-Textverbesserung** ([8.5](#85-bei-offline-erkennung)) — [Kapitel 8](#8-textverbesserung)) · **Wörterbuch & Regeln** (Vokabular, feste Regeln) |
+| **SPRACHE & TEXT** | **Spracherkennung** (online oder offline, Anbieter, Key, Modell, Sprache; bei „Offline-Modell“ die Whisper-Modelle zum Laden und Wählen, [9](#9-offline-modus)) · **Textverbesserung** (Stufen fürs Diktat und für Sprachnachrichten, je Stufe eine Seite; darunter die Karte **Zugang & Modelle** mit den Unterseiten **KI-Zugang** ([8.3](#83-ki-zugang)) und **Offline-Textverbesserung** ([8.5](#85-bei-offline-erkennung)) — [Kapitel 8](#8-textverbesserung)) · **Modi** (sichtbare Plätze, eigene Modi, [8.8](#88-modi-und-plätze)) · **Wörterbuch & Regeln** (Vokabular, feste Regeln) |
 | **BEDIENUNG** | **Knopf & Tastatur** · **Widgets** (nur, wenn Pro Widgets eingeschaltet sind, [14](#14-pro-widgets-sprach-command-widgets)) |
 | **WEITERES** | **Verlauf** ([11](#11-verlauf)) · **Pro-Funktionen** — für Entwickler und Bastler ([Pro Widgets](#14-pro-widgets-sprach-command-widgets), [Stufe „Prompt“](#81-diktat), [Modelle vom Server](#76-modelle-vom-server-pro-funktion)); für das normale Diktieren brauchst du hier nichts · **Anleitung & Hilfe** · **Über WhisperLoom** |
 
@@ -277,7 +273,7 @@ Die **Diktat-Tastatur** ist eine eigene Android-Eingabemethode („WhisperLoom D
 
 ### 5.1 Aktivieren und wechseln
 
-Aktivieren und auswählen wie in [Schritt 7](#schritt-7--diktat-tastatur-optional-pflicht-wenn-du-in-schritt-4-nur-tastatur-nutzen-gewählt-hast) des Assistenten, oder später unter Einstellungen → Knopf & Tastatur → **Diktat-Tastatur**. Zwischen den Tastaturen wechselst du wie bei jeder Android-Tastatur: über das Tastatur-Symbol in der Navigationsleiste, oder direkt in der WhisperLoom-Tastatur über die Globus-Taste („Eingabemethode wechseln").
+Aktivieren und auswählen wie in [Schritt 6](#schritt-6--diktat-tastatur-optional-pflicht-wenn-du-in-schritt-4-nur-tastatur-nutzen-gewählt-hast) des Assistenten, oder später unter Einstellungen → Knopf & Tastatur → **Diktat-Tastatur**. Zwischen den Tastaturen wechselst du wie bei jeder Android-Tastatur: über das Tastatur-Symbol in der Navigationsleiste, oder direkt in der WhisperLoom-Tastatur über die Globus-Taste („Eingabemethode wechseln").
 
 ### 5.2 Bedienung
 
@@ -532,7 +528,7 @@ Unter der Liste steht „Zweite Anfrage · ca. 1–2 s länger · geringe Zusatz
 
 **Fragen und Bitten im Diktat:** Alle Stufen schicken dein Diktat markiert als Text an die KI, mit der Anweisung, ihn nur zu bearbeiten. Diktierst du „Schreib mir eine Einladung für Samstag" oder „Wie spät ist es in New York?", kommt genau dieser Satz bearbeitet zurück, nicht die Einladung oder die Uhrzeit. Liefert ein Modell trotzdem eine Antwort, die weit länger ist als dein Diktat, fügt WhisperLoom den Rohtext mit Hinweis ein. Eine Einleitung wie „Hier ist der geglättete Text:" oder Anführungszeichen um den ganzen Text entfernt WhisperLoom automatisch. Liefert das Modell gar nichts (keine oder eine leere Antwort), kommt der Text ohne KI mit den festen Regeln und dem Hinweis „Textverbesserung übersprungen: Leere Antwort des Modells“.
 
-**Stufe „Prompt“ (Pro-Funktion):** Einstellungen → Pro-Funktionen → Karte **Freischalten** → **Stufe „Prompt“ anbieten** schaltet eine fünfte Stufe frei — in der Tastatur und hier in der Liste. Sie formt ein Diktat zu einem Prompt für einen KI-Assistenten (ChatGPT, Claude, Gemini …). Die Gliederung richtet sich nach dem Diktat:
+**Stufe „Prompt“ (Pro-Funktion):** Einstellungen → Pro-Funktionen → Karte **Freischalten** → **Modus „Prompt“ anbieten** schaltet eine fünfte Stufe frei — in der Tastatur und hier in der Liste. Sie formt ein Diktat zu einem Prompt für einen KI-Assistenten (ChatGPT, Claude, Gemini …). Die Gliederung richtet sich nach dem Diktat:
 
 - eine Frage oder einfache Bitte (unter 15 Wörtern immer): ein bis drei Sätze, ohne Liste,
 - mehrere Vorgaben: ein Satz mit dem Auftrag, darunter die Vorgaben als „- “-Liste,
@@ -679,7 +675,7 @@ Seit 4.0 heißen die Stufen der Textverbesserung **Modi**, und du kannst eigene 
 
 „Prompt“, „Nach Anweisung“ und eigene Modi sind Pro-Funktionen: Einstellungen → Pro-Funktionen → **Modus „Prompt“ anbieten**. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.
 
-Modi wählst du an vier Stellen: in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen)), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster. Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
+Modi wählst du unter Einstellungen → Textverbesserung, in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen); dort ohne „Nach Anweisung“ und eigene Modi), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster. Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
 
 ---
 
