@@ -23,7 +23,7 @@
     <string name="sec_err_url_user_info">Enter the address without a user part (nothing before an @)</string>
     <string name="key_server_held">The previous key belongs to %1$s and is not sent to the new address. Enter the old one again right away and it applies again. If you leave the page, it is gone.</string>
     <string name="key_server_followers">Other accesses with their own key stay with the previous address. Change them there if needed.</string>
-    <string name="key_server_use">Also use the key for %1$s</string>
+    <string name="key_server_use">Use the key for %1$s</string>
     <string name="key_server_own">The key of your other access with this provider only goes to %1$s. If this address needs a key, enter it here.</string>
     <string name="sec_foreign_server">Own server: %1$s – not the provider’s address. Key and dictations go there.</string>
 </resources>

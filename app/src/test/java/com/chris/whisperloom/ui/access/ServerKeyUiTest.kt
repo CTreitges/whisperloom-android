@@ -42,7 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Kompass 01a2a7c1 in allen vier Zugaengen: Aendert der Nutzer nur die Adresse, geht der alte Key erst nach dem Tipp auf
- * „Key auch fuer … nutzen“ dorthin, und die Modell-Liste laedt erst nach dem Verlassen des Felds. Nur Attrappen-Keys.
+ * „Key fuer … nutzen“ dorthin, und die Modell-Liste laedt erst nach dem Verlassen des Felds. Nur Attrappen-Keys.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp-xxhdpi")
