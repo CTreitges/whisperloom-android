@@ -1,6 +1,7 @@
 package com.chris.whisperloom.api
 
 import com.chris.whisperloom.CustomMode
+import com.chris.whisperloom.OutputText
 import com.chris.whisperloom.RefineMode
 import com.chris.whisperloom.TextPolisher
 import org.json.JSONObject
@@ -189,7 +190,7 @@ class TextRefiner(
          */
         fun finish(raw: String, mode: RefineMode, output: String?, boundary: String? = null): String {
             val text = output
-                ?.let { stripThinking(it) }
+                ?.let { stripThinking(OutputText.clean(it)) } // nur Steuerzeichen = leere Antwort
                 ?.trim()
                 ?.let {
                     when (mode) {
@@ -244,7 +245,9 @@ class TextRefiner(
          */
         fun cleanFree(output: String, boundary: String? = null): String {
             var text = (boundary?.let { RefinePrompt.requestMarkers(it).replace(output, "") } ?: output).trim()
-            text = RefinePrompt.BARE_WRAP.matchEntire(text)?.groupValues?.get(2) ?: text
+            // Auch hinter einer Vorrede: stripPreamble laesst sie stehen, solange der Rest mit "<" beginnt.
+            val body = TEXT_PREAMBLE.find(text)?.let { text.substring(it.range.last + 1) } ?: text
+            text = RefinePrompt.BARE_WRAP.matchEntire(body)?.groupValues?.get(2) ?: text
             return unwrap(stripPreamble(text, TEXT_PREAMBLE))
         }
 

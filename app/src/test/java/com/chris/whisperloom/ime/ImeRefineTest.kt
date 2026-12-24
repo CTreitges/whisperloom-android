@@ -12,6 +12,8 @@ import com.chris.whisperloom.AppNav
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
+import com.chris.whisperloom.TranscriptionBackend
+import com.chris.whisperloom.TranscriptionEngine
 import com.chris.whisperloom.llm.LocalTextEngine
 import com.chris.whisperloom.llm.OfflineRefineFixture
 import com.chris.whisperloom.llm.deviceRam
@@ -189,6 +191,20 @@ class ImeRefineTest {
         diktierenBisZurVerbesserung()
         touch(MotionEvent.ACTION_DOWN)
         touch(MotionEvent.ACTION_UP)
+        fixture.waitFor("Text ohne KI nicht eingefuegt") { committed.isNotEmpty() }
+        assertEquals(listOf<CharSequence>("Also hallo welt "), committed)
+    }
+
+    /** In Termux wirkt U+0003 aus commitText wie Strg+C: Die Tastatur schreibt keine Steuerzeichen. */
+    @Test fun steuerzeichenDesErkennersKommenNichtInsFeld() {
+        TranscriptionEngine.backendFactory = { _, _ ->
+            object : TranscriptionBackend {
+                override val label = "Offline · Small"
+                override fun transcribe(upload: WavUpload, language: String) = TranscriptResult("also\u0003 hallo\u001b welt\u0004")
+            }
+        }
+        diktierenBisZurVerbesserung()
+        status.performClick()
         fixture.waitFor("Text ohne KI nicht eingefuegt") { committed.isNotEmpty() }
         assertEquals(listOf<CharSequence>("Also hallo welt "), committed)
     }
