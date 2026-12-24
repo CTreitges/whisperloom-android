@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Knopf-Kapitel (WA-TUTORIAL, PR 2): Einstellung, Position, andere Felder, Verlauf im Knopf und Kassen-Pause erscheinen
- * in der Tour (echter TutorialScreen, Blaettern per "Weiter") und in der Hilfe (echter HelpScreen); Seite 1, Hilfe und
+ * in der Tour "Neue Funktionen" (echter TutorialScreen, Blaettern per "Weiter") und in der Hilfe (echter HelpScreen); Seite 1, Hilfe und
  * Kurzanleitung nennen Halten, Modus-Kreuz und Ausblenden (R12); die Einrichtungs-Liste der Hilfe hat keinen
  * Benachrichtigungs-Schritt mehr (R15).
  *
@@ -79,30 +79,26 @@ class TutorialBubbleChapterTest {
 
     // --- Tour ---------------------------------------------------------------
 
-    @Test fun tourZeigtNachDenGrundseitenAlleKnopfKapitelInReihenfolge() {
-        show { TutorialScreen(startPage = 3, onFinish = {}) }
-        compose.onNodeWithText("Der Text ist da").assertIsDisplayed()
+    @Test fun neueFunktionenBeginntMitAllenKnopfKapitelnInReihenfolge() {
+        show { TutorialScreen(kind = TutorialKind.FEATURES, onFinish = {}) }
         kapitel.forEachIndexed { i, k ->
-            compose.onNodeWithText("Weiter", useUnmergedTree = false).performClick()
-            compose.waitForIdle()
             compose.onNodeWithText(k.titel).assertIsDisplayed()
             text(k.kern).assertIsDisplayed()
             compose.onNodeWithContentDescription(k.bild, substring = true).assertIsDisplayed()
-            compose.onNodeWithContentDescription("Seite ${5 + i} von 9").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Seite ${1 + i} von 9").assertIsDisplayed()
+            compose.onNodeWithText("Weiter", useUnmergedTree = false).performClick()
+            compose.waitForIdle()
         }
-        // Das letzte Knopf-Kapitel ist die letzte Seite: dort steht "Los geht's".
-        compose.onNodeWithText("Los geht's").assertIsDisplayed()
+        // Danach die uebrigen neuen Funktionen (TutorialOfferTest).
+        compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
     }
 
-    @Test fun losGehtsNachDenKnopfKapitelnSetztNurDasEinsteigerFlag() {
-        var finished = 0
-        show { TutorialScreen(startPage = 8, onFinish = { finished++ }) }
-        compose.onNodeWithText("Pause für Banking-Apps").assertIsDisplayed()
-        compose.onNodeWithText("Los geht's").performClick()
-        compose.waitForIdle()
-        assertEquals(1, finished)
-        assertEquals(true, Prefs(ctx).tutorialSeen)
-        assertEquals(false, Prefs(ctx).agentTutorialSeen)
+    /** Christof 15.12.: Das Einsteiger-Heft bleibt bei vier Seiten, ohne Knopf-Kapitel. */
+    @Test fun einsteigerHeftHatKeineKnopfKapitel() {
+        show { TutorialScreen(startPage = 3, onFinish = {}) }
+        compose.onNodeWithText("Der Text ist da").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 4 von 4").assertIsDisplayed()
+        compose.onNodeWithText("Los geht's").assertIsDisplayed()
     }
 
     @Test fun seite1ErklaertHaltenModusKreuzUndAusblenden() {
@@ -131,8 +127,8 @@ class TutorialBubbleChapterTest {
         liste.performScrollToNode(hasText("Knopf-Kapitel in der Tour ansehen"))
         compose.onNodeWithText("Knopf-Kapitel in der Tour ansehen").performClick()
         compose.waitForIdle()
-        // Sprung direkt auf das erste Knopf-Kapitel (Seite 5 von 9), Einsteiger-Heft.
-        assertEquals(Screen.Tutorial(startPage = 4), nav.current)
+        // Das Heft "Neue Funktionen" beginnt mit den Knopf-Kapiteln.
+        assertEquals(Screen.Tutorial(kind = TutorialKind.FEATURES), nav.current)
     }
 
     @Test fun hilfeKnopfAbschnittLaesstSichDirektOeffnenUndFuehrtZuDenEinstellungen() {

@@ -1270,7 +1270,7 @@ Der Knopf muss über anderen Apps liegen (Overlay), und um Text in ein fremdes T
 Der Knopf bleibt im sichtbaren Bereich; eine im Querformat gemerkte Position wird im Hochformat korrigiert. Auf Tablets ist WhisperLoom nicht gesondert getestet.
 
 **Wo finde ich diese Anleitung in der App?**
-Einstellungen → **Anleitung & Hilfe** (oder das **?** oben rechts auf dem Startbildschirm), acht Abschnitte, jeder mit Bild und Kurztext: So funktioniert's · Einrichtung Schritt für Schritt · API-Key bekommen · Eigener Server · Offline-Modus · Widgets & Pro Widgets · Datenschutz · Wenn etwas nicht klappt. Dazu zwei bebilderte Tutorials: das Einsteiger-Tutorial (Anleitung & Hilfe → **Tutorial erneut ansehen**) und die Anleitung Pro Widgets ([Kapitel 14](#14-pro-widgets-sprach-command-widgets)).
+Einstellungen → **Anleitung & Hilfe** (oder das **?** oben rechts auf dem Startbildschirm), acht Abschnitte, jeder mit Bild und Kurztext: So funktioniert's · Einrichtung Schritt für Schritt · API-Key bekommen · Eigener Server · Offline-Modus · Widgets & Pro Widgets · Datenschutz · Wenn etwas nicht klappt. Dazu drei bebilderte Tutorials: das Einsteiger-Tutorial (Anleitung & Hilfe → **Tutorial erneut ansehen**), **Neue Funktionen** (Knopf am Textfeld, Modi, Tastatur, Markieren, Sprachnachrichten; steht oben in Anleitung & Hilfe unter **Touren** und wird nach einem Update einmal auf dem Startbildschirm angeboten) und die Anleitung Pro Widgets ([Kapitel 14](#14-pro-widgets-sprach-command-widgets)).
 
 **Wo melde ich Fehler?**
 Auf der GitHub-Seite des Projekts (Link unter Einstellungen → Über WhisperLoom → „Quellcode auf GitHub"). Hilfreich sind Android-Version, Gerät, Erkennungsweg (online/offline, Anbieter, Modell) und die genaue Fehlermeldung aus der App.

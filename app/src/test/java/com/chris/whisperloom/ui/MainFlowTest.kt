@@ -314,7 +314,7 @@ class MainFlowTest {
         compose.onNodeWithText("Mehr").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sprachnachrichten abtippen").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 3 von 9").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 3 von 4").assertIsDisplayed()
     }
 
     /** Ein Tab der Widget-Leiste — "Widgets" steht auch als Titel da. */

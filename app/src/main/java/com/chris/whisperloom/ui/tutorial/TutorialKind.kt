@@ -20,7 +20,7 @@ enum class TutorialKind(val key: String) {
     PRO_WIDGETS("agent"),
 
     /**
-     * Neue Funktionen (WA-TUTORIAL): eigene Modi und Plaetze, Tastatur Senden/Verlauf, Markieren-Menue,
+     * Neue Funktionen (WA-TUTORIAL): Knopf-Kapitel, eigene Modi und Plaetze, Tastatur Senden/Verlauf, Markieren-Menue,
      * Sprachnachrichten neu verarbeiten. Nie automatisch: einmal als "Neu: Tour ansehen?" nach dem Update
      * ([TutorialOffer]) und jederzeit aus der Hilfe.
      */

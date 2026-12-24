@@ -34,8 +34,11 @@ import com.chris.whisperloom.ui.components.LoomIcon
  * Einsteiger-Heft automatisch und nie das Angebot ([TutorialKind.markSeen] setzt die Ausgabe mit).
  */
 object TutorialOffer {
-    /** Aktuelle Tour-Ausgabe; erhoehen, wenn neue Kapitel ein neues Angebot rechtfertigen. 0 = vor WA-TUTORIAL. */
-    const val EDITION = 1
+    /**
+     * Aktuelle Tour-Ausgabe; erhoehen, wenn neue Kapitel ein neues Angebot rechtfertigen. 0 = vor WA-TUTORIAL,
+     * 1 = 4.0.0 (ohne Knopf-Kapitel im Heft), 2 = mit Knopf-Kapiteln.
+     */
+    const val EDITION = 2
 
     fun shouldOffer(prefs: Prefs): Boolean = prefs.tutorialSeen && prefs.tutorialEdition < EDITION
 

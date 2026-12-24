@@ -19,7 +19,7 @@ import com.chris.whisperloom.ui.settings.HelpNavRow
 
 /**
  * Kapitel der neuen Funktionen (WA-TUTORIAL, PR 1): eine Quelle fuer das Heft [TutorialKind.FEATURES] (je Kapitel
- * eine Seite) und den Hilfe-Abschnitt [FeatureHelpSection]. Bewusst nicht im Einsteiger-Heft: die automatische
+ * eine Seite, hinter den Knopf-Kapiteln [BubbleChapter]) und den Hilfe-Abschnitt [FeatureHelpSection]. Bewusst nicht im Einsteiger-Heft: die automatische
  * Tour bleibt kurz (ui-ux-guidelines 03 §3.8, Pruefer-Befund PR 2).
  */
 internal enum class FeatureChapter(
@@ -42,9 +42,12 @@ internal enum class FeatureChapter(
     SHARE(R.drawable.ill_tutorial_feature_share, R.string.tut_img_feature_share, R.string.tut_feature_share_title, R.string.tut_feature_share_body, R.drawable.ic_voicemail),
 }
 
-/** Seiten des Heftes [TutorialKind.FEATURES], in Kapitel-Reihenfolge. */
+/**
+ * Seiten des Heftes [TutorialKind.FEATURES]: zuerst die Knopf-Kapitel, dann die uebrigen (Christof 15.12., Kompass
+ * 01a25bea-ff99: Bestandsnutzer sollen den neuen Knopf sehen, das Einsteiger-Heft bleibt bei vier Seiten).
+ */
 internal fun featureTourPages(): List<TutorialPage> =
-    FeatureChapter.entries.map { TutorialPage(it.image, it.imageText, it.title, it.body) }
+    bubbleTourPages() + FeatureChapter.entries.map { TutorialPage(it.image, it.imageText, it.title, it.body) }
 
 /**
  * Hilfe-Abschnitt "Modi, Tastatur und Markieren": Kurztext, je Kapitel Titel und Text, dann die Tour und die

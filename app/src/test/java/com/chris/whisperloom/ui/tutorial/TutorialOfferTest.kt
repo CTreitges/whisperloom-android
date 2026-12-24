@@ -90,9 +90,9 @@ class TutorialOfferTest {
     @Test fun erststartZeigtEinsteigerTourUndDanachKeinAngebot() {
         val restart = startApp()
         compose.onNodeWithText("Diktieren mit dem Knopf").assertIsDisplayed()
-        // Die automatische Tour bringt keine Kapitel der neuen Funktionen (Pruefer-Befund PR 2, 03 §3.8); seit dem
-        // Knopf-Stapel hat das Einsteiger-Heft 4 Seiten + 5 Knopf-Kapitel (INTEGRATION-B M3, TutorialScreenTest).
-        compose.onNodeWithContentDescription("Seite 1 von 9").assertIsDisplayed()
+        // Die automatische Tour bringt keine Kapitel der neuen Funktionen (Pruefer-Befund PR 2, 03 §3.8), auch nicht die
+        // zum Knopf (Christof 15.12.): vier Seiten.
+        compose.onNodeWithContentDescription("Seite 1 von 4").assertIsDisplayed()
         compose.onNodeWithText("Modi und Plätze").assertDoesNotExist()
         compose.onNodeWithText("Überspringen").performClick()
         compose.waitForIdle()
@@ -125,15 +125,30 @@ class TutorialOfferTest {
         startApp()
         compose.onNodeWithText("Tour ansehen").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Seite 1 von 4").assertIsDisplayed()
-        listOf("Tastatur: Senden und Verlauf", "Markierten Text bearbeiten", "Sprachnachrichten neu verarbeiten").forEach { titel ->
+        compose.onNodeWithText("Knopf ein- und ausschalten").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Seite 1 von 9").assertIsDisplayed()
+        listOf(
+            "Wo der Knopf steht", "Auch in Browser und Web-Apps", "Verlauf im Knopf", "Pause für Banking-Apps",
+            "Modi und Plätze", "Tastatur: Senden und Verlauf", "Markierten Text bearbeiten", "Sprachnachrichten neu verarbeiten",
+        ).forEach { titel ->
             compose.onNodeWithText("Weiter").performClick()
             compose.waitForIdle()
             compose.onNodeWithText(titel).assertIsDisplayed()
         }
         compose.onNodeWithText("Los geht's").performClick()
         compose.waitForIdle()
+        compose.onNodeWithText(HOME_KNOPF).assertIsDisplayed()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
+    }
+
+    /** Wer das Angebot in 4.0.0 schon hatte, kennt die Knopf-Kapitel nicht: es kommt noch genau einmal. */
+    @Test fun mitDerAusgabeVon400KommtDasAngebotNochEinmal() {
+        bestandVorDemUpdate()
+        raw.edit().putInt("tutorial_edition", 1).commit()
+        val restart = startApp()
+        compose.onNodeWithText("Neu: Tour ansehen?").assertIsDisplayed()
+        compose.onNodeWithText("Der Knopf am Textfeld", substring = true).assertIsDisplayed()
+        restart()
         compose.onNodeWithText(HOME_KNOPF).assertIsDisplayed()
         compose.onNodeWithText("Neu: Tour ansehen?").assertDoesNotExist()
     }
@@ -197,9 +212,9 @@ class TutorialOfferTest {
         compose.waitForIdle()
         compose.onNodeWithText("Touren").assertIsDisplayed()
         compose.onNodeWithText("Einsteiger-Tour: Knopf, Tastatur, Sprachnachrichten").assertIsDisplayed()
-        compose.onNodeWithText("Neue Funktionen: Modi, Tastatur, Markieren").performClick()
+        compose.onNodeWithText("Neue Funktionen: Knopf, Modi, Tastatur, Markieren").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
+        compose.onNodeWithText("Knopf ein- und ausschalten").assertIsDisplayed()
         compose.onNodeWithText("Überspringen").performClick()
         compose.waitForIdle()
         // Zurueck in die Hilfe, nicht nach Home: die Tour wurde von dort geoeffnet.

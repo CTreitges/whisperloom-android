@@ -16,7 +16,7 @@ import com.chris.whisperloom.ui.settings.HelpNavRow
 
 /**
  * Knopf-Kapitel (WA-TUTORIAL): was der schwebende Knopf seit dem Umbau kann. Eine Quelle fuer Tour und Hilfe —
- * im Einsteiger-Heft je Kapitel eine Seite hinter den Grundseiten ([bubbleTourPages]), in der Hilfe ein eigener
+ * vorn im Heft "Neue Funktionen" je Kapitel eine Seite ([bubbleTourPages]), in der Hilfe ein eigener
  * Abschnitt ([BubbleHelpSection]) mit Titel und Text je Kapitel.
  */
 internal enum class BubbleChapter(
@@ -46,12 +46,9 @@ internal enum class BubbleChapter(
 internal fun bubbleTourPages(): List<TutorialPage> =
     BubbleChapter.entries.map { TutorialPage(it.image, it.imageText, it.title, it.body) }
 
-/** Index der ersten Knopf-Kapitel-Seite im Einsteiger-Heft (die Kapitel stehen am Ende). */
-internal fun bubbleFirstPage(): Int = tutorialPageCount(TutorialKind.BASICS) - BubbleChapter.entries.size
-
 /**
  * Hilfe-Abschnitt "Mehr zum schwebenden Knopf": Kurztext, je Kapitel Titel und Text, dann der Sprung in die Tour
- * (direkt auf die Knopf-Kapitel; das Gesehen-Flag bleibt, wie beim Tutorial-Knopf in Abschnitt 1) und zu den
+ * "Neue Funktionen" (sie beginnt mit den Knopf-Kapiteln) und zu den
  * Knopf-Einstellungen.
  */
 @Composable
@@ -63,7 +60,7 @@ internal fun BubbleHelpSection(expanded: Boolean, onToggle: () -> Unit, nav: Nav
             HelpLine(chapter.icon, stringResource(chapter.body))
         }
         HelpNavRow(R.drawable.ic_replay, stringResource(R.string.tut_bubble_help_tour)) {
-            nav.push(Screen.Tutorial(startPage = bubbleFirstPage()))
+            nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES))
         }
         HelpNavRow(R.drawable.ic_settings, stringResource(R.string.tut_bubble_help_open)) { nav.push(Screen.ButtonKeyboard) }
     }
