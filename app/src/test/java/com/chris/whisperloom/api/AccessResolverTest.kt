@@ -126,6 +126,24 @@ class AccessResolverTest {
         assertNull(l.modelOption)
     }
 
+    /** Kompass 01a2a153: zwei eigene Server, die KI ohne Key. Der Key der Erkennung bleibt bei seinem Server. */
+    @Test fun derKeyEinesEigenenServersGehtNieAnDenAnderen() {
+        val a = AccessResolver.resolveStt("custom", "https://a.lan:8000/v1", "key-a", "whisper-1", 0)
+        for (url in listOf("https://b.lan:8000/v1", "https://a.lan:9000/v1", "http://a.lan:8000/v1", "kein url", "https://a.lan.fremd.example/v1")) {
+            val l = AccessResolver.resolveLlm(a, "custom", url, "", "qwen3:8b")
+            assertEquals(url, l.baseUrl)
+            assertEquals(url, "", l.apiKey)
+        }
+        assertEquals("key-b", AccessResolver.resolveLlm(a, "custom", "https://b.lan:8000/v1", "key-b", "m").apiKey)
+    }
+
+    @Test fun derselbeEigeneServerErbtDenKeyAuchUnterAnderemPfad() {
+        val a = AccessResolver.resolveStt("custom", "https://a.lan/stt/v1", "key-a", "whisper-1", 0)
+        for (url in listOf("", "https://a.lan/stt/v1/", "https://A.lan/llm/v1", "https://a.lan:443/llm/v1")) {
+            assertEquals(url, "key-a", AccessResolver.resolveLlm(a, "custom", url, "", "m").apiKey)
+        }
+    }
+
     @Test fun ollamaCloudNutztDenKatalogUndDenEigenenKey() {
         val l = AccessResolver.resolveLlm(stt, "ollama-cloud", "", "ok-key", "")
         assertEquals("https://ollama.com", l.baseUrl)

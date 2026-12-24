@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +80,10 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
         apiKey = access.apiKey,
     ) { prefs.sttAccess() }
 
+    // Adresse, Key und Modell je Anbieter, solange die Seite offen ist: Zurueckwechseln holt sie wieder. Bewusst nur
+    // remember — ein Key gehoert nicht in den gespeicherten Zustand der Activity.
+    val left = remember { mutableMapOf<String, Triple<String, String, String>>() }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LoomDropdown(
             label = stringResource(R.string.rec_provider),
@@ -87,10 +92,15 @@ fun SttAccessSection(snack: SnackController, showPrivacy: Boolean = true) {
             optionLabel = { labels[it.id] ?: it.name },
             onSelect = { p ->
                 if (p.id != prefs.sttProviderId) {
+                    left[prefs.sttProviderId] = Triple(prefs.apiBaseUrl, prefs.apiKey, prefs.apiModel)
+                    val (url, key, model) = left[p.id] ?: Triple("", "", "")
+                    // Kein Key darf an einen anderen Anbieter gehen (Kompass 01a2a153): zuerst weg, der neue zuletzt.
+                    prefs.apiKey = ""
                     // Anbieter-Wechsel: Preset-URL und erstes Modell (leer = Anbieter-Default, wp2 §4).
                     prefs.sttProviderId = p.id
-                    prefs.apiBaseUrl = ""
-                    prefs.apiModel = ""
+                    prefs.apiBaseUrl = url
+                    prefs.apiModel = model
+                    prefs.apiKey = key
                     // "Wie Erkennung": die Textmodelle gehoerten zum alten Anbieter.
                     if (!prefs.llmUseOwn) prefs.clearLlmModels()
                 }
