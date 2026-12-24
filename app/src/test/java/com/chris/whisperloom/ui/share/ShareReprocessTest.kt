@@ -244,11 +244,18 @@ class ShareReprocessTest {
         assertEquals("Kunden-Mail", c.state.refineCustomName)
     }
 
+    /** Audit B5: Der Absender der Nachricht darf dem Modell keine Anweisung geben. */
+    @Test fun nachAnweisungGibtEsFuerFremdeSprachnachrichtenNicht() {
+        for (pro in listOf(true, false)) {
+            assertTrue(ShareModes.options(prefs.visibleSlots(), prefs.customModes, pro).none { it.builtin == RefineMode.INSTRUCT })
+        }
+    }
+
     @Test fun gesperrteModiRechnenNichtUndPlaetzeKommenZuerst() {
         val locked = ShareModes.options(prefs.visibleSlots(), prefs.customModes, proEnabled = false)
-        assertEquals(listOf("polish", "beautify", "prompt", "instruct", "custom:kunde"), locked.map { it.key })
-        assertEquals(listOf(false, false, true, true, true), locked.map { it.locked })
-        assertEquals(listOf(true, true, true, true, false), locked.map { it.slot })
+        assertEquals(listOf("polish", "beautify", "prompt", "custom:kunde"), locked.map { it.key })
+        assertEquals(listOf(false, false, true, true), locked.map { it.locked })
+        assertEquals(listOf(true, true, true, false), locked.map { it.slot })
 
         val open = ShareModes.options(prefs.visibleSlots(), prefs.customModes, proEnabled = true)
         assertTrue(open.none { it.locked })

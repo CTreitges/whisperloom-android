@@ -20,11 +20,12 @@ object ShareModes {
     /**
      * Zuerst die 4 sichtbaren Plaetze ([Prefs.visibleSlots], Reihenfolge des Nutzers, doppelte nur einmal),
      * dann die eigenen Modi, die auf keinem Platz liegen. "Aus" ist kein Modus zum Neu-Verarbeiten: den
-     * Ursprungstext zeigt der Chip "Ursprungstext".
+     * Ursprungstext zeigt der Chip "Ursprungstext". „Nach Anweisung“ auch nicht (Audit B5): Die Nachricht ist von
+     * jemand anderem, das Modell wuerde dessen Text als Anweisung erfuellen.
      */
     fun options(slots: List<ModeSlot>, customModes: List<CustomMode>, proEnabled: Boolean): List<ShareModeOption> {
         val seen = LinkedHashMap<String, ShareModeOption>()
-        slots.filter { it.builtin != RefineMode.OFF }.forEach { slot ->
+        slots.filter { it.builtin != RefineMode.OFF && it.builtin != RefineMode.INSTRUCT }.forEach { slot ->
             seen.getOrPut(slot.key) { ShareModeOption(slot.key, slot.builtin, slot.custom, slot.needsPro && !proEnabled, slot = true) }
         }
         customModes.forEach { mode ->
