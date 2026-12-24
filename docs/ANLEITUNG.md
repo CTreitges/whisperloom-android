@@ -576,7 +576,7 @@ Diese Karte regelt nur die **Online**-Textverbesserung. Bei Offline-Erkennung re
 
 Dann erscheinen eigene Felder: **Anbieter** (OpenAI · Groq · Mistral · OpenRouter · Anthropic (Claude) · Google Gemini · DeepSeek · Ollama (lokal / Homeserver) · Ollama Cloud · Eigener Server), bei Eigener Server die **Base-URL**, der **API-Key** und — nur beim Eigenen Server und bei Ollama (lokal), die keine eingebauten Modelle haben — das **Modell** („Standard aller Stufen, je Stufe änderbar."). Der Key der Erkennung wird dabei nie an den anderen Anbieter geschickt. Beim Eigenen Server ist das Modellfeld ein Freitext („z. B. qwen3:8b"), mit **Modelle vom Server** eine Auswahl aus der Liste deines Servers ([7.6](#76-modelle-vom-server-pro-funktion)).
 
-**Anbieterwechsel setzt die Modelle zurück:** Wählst du einen anderen Anbieter, schaltest „Eigenen Zugang verwenden“ ein oder aus oder wechselst bei „wie Erkennung" den Anbieter der Erkennung, gehen das Modell und die Modelle aller Stufen auf „Standard" zurück. Ein Modell des alten Anbieters kennt der neue meist nicht — bis 3.8.5 blieb es in zwei dieser Fälle stehen, und der Text kam ohne KI. Eine neue Server-Adresse (Ollama) setzt nichts zurück.
+**Anbieterwechsel setzt die Modelle zurück:** Wählst du einen anderen Anbieter, schaltest „Eigenen Zugang verwenden“ ein oder aus oder wechselst bei „wie Erkennung" den Anbieter der Erkennung, gehen das Modell und die Modelle aller Stufen auf „Standard" zurück. Ein Modell des alten Anbieters kennt der neue meist nicht — bis 3.8.5 blieb es in zwei dieser Fälle stehen, und der Text kam ohne KI. Eine neue Server-Adresse (Ollama) setzt nichts zurück. Auch der API-Key gehört zum Anbieter: Wechselst du ihn, ist das Key-Feld leer; wechselst du zurück, solange die Seite offen ist, steht der alte Key wieder da.
 
 **Ollama** gibt es in zwei Varianten, beide nur für die Textverbesserung (Ollama kann keine Spracherkennung — die Erkennung läuft weiter über einen anderen Anbieter oder offline):
 
@@ -675,7 +675,7 @@ Seit 4.0 heißen die Stufen der Textverbesserung **Modi**, und du kannst eigene 
 
 „Prompt“, „Nach Anweisung“ und eigene Modi sind Pro-Funktionen: Einstellungen → Pro-Funktionen → **Modus „Prompt“ anbieten**. Bis dahin bleiben die Plätze sichtbar, rechnen aber nicht.
 
-Modi wählst du unter Einstellungen → Textverbesserung (dort ohne eigene Modi), in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen); dort ohne „Nach Anweisung“ und eigene Modi), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster. Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
+Modi wählst du unter Einstellungen → Textverbesserung (dort ohne eigene Modi), in der Modus-Leiste der Tastatur, im Modus-Kreuz am Knopf ([4.6](#46-halten-zum-sprechen-und-modus-wählen); dort ohne „Nach Anweisung“ und eigene Modi), im Markieren-Menü **Mit WhisperLoom verarbeiten** und beim Neu-Verarbeiten im Verlauf und im Teilen-Fenster (dort ohne „Nach Anweisung“, weil die Nachricht von jemand anderem kommt). Ein Import von Einstellungen macht keinen neuen oder geänderten eigenen Modus aktiv.
 
 ---
 

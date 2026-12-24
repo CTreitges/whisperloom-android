@@ -297,6 +297,14 @@ class CustomModesFormatTest {
         assertTrue(line.takeLast(80), line.endsWith(" … (gekürzt: ${long.length} Zeichen, 5001 Zeilen)"))
     }
 
+    /** Eine Anweisung voller Leerzeilen darf den Hinweis „wird nicht aktiviert“ nicht nach unten schieben. */
+    @Test fun hinweiseStehenVorDenAnweisungen() {
+        val warnings = SettingsSync.preview(Prefs(ctx), modesFile(listOf(CustomMode("x", "X", "Kurz." + "\n".repeat(500) + "Ende.")), "x")).warnings
+        val hint = warnings.indexOfFirst { "wird nicht aktiviert" in it }
+        val mode = warnings.indexOfFirst { it.startsWith("Neuer eigener Modus „X“") }
+        assertTrue(warnings.map { it.take(60) }.toString(), hint in 0 until mode)
+    }
+
     /** Audit B6: Ein fremder Modus darf sich nicht als „Glätten“ ausgeben, ohne dass die Vorschau es sagt. */
     @Test fun vorschauMarkiertNamenEingebauterModi() {
         val names = listOf(

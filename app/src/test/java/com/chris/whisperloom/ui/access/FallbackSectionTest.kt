@@ -147,6 +147,19 @@ class FallbackSectionTest {
         compose.onNode(hasSetTextAction() and hasText("API-Key des Fallbacks (optional)")).assertExists()
     }
 
+    /** Ein anderer eigener Server erbt den Key nicht, also darf der Hinweis es auch nicht behaupten. */
+    @Test fun erkennungAndererServerNenntKeinenUebernommenenKey() {
+        prefs.sttProviderId = "custom"
+        prefs.apiBaseUrl = "https://a.lan/v1"
+        prefs.sttFallbackEnabled = true
+        prefs.sttFallbackProviderId = "custom"
+        prefs.sttFallbackUrl = "https://b.lan/v1"
+        prefs.sttFallbackModel = "whisper-1"
+        show { RecognitionScreen(it) }
+        assertEquals("", Prefs(ctx).sttFallbackAccess()!!.apiKey)
+        compose.onNodeWithText("Leer gelassen gilt der Key der Spracherkennung.").assertDoesNotExist()
+    }
+
     // --- KI-Zugang -------------------------------------------------------------------------------
 
     private fun anthropic() {

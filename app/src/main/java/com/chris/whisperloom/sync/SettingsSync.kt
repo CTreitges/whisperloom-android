@@ -227,11 +227,6 @@ object SettingsSync {
             val old = before[m.id]
             old == null || old.name != m.name || old.instruction != m.instruction || old.model != m.model
         }
-        touched.forEach { m ->
-            val kind = if (m.id in before) "Geänderter" else "Neuer"
-            val alias = if (looksBuiltin(m.name)) " (heißt wie ein eingebauter Modus)" else ""
-            warnings += "$kind eigener Modus „${m.name}“$alias: ${shown(m.instruction.trim())}"
-        }
         val touchedIds = touched.map { it.id }.toSet()
         // Die bisherige Wahl: nur ein Modus, den es vor dem Import schon gab.
         val previous = prefs.customActiveId.takeIf { it in before }.orEmpty()
@@ -257,6 +252,12 @@ object SettingsSync {
         val kept = settings.customModes.firstOrNull { it.id == active && it.id == previous }
         if (kept != null && kept.instruction != before.getValue(kept.id).instruction) {
             warnings += "Anweisung des aktiven Modus „${kept.name}“ wurde durch den Import geändert."
+        }
+        // Zuletzt: Eine lange Anweisung soll die Hinweise darueber nicht aus dem Bild schieben.
+        touched.forEach { m ->
+            val kind = if (m.id in before) "Geänderter" else "Neuer"
+            val alias = if (looksBuiltin(m.name)) " (heißt wie ein eingebauter Modus)" else ""
+            warnings += "$kind eigener Modus „${m.name}“$alias: ${shown(m.instruction.trim())}"
         }
         return if (active == settings.customActive) settings else settings.copy(customActive = active)
     }
