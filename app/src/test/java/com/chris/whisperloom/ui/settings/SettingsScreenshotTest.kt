@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.PolishCleanup
 import com.chris.whisperloom.Prefs
@@ -160,6 +161,17 @@ class SettingsScreenshotTest {
         zoneOhneToenung("Verschönern für Diktat verwenden")
         nachOben(hasText("Bei geteilten Sprachnachrichten"))
         shot("textverbesserung-sprachnachrichten")
+    }
+
+    /** Laufender eigener Modus: seine Zeile steht ueber den Stufen, keine Stufe ist gewaehlt; auch schmal mit doppelter Schrift. */
+    @Test @Config(qualifiers = "w360dp-h891dp-xxhdpi")
+    fun textverbesserungMitEigenemModus() {
+        prefs.promptLevelEnabled = true
+        prefs.customModes = listOf(CustomMode("mail", "Freundliche Kundenmail", "Schreib das als freundliche Kunden-E-Mail."))
+        prefs.customActiveId = "mail"
+        screen(fontScale = 2f) { RefineScreen(it) }
+        nachOben(hasText("Beim Diktieren"), abstandPx = 30f)
+        shot("textverbesserung-eigener-modus-360dp-schrift200")
     }
 
     /** Schmalstes Zielgeraet und doppelte Schrift: die Textspalte neben der Zone ist nur noch ca. 200 dp breit. */

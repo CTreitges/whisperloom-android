@@ -145,4 +145,8 @@ Pro-Funktion wie „Prompt“, Modell je Modus, **keine Obergrenze** (statt 20).
 - **Eigene Seite „Modi“** in der Einstellungs-Übersicht unter „Textverbesserung“ (Vertrag, Nachtrag V1; Datei
   `ui/settings/ModesScreen.kt`): oben „Sichtbare Plätze“ (4 Auswahlen, „Standard
   wiederherstellen“), darunter die eigenen Modi (anlegen, bearbeiten, löschen mit Rückfrage, sortieren per Pfeil).
+- **Zuletzt benutzt (2.1 Punkt 1):** Android merkt die ID des zuletzt benutzten eigenen Modus (`Prefs.lastCustomMode()`),
+  nur auf dem Gerät, nicht im Sync-Format. „Eigene“ startet damit; ist er gelöscht oder keiner bekannt, mit dem ersten.
+- **Laufender eigener Modus in den Einstellungen:** „Textverbesserung“ nennt ihn über den Stufen und in der
+  Einstellungs-Übersicht; keine Stufe ist dann als aktiv markiert.
 - Unbekannte Felder in `refine` und in einzelnen Modi bleiben beim Lesen und Zurückschreiben erhalten.

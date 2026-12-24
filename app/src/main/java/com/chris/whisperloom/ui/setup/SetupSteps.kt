@@ -60,6 +60,7 @@ import com.chris.whisperloom.ui.nav.SetupFacts
 import com.chris.whisperloom.ui.nav.SetupRouter
 import com.chris.whisperloom.ui.nav.StepState
 import com.chris.whisperloom.ui.nav.TextChoice
+import com.chris.whisperloom.ui.settings.anyAiStage
 import com.chris.whisperloom.ui.state.LocalAppEnv
 import com.chris.whisperloom.ui.theme.loom
 import com.chris.whisperloom.whisper.DownloadState
@@ -245,16 +246,16 @@ private fun modelStep(facts: SetupFacts, actions: StepActions): StepUi {
  * ins Geraet, laedt Lokal noch nichts: Die Pflichtkarte erscheint mit beiden Textmodellen darunter, und
  * der Tipp auf E2B oder E4B laedt — sonst liefe E2B schon, und E4B waere bis zum Ende gesperrt.
  * Stehen beide KI-Stufen auf "Aus" (ab Werk), schaltet Lokal "Glaetten" ein und sagt das — sonst
- * bewirkte das Modell nichts; eine gewaehlte Stufe bleibt. [busy]: ein anderer Download laeuft — der
+ * bewirkte das Modell nichts; eine gewaehlte Stufe oder ein laufender eigener Modus bleibt. [busy]: ein anderer Download laeuft — der
  * Dienst laedt nur eins, "Lokal" geht erst danach.
  */
 @Composable
 private fun TextModelChoice(model: OfflineModel, choice: TextChoice?, loading: Boolean, busy: Boolean) {
     val env = LocalAppEnv.current
     val prefs = env.prefs
-    val noStage = prefs.refineMode == RefineMode.OFF && prefs.shareRefineMode == RefineMode.OFF
+    val noStage = !anyAiStage(prefs)
     fun polishIfNoStage() {
-        if (prefs.refineMode == RefineMode.OFF && prefs.shareRefineMode == RefineMode.OFF) prefs.refineMode = RefineMode.POLISH
+        if (!anyAiStage(prefs)) prefs.refineMode = RefineMode.POLISH
     }
     val load = rememberTextModelLoad { polishIfNoStage() }
     val fits = OfflineSupport.fitsDevice(env.status.totalRamBytes, model)

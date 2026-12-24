@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.chris.whisperloom.CustomMode
 import com.chris.whisperloom.Engine
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.Prefs
@@ -299,6 +300,22 @@ class TextModelUiTest {
         assertEquals(TextModelCatalog.GEMMA4_E4B, textModelToLoad("gemma4_e4b", 8L shl 30))
         assertEquals(TextModelCatalog.GEMMA4_E2B, textModelToLoad("gemma4_e4b", 6L shl 30))
         assertEquals(TextModelCatalog.GEMMA4_E2B, textModelToLoad("unbekannt", 8L shl 30))
+    }
+
+    private fun eigenerModusLaeuft() {
+        prefs.promptLevelEnabled = true
+        prefs.customModes = listOf(CustomMode("brief", "Brief", "Als Brief."))
+        prefs.customActiveId = "brief"
+    }
+
+    /** Gespeicherte Stufe "Aus", aber ein eigener Modus laeuft: auch er braucht offline das Textmodell. */
+    @Test fun pflichtkarteAuchFuerDenLaufendenEigenenModus() {
+        offlineOhneTextmodell()
+        prefs.refineMode = RefineMode.OFF
+        eigenerModusLaeuft()
+        screen(env(SystemStatus(installedModels = setOf("small")))) { OfflineTextScreen(it) }
+        pflichtkarte.assertCountEquals(1)
+        compose.onNodeWithText("Braucht einen Modus über „Aus“.").assertDoesNotExist()
     }
 
     @Test fun pflichtkarteInDerErkennungBeiOfflineOhneTextmodell() {
@@ -607,6 +624,19 @@ class TextModelUiTest {
         compose.waitForIdle()
         assertEquals(OfflineRefineRule.LOCAL, Prefs(ctx).offlineRefine)
         assertEquals("Stufe bleibt", RefineMode.OFF, Prefs(ctx).refineMode)
+    }
+
+    /** Ein laufender eigener Modus nutzt das Textmodell schon: kein "Glaetten", weder versprochen noch gespeichert. */
+    @Test fun schritt2bLokalLaesstDenLaufendenEigenenModus() {
+        prefs.offlineRefine = OfflineRefineRule.SKIP
+        eigenerModusLaeuft()
+        schritt2b(SystemStatus(installedModels = setOf("small"), installedTextModels = setOf("gemma4_e2b")))
+        compose.onNodeWithText("schaltet „Glätten“ ein", substring = true).assertDoesNotExist()
+        compose.onNode(isSelectable() and hasText("Lokales Textmodell")).performClick()
+        compose.waitForIdle()
+        assertEquals(OfflineRefineRule.LOCAL, Prefs(ctx).offlineRefine)
+        assertEquals("Stufe bleibt", RefineMode.OFF, Prefs(ctx).refineMode)
+        assertEquals("brief", Prefs(ctx).customActiveId)
     }
 
     @Test fun schritt2bLokalMitGeladenemModellSchaltetGlaettenEin() {
