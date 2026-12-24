@@ -4,6 +4,27 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Geändert
+
+- **Neue Tour für den Knopf.** Die Kapitel zum schwebenden Knopf stehen jetzt vorn in der Tour „Neue Funktionen“. Der Startbildschirm bietet sie noch einmal an, auch wenn du die Tour aus 4.0.0 schon kennst.
+- **„Eigene“ merkt sich den Modus.** Ein Tipp auf **Eigene** in der Tastatur startet mit dem eigenen Modus, den du zuletzt benutzt hast. Jeder weitere Tipp wählt den nächsten.
+- **Laufender eigener Modus sichtbar.** Startseite, Einstellungen und Textverbesserung nennen den eigenen Modus, der gerade läuft. Bisher stand dort die gespeicherte Stufe, manchmal sogar „Aus“.
+- **Import-Vorschau zeigt mehr.** Bei neuen und geänderten Modi steht die Anweisung im Ganzen da (ab 2000 Zeichen gekürzt). Ein Hinweis erscheint, wenn ein Modus wie ein eingebauter heißt.
+
+### Sicherheit
+
+- **API-Keys bleiben bei ihrem Server.** Wechselst du den Anbieter der Erkennung, geht der alte Key nicht mehr an den neuen. Die Textverbesserung übernimmt den Key der Erkennung nur noch, wenn beide denselben Server nutzen. Betreibst du zwei Server mit demselben Key, trag ihn beim KI-Zugang einmal selbst ein.
+- **Keine Aufnahme aus Passwortfeldern.** Steht der Cursor beim Senden in einem erkannten Passwortfeld, geht die Aufnahme am Knopf gar nicht erst an die Erkennung.
+- **Keine Steuerzeichen im Text.** Liefert ein Server oder ein Modell unsichtbare Steuerzeichen, fallen sie weg. In Terminal-Apps konnten sie wie Tasten wirken, etwa wie Strg+C.
+- **Klarere Warnung beim Import.** Bei einem neuen Ziel-Server zeigt die Warnung auch Schema und Port und nennt eine unverschlüsselte Verbindung (http) beim Namen.
+- **„Nach Anweisung“ nicht für fremde Sprachnachrichten.** Sonst könnte der Absender dem Modell Anweisungen geben.
+
+### Behoben
+
+- **Verlauf am Knopf.** Das Fenster schließt jetzt auch, wenn eine App nach vorn kommt, deren Inhalt für die Bedienungshilfe gesperrt ist. Es bleibt offen, wenn die eigene App beim Öffnen nur kurz beschäftigt war.
+- **Echte Tags bleiben stehen.** Aus Code und XML verschwinden Tags wie `<task>` nicht mehr. Packt das Modell seine Antwort hinter einer Vorrede in eine Markierung, wird sie entfernt.
+- **TalkBack am Knopf.** Ansage und Aktionen folgen, wenn du einen eigenen Modus wechselst oder umbenennst.
+
 ## [4.0.0] — 2026-12-10
 
 ### Hinzugefügt
