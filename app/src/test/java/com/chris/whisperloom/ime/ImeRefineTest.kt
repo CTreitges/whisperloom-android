@@ -12,8 +12,10 @@ import com.chris.whisperloom.AppNav
 import com.chris.whisperloom.OfflineRefineRule
 import com.chris.whisperloom.Prefs
 import com.chris.whisperloom.R
+import com.chris.whisperloom.TranscriptResult
 import com.chris.whisperloom.TranscriptionBackend
 import com.chris.whisperloom.TranscriptionEngine
+import com.chris.whisperloom.api.WavUpload
 import com.chris.whisperloom.llm.LocalTextEngine
 import com.chris.whisperloom.llm.OfflineRefineFixture
 import com.chris.whisperloom.llm.deviceRam
