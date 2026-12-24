@@ -34,8 +34,11 @@ import com.chris.whisperloom.ui.components.LoomIcon
  * Einsteiger-Heft automatisch und nie das Angebot ([TutorialKind.markSeen] setzt die Ausgabe mit).
  */
 object TutorialOffer {
-    /** Aktuelle Tour-Ausgabe; erhoehen, wenn neue Kapitel ein neues Angebot rechtfertigen. 0 = vor WA-TUTORIAL. */
-    const val EDITION = 1
+    /**
+     * Aktuelle Tour-Ausgabe; erhoehen, wenn neue Kapitel ein neues Angebot rechtfertigen. 0 = vor WA-TUTORIAL,
+     * 1 = 4.0.0 (ohne Knopf-Kapitel im Heft), 2 = mit Knopf-Kapiteln.
+     */
+    const val EDITION = 2
 
     fun shouldOffer(prefs: Prefs): Boolean = prefs.tutorialSeen && prefs.tutorialEdition < EDITION
 
@@ -47,13 +50,14 @@ object TutorialOffer {
 
 /**
  * Karte auf Home. Sie gilt als erledigt, sobald sie einmal erscheint (genau einmal, auch wenn der Nutzer sie
- * uebergeht); sichtbar bleibt sie, bis er antwortet oder Home verlaesst.
+ * uebergeht); sichtbar bleibt sie, bis er antwortet oder Home verlaesst. [onTop]: Beim Kaltstart ueber einen
+ * Deep-Link (Zahnrad oder Verlauf der Tastatur) baut sich Home nur fuer einen Moment auf; das zaehlt nicht.
  */
 @Composable
-fun TutorialOfferCard(prefs: Prefs, onOpen: () -> Unit) {
+fun TutorialOfferCard(prefs: Prefs, onTop: () -> Boolean, onOpen: () -> Unit) {
     var visible by rememberSaveable { mutableStateOf(TutorialOffer.shouldOffer(prefs)) }
     if (!visible) return
-    LaunchedEffect(Unit) { TutorialOffer.markHandled(prefs) }
+    LaunchedEffect(Unit) { if (onTop()) TutorialOffer.markHandled(prefs) }
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

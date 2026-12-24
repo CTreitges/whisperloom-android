@@ -57,8 +57,9 @@ class TutorialTextUnlockTest {
 
     private fun env() = AppEnv(PrefsState(Prefs(ctx)), ready) { ready }
 
-    /** Zeigt Seite [page] des Heftes "Neue Funktionen" im echten Tutorial-Screen. */
-    private fun featureTourAt(page: Int) {
+    /** Zeigt die Seite von [chapter] im Heft "Neue Funktionen" (hinter den Knopf-Kapiteln) im echten Tutorial-Screen. */
+    private fun featureTourAt(chapter: FeatureChapter) {
+        val page = BubbleChapter.entries.size + chapter.ordinal
         compose.setContent {
             WhisperLoomTheme {
                 CompositionLocalProvider(LocalAppEnv provides env()) {
@@ -87,14 +88,14 @@ class TutorialTextUnlockTest {
         "Einstellungen › ${ctx.getString(R.string.settings_group_advanced)} › ${ctx.getString(ProFeature.PROMPT.title)}"
 
     @Test fun markierenSeiteNenntFreischaltungFuerAnweisung() {
-        featureTourAt(FeatureChapter.SELECT.ordinal)
+        featureTourAt(FeatureChapter.SELECT)
         compose.onNodeWithText("Markierten Text bearbeiten").assertIsDisplayed()
         compose.onNodeWithText("Anweisung sprechen freischalten", substring = true).assertIsDisplayed()
         compose.onNodeWithText(switchPath(), substring = true).assertIsDisplayed()
     }
 
     @Test fun modiSeiteNenntFreischaltungFuerNachAnweisungUndEigeneModi() {
-        featureTourAt(FeatureChapter.MODES.ordinal)
+        featureTourAt(FeatureChapter.MODES)
         compose.onNodeWithText("Modi und Plätze").assertIsDisplayed()
         compose.onNodeWithText("„Nach Anweisung“ und eigene Modi freischalten", substring = true).assertIsDisplayed()
         compose.onNodeWithText(switchPath(), substring = true).assertIsDisplayed()

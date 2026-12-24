@@ -113,7 +113,7 @@ fun HomeScreen(nav: NavState) {
     ) { padding ->
         ScrollColumn(padding) {
             // Bestandsnutzer nach dem Update: einmal "Neu: Tour ansehen?" (WA-TUTORIAL).
-            TutorialOfferCard(prefs.prefs) { nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES)) }
+            TutorialOfferCard(prefs.prefs, onTop = { nav.current == Screen.Home }) { nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES)) }
             val ctx = LocalContext.current
             // Pause fuer andere Apps: einschalten kann nur der Nutzer in der Bedienungshilfen-Einstellung.
             val resume = { openOrSnack(ctx, SystemIntents.accessibility(), snack) }

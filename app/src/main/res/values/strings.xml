@@ -1215,7 +1215,7 @@
     <string name="tut_bubble_position_body">Er steht rechts über dem Textfeld; ist oben kein Platz, weicht er nach unten aus. Ziehst du ihn weg, bleibt er dort. „Position zurücksetzen“ holt ihn zurück über das Feld.</string>
     <string name="tut_img_bubble_place">Textfeld mit dem Knopf rechts darüber, ein Pfeil zeigt das Verschieben.</string>
     <string name="tut_bubble_fields_title">Auch in Browser und Web-Apps</string>
-    <string name="tut_bubble_fields_body">Webseiten-Felder erkennt der Knopf selbst. Für Terminal oder Dokumente: „Knopf auch an unbekannten Feldern“, der Text kommt in die Zwischenablage. Nie in Passwortfeldern.</string>
+    <string name="tut_bubble_fields_body">Webseiten-Felder erkennt der Knopf selbst. Für Terminal oder Dokumente: „Knopf auch an unbekannten Feldern“, der Text kommt in die Zwischenablage. Nie in erkannten Passwortfeldern.</string>
     <string name="tut_img_bubble_fields">Browser mit Web-Textfeld und Knopf, darunter eine Zwischenablage.</string>
     <string name="tut_bubble_history_title">Verlauf im Knopf</string>
     <string name="tut_bubble_history_body">Zweimal schnell auf den ruhenden Knopf tippen öffnet den Verlauf: Diktate kopieren oder mit anderem Modus neu verarbeiten. Das Fenster schließt beim Wechsel in eine andere App.</string>
@@ -1314,12 +1314,12 @@
 
     <!-- WA-TUTORIAL (PR 1): Tour „Neue Funktionen“, Angebot nach dem Update, Tour-Einstieg in der Hilfe -->
     <string name="tut_offer_title">Neu: Tour ansehen?</string>
-    <string name="tut_offer_body">Eigene Modi, Senden und Verlauf in der Tastatur, das Markieren-Menü und Sprachnachrichten neu verarbeiten – vier kurze Seiten.</string>
+    <string name="tut_offer_body">Der Knopf am Textfeld, eigene Modi, Senden und Verlauf in der Tastatur, das Markieren-Menü und Sprachnachrichten neu verarbeiten – neun kurze Seiten.</string>
     <string name="tut_offer_open">Tour ansehen</string>
     <string name="tut_offer_later">Nein, danke</string>
     <string name="tut_entry_title">Touren</string>
     <string name="tut_entry_basics">Einsteiger-Tour: Knopf, Tastatur, Sprachnachrichten</string>
-    <string name="tut_entry_features">Neue Funktionen: Modi, Tastatur, Markieren</string>
+    <string name="tut_entry_features">Neue Funktionen: Knopf, Modi, Tastatur, Markieren</string>
     <string name="tut_done_skip_tour">Ohne Tour loslegen</string>
     <!-- FOLGE-TUTORIAL-TEXT: Hauptknopf der Fertig-Seite, solange die Einsteiger-Tour noch aussteht — sagt, dass er sie öffnet. -->
     <string name="tut2_done_with_tour">Mit kurzer Tour loslegen</string>
