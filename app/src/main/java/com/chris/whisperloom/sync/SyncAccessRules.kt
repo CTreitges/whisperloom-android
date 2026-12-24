@@ -185,8 +185,9 @@ internal object SyncAccessRules {
             var oldHost = ServerUrlCheck.displayHost(oldUrl)
             var newHost = ServerUrlCheck.displayHost(access.baseUrl)
             val oldOrigin = origin(oldUrl)
-            // Gleicher Host, anderes Schema (https -> http): „host → host“ sagt nichts, darum Schema und Port zeigen.
-            if (oldHost == newHost && oldOrigin != null && oldOrigin != origin) {
+            // Gleicher Host, anderes Schema (https -> http): Schema und Port zeigen, auch wenn die Datei den Port
+            // ausschreibt oder aendert (https://server.lan -> http://server.lan:80).
+            if (oldOrigin != null && hostOf(oldOrigin) == hostOf(origin) && schemeOf(oldOrigin) != schemeOf(origin)) {
                 oldHost = oldOrigin
                 newHost = origin
             }
@@ -194,6 +195,10 @@ internal object SyncAccessRules {
             NewTarget(name, access.provider.name, oldHost, newHost, turnedOn, target = origin)
         }
     }
+
+    /** Teile eines Ziels aus [origin] (Schema://host:port). */
+    private fun schemeOf(origin: String) = origin.substringBefore("://")
+    private fun hostOf(origin: String) = origin.substringAfter("://").substringBeforeLast(":")
 
     /** Die vier Zugaenge wie beim Diktat aufgeloest; [key] liefert je Name den Key (oder eine Marke). */
     private fun resolve(

@@ -48,6 +48,22 @@ class ImportWarnungGleicherHostTest {
         assertFalse(line, "192.168.1.5:8000 → 192.168.1.5:8000" in line)
     }
 
+    @Test fun schemawechselMitAnderemPortNenntDasSchema() {
+        listOf(
+            Triple("https://server.lan/v1", "http://server.lan:80/v1", "https://server.lan:443 → http://server.lan:80."),
+            Triple("https://192.168.1.5:8443/v1", "http://192.168.1.5:8000/v1", "https://192.168.1.5:8443 → http://192.168.1.5:8000."),
+        ).forEach { (old, new, expected) ->
+            clear()
+            val prefs = Prefs(ctx).apply {
+                sttProviderId = "custom"
+                apiBaseUrl = old
+                apiModel = "whisper-1"
+            }
+            val line = targetLines(prefs, JSONObject().put("stt", JSONObject().put("baseUrl", new))).single()
+            assertTrue(line, expected in line)
+        }
+    }
+
     @Test fun eingeschalteterFallbackMitAltemZielHeisstWirdEingeschaltet() {
         val prefs = Prefs(ctx).apply {
             sttProviderId = "openai"
