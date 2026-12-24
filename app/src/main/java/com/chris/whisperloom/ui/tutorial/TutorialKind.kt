@@ -33,14 +33,15 @@ enum class TutorialKind(val key: String) {
     }
 
     /**
-     * Gesehen merken. Das Einsteiger-Heft zaehlt auch als aktuelle Ausgabe: wer die Tour gerade zum ersten Mal
-     * gesehen hat, ist kein Bestandsnutzer und bekommt kein "Neu"-Angebot.
+     * Gesehen merken. Das Einsteiger-Heft zaehlt beim ersten Mal auch als aktuelle Ausgabe: wer die Tour gerade zum
+     * ersten Mal gesehen hat, ist kein Bestandsnutzer und bekommt kein "Neu"-Angebot. Sieht ein Bestandsnutzer es
+     * erneut an, bleibt das Angebot offen — die Knopf-Kapitel stehen nicht in diesem Heft.
      */
     fun markSeen(prefs: Prefs) {
         when (this) {
             BASICS -> {
+                if (!prefs.tutorialSeen) TutorialOffer.markHandled(prefs)
                 prefs.tutorialSeen = true
-                TutorialOffer.markHandled(prefs)
             }
             PRO_WIDGETS -> prefs.agentTutorialSeen = true
             FEATURES -> TutorialOffer.markHandled(prefs)

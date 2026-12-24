@@ -50,7 +50,8 @@ internal fun featureTourPages(): List<TutorialPage> =
     bubbleTourPages() + FeatureChapter.entries.map { TutorialPage(it.image, it.imageText, it.title, it.body) }
 
 /**
- * Hilfe-Abschnitt "Modi, Tastatur und Markieren": Kurztext, je Kapitel Titel und Text, dann die Tour und die
+ * Hilfe-Abschnitt "Modi, Tastatur und Markieren": Kurztext, je Kapitel Titel und Text, dann die Tour (ab der Seite
+ * "Modi und Plaetze", hinter den Knopf-Kapiteln) und die
  * Modi-Seite. Die Tour oeffnet nur — das Angebot nach dem Update ist damit ebenfalls erledigt.
  */
 @Composable
@@ -62,7 +63,7 @@ internal fun FeatureHelpSection(expanded: Boolean, onToggle: () -> Unit, nav: Na
             HelpLine(chapter.icon, stringResource(chapter.body))
         }
         HelpNavRow(R.drawable.ic_replay, stringResource(R.string.tut_feature_help_tour)) {
-            nav.push(Screen.Tutorial(kind = TutorialKind.FEATURES))
+            nav.push(Screen.Tutorial(startPage = BubbleChapter.entries.size, kind = TutorialKind.FEATURES))
         }
         HelpNavRow(R.drawable.ic_settings, stringResource(R.string.tut_feature_help_open)) { nav.push(Screen.Modes) }
     }
