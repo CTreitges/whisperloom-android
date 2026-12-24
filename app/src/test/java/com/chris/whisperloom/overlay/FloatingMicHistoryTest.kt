@@ -114,6 +114,28 @@ class FloatingMicHistoryTest {
         assertNull("nichts in der Zwischenablage", clip())
         assertEquals(0, History.count(app))
         assertEquals(app.getString(R.string.cd_bubble_idle), bubble.contentDescription?.toString())
+        assertEquals("die Aufnahme geht nicht an die Erkennung (Audit B8)", 0, fixture.transcriptions.get())
+    }
+
+    /** Der Fokus springt erst waehrend der Erkennung ins Passwortfeld: die Sperre vor dem Einfuegen gilt weiter. */
+    @Test fun springtDerFokusBeimSendenInsPasswortfeldBleibtAllesGesperrt() {
+        FloatingMicService.targetLock = { if (fixture.transcriptions.get() == 0) FocusLock.NONE else FocusLock.PASSWORD }
+        val blocked = app.getString(R.string.float_password_blocked)
+        bubble.performClick()
+        fixture.awaitRecorded()
+        bubble.performClick()
+        fixture.waitFor("Kein Hinweis aufs Passwortfeld") { ShadowToast.getTextOfLatestToast() == blocked }
+        assertEquals(1, fixture.transcriptions.get())
+        assertNull("nichts in der Zwischenablage", clip())
+        assertEquals(0, History.count(app))
+    }
+
+    /** Ein unklarer Wirt kann sich bis zum Einfuegen klaeren: Er haelt die Erkennung nicht auf. */
+    @Test fun unklarerWirtHaeltDieErkennungNichtAuf() {
+        FloatingMicService.targetLock = { if (fixture.transcriptions.get() == 0) FocusLock.UNCLEAR_HOST else FocusLock.NONE }
+        diktieren()
+        assertEquals(1, fixture.transcriptions.get())
+        assertEquals(1, History.count(app))
     }
 
     @Test fun verlaufAusSchreibtNichts() {
