@@ -7,6 +7,7 @@ import com.chris.whisperloom.whisper.TextModelCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.text.Normalizer
 
 /** Ergebnis der Import-Vorschau. Uebernehmen ([SettingsSync.apply]) nur, wenn [canApply]. */
 class ImportPreview internal constructor(
@@ -124,6 +125,16 @@ object SettingsSync {
         "aus", "glätten", "verschönern", "schöner", "zusammenfassen", "kürzen", "prompt", "nach anweisung", "anweisung",
     )
 
+    /** Die ganze Anweisung; eine uebergrosse gekuerzt, aber nie still (der Dialog muss sie darstellen koennen). */
+    private fun shown(instruction: String): String = if (instruction.length <= MAX_SHOWN) instruction else
+        instruction.take(MAX_SHOWN) + " … (gekürzt: ${instruction.length} Zeichen, ${instruction.count { it == '\n' } + 1} Zeilen)"
+
+    private const val MAX_SHOWN = 2000
+
+    /** Sieht [name] aus wie ein eingebauter Modus? Unsichtbare Zeichen, zerlegte Umlaute und Leerraum zaehlen nicht. */
+    private fun looksBuiltin(name: String): Boolean = Normalizer.normalize(name, Normalizer.Form.NFKC)
+        .replace(Regex("\\p{Cf}"), "").replace(Regex("\\s+"), " ").trim().lowercase() in BUILTIN_NAMES
+
     /** Namen der Zugaenge in Warnungen (wie die Seiten der App). */
     private val ACCESS_LABELS = mapOf(
         SyncAccessRules.STT to "Erkennung",
@@ -218,8 +229,8 @@ object SettingsSync {
         }
         touched.forEach { m ->
             val kind = if (m.id in before) "Geänderter" else "Neuer"
-            val alias = if (m.name.trim().lowercase() in BUILTIN_NAMES) " (heißt wie ein eingebauter Modus)" else ""
-            warnings += "$kind eigener Modus „${m.name}“$alias: ${m.instruction.trim()}"
+            val alias = if (looksBuiltin(m.name)) " (heißt wie ein eingebauter Modus)" else ""
+            warnings += "$kind eigener Modus „${m.name}“$alias: ${shown(m.instruction.trim())}"
         }
         val touchedIds = touched.map { it.id }.toSet()
         // Die bisherige Wahl: nur ein Modus, den es vor dem Import schon gab.
