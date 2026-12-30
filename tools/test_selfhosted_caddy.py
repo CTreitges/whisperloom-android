@@ -20,10 +20,12 @@ def problem(block: str) -> str | None:
     """Warum der Block eine Anfrage ohne Token durchlassen kann; None, wenn er dicht ist."""
     lines = [re.sub(r"(^|\s)#.*", "", line).strip() for line in block.splitlines()]
     lines = [line for line in lines if line]
-    if not any(re.match(r'@unauth not header Authorization "Bearer \{env\.\w+\}"$', line) for line in lines):
+    text = "\n".join(lines)
+    token = re.search(r'^@unauth not header Authorization "Bearer (\{env\.\w+\})"$', text, re.MULTILINE)
+    if not token:
         return "Token-Pruefung @unauth fehlt"
-    if not any(re.match(r'@leer vars \{env\.\w+\} ""$', line) for line in lines):
-        return "Pruefung auf ein leeres Token @leer fehlt"
+    if f'@leer vars {token.group(1)} ""' not in lines:
+        return "Pruefung auf ein leeres Token @leer fehlt oder meint eine andere Variable"
     stack: list[str] = []
     rules: set[str] = set()
     for line in lines:
@@ -68,7 +70,8 @@ class SelfhostedCaddyTest(unittest.TestCase):
         for bad in (rule + deny + proxy, rule + "route {\n" + proxy + deny + "}\n",
                     rule + "route {\n" + deny + "}\n" + proxy, rule + "route {\n" + proxy + "}\n",
                     "route {\n" + deny + proxy + "}\n", rule + "route {\n" + unauth + proxy + "}\n",
-                    rule + "route {\n" + unauth + proxy + empty + "}\n"):
+                    rule + "route {\n" + unauth + proxy + empty + "}\n",
+                    rule + "route {\n" + deny.replace("vars {env.T}", "vars {env.X}") + proxy + "}\n"):
             self.assertIsNotNone(problem("a.de {\n" + bad + "}\n"), bad)
 
 

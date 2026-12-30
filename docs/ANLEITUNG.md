@@ -956,7 +956,7 @@ curl -i -X POST --oauth2-bearer "$TOKEN" $URL/audio/transcriptions
 curl -i -X POST --oauth2-bearer "$TOKEN" $URL/chat/completions
 ```
 
-Jetzt antwortet der Dienst selbst, bei diesen leeren Anfragen mit einer Fehlermeldung wie 400 oder 422. Bei 401 stimmt das Token nicht, bei speaches auch dann, wenn sein `API_KEY` ein anderer ist. Bei 502 läuft der Dienst dahinter nicht.
+Jetzt antwortet der Dienst selbst, bei diesen leeren Anfragen mit einer Fehlermeldung wie 400 oder 422. Bei 401 stimmt das Token nicht, oder der Caddy-Dienst kennt es noch nicht (Token setzen, neu starten). Bei 403 von speaches ist sein `API_KEY` ein anderer als das Token. Bei 502 läuft der Dienst dahinter nicht.
 
 ### Schritt 4 — Testen (vom Rechner aus)
 
