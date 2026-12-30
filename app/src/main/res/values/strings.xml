@@ -713,6 +713,8 @@
     <!-- Ein Tastaturwechsel beendet die Tastatur; ein offenes Diktat käme dann nur noch in den Verlauf (DictationRescue). -->
     <string name="kb_finish_first">Erst senden oder verwerfen</string>
     <string name="kb_discarded">Aufnahme verworfen</string>
+    <string name="kb_error_kept">Nicht gesendet — Mikrofon antippen wiederholt, ✕ verwirft</string>
+    <string name="kb_retry_private">Alte Aufnahme kommt nicht in dieses Feld — ✕ verwirft sie</string>
     <!-- Das Feld war beim Einfügen weg (App gewechselt, Tastatur zu): der fertige Text ging
          nirgends hin, liegt aber im Verlauf. Steht bis zum nächsten Diktat. -->
     <string name="kb_only_in_history">Feld nicht mehr da — Text liegt im Verlauf</string>

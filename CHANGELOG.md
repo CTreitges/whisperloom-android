@@ -23,6 +23,7 @@ Alle nennenswerten Änderungen an WhisperLoom. Format nach [Keep a Changelog](ht
 
 ### Behoben
 
+- **Tastatur: „Tippe zum Wiederholen“ wiederholt wirklich.** Nach einem Netz- oder Serverfehler sendet der Tipp auf das Mikrofon dieselbe Aufnahme noch einmal. Bisher begann er eine neue und das Diktat war weg. Verwerfen geht über das ✕ links daneben.
 - **Verlauf am Knopf.** Das Fenster schließt jetzt auch, wenn eine App nach vorn kommt, deren Inhalt für die Bedienungshilfe gesperrt ist. Es bleibt offen, wenn die eigene App beim Öffnen nur kurz beschäftigt war.
 - **Echte Tags bleiben stehen.** Aus Code und XML verschwinden Tags wie `<task>` nicht mehr. Packt das Modell seine Antwort hinter einem Satz wie „Hier ist der Text:“ in eine Markierung, fällt beides weg.
 - **TalkBack am Knopf.** Ansage und Aktionen folgen, wenn du einen eigenen Modus wechselst oder umbenennst.

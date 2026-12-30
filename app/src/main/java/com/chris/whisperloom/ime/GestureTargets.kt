@@ -12,11 +12,12 @@ import com.chris.whisperloom.overlay.BubbleAnimators
  * Klasse um die Views, damit der Service nur noch verdrahtet und das Verhalten ohne
  * laufenden Dienst pruefbar bleibt.
  *
- * Zwei Betriebsarten fuer dieselben zwei Views:
+ * Drei Betriebsarten fuer dieselben zwei Views:
  * - **Ziehen** ([showDragging]): reine Anzeige. Das getroffene Ziel wird hervorgehoben
  *   (`android:state_activated`), bedienbar ist nichts — der Finger liegt ja auf dem Mikrofon.
  * - **Festgestellt** ([showLocked]): echte Tasten. Rechts wird aus dem Schloss das
  *   Senden-Symbol, denn festgestellt ist die Aufnahme dann bereits.
+ * - **Fehler** ([showKept]): nur das Verwerfen. Erneut gesendet wird ueber die Mikro-Taste.
  */
 class GestureTargets(
     private val discard: ImageButton,
@@ -40,6 +41,12 @@ class GestureTargets(
         show(clickable = true)
     }
 
+    /** Nach einem Fehler liegt die Aufnahme noch da: links verwerfen, rechts nichts. */
+    fun showKept() {
+        hide()
+        show(clickable = true, listOf(discard))
+    }
+
     fun hide() {
         for (target in targets) {
             target.visibility = View.GONE
@@ -55,8 +62,8 @@ class GestureTargets(
 
     private val targets get() = listOf(discard, lock)
 
-    private fun show(clickable: Boolean) {
-        for (target in targets) {
+    private fun show(clickable: Boolean, shown: List<ImageButton> = targets) {
+        for (target in shown) {
             if (target.visibility != View.VISIBLE) {
                 target.visibility = View.VISIBLE
                 if (reduceMotion()) {
