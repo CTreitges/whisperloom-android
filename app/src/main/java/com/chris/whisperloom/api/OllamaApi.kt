@@ -14,6 +14,18 @@ import org.json.JSONObject
 object OllamaApi {
 
     /**
+     * Kontextfenster je Anfrage (Eingabe + Antwort). Ohne `num_ctx` nimmt Ollama seinen Default —
+     * 4096 Token auf Rechnern mit weniger als 24 GiB VRAM — und schneidet laengere Eingaben vorne
+     * still ab; dann fehlt ausgerechnet der System-Prompt mit der Anweisung. Rechnung (deutsch,
+     * ~7 Zeichen je Wort, 3,5 Zeichen je Token wie [com.chris.whisperloom.llm.LocalTextModel]):
+     * 500-Wort-Prompt + 1.000-Wort-Diktat + gleich lange Antwort ≈ 5.000 Token; 8192 reicht bis
+     * etwa 2.000 Woerter Diktat. Mehr kostet auf kleinen GPUs spuerbar Speicher (KV-Cache waechst
+     * linear), weniger schneidet wieder ab. Ein anderer Wert als beim Laden laesst Ollama das
+     * Modell einmal neu laden.
+     */
+    const val NUM_CTX = 8192
+
+    /**
      * Server-Wurzel aus einer eingetippten Adresse: Endungen /api und /v1 (so stehen sie in
      * vielen Anleitungen) werden abgeschnitten, damit "http://server:11434/v1" auch funktioniert.
      */
@@ -35,13 +47,14 @@ object OllamaApi {
      * (2026-09-24, glm-5.3-flash) schreibt ein Modell dann sein Nachdenken als Klartext in die
      * Antwort. Ohne Parameter landet es in `message.thinking` und bleibt aus dem Diktat.
      * Einzige Ausnahme gpt-oss: es kennt nur Stufen, "low" haelt die Wartezeit klein.
+     * `num_ctx` ist fest gesetzt, siehe [NUM_CTX].
      */
     fun chatPayload(model: String, systemPrompt: String, userText: String): String =
         JSONObject().apply {
             put("model", model)
             put("stream", false)
             if (model.trim().lowercase().startsWith("gpt-oss")) put("think", "low")
-            put("options", JSONObject().put("temperature", 0))
+            put("options", JSONObject().put("temperature", 0).put("num_ctx", NUM_CTX))
             put(
                 "messages",
                 JSONArray()
