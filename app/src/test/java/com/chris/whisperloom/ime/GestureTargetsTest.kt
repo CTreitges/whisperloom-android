@@ -15,8 +15,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Die beiden Wisch-Ziele in ihren zwei Betriebsarten: Anzeige waehrend des Ziehens,
- * bedienbare Tasten nach dem Feststellen.
+ * Die beiden Wisch-Ziele in ihren drei Betriebsarten: Anzeige waehrend des Ziehens,
+ * bedienbare Tasten nach dem Feststellen, nur Verwerfen nach einem Fehler.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -66,6 +66,17 @@ class GestureTargetsTest {
         f.targets.showDragging(DictationGesture.Phase.RECORDING)
         assertFalse(f.discard.isActivated)
         assertFalse(f.lock.isActivated)
+    }
+
+    @Test fun nachEinemFehlerBleibtNurDasVerwerfen() {
+        val f = fixture()
+        f.targets.showLocked()
+        f.targets.showKept()
+        assertEquals(View.VISIBLE, f.discard.visibility)
+        assertTrue(f.discard.isClickable)
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, f.discard.importantForAccessibility)
+        assertEquals(View.GONE, f.lock.visibility)
+        assertFalse(f.lock.isClickable)
     }
 
     @Test fun festgestelltWerdenEsBedienbareTasten() {

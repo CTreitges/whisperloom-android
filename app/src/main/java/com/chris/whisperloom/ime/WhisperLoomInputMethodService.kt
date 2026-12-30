@@ -63,8 +63,8 @@ import kotlin.math.abs
  * der Tastatur. Gesendet wird dann nur noch ueber die Senden-Taste (mit TalkBack auch ueber eine
  * Aktion der Mikro-Taste, siehe [SessionKeys]).
  *
- * Scheitert die Anfrage (kein Netz, Server-Aussetzer), bleibt das Audio gepuffert und
- * die Wiederholen-Taste erscheint — sonst waere ein langes Diktat verloren. Laeuft die
+ * Scheitert die Anfrage (kein Netz, Server-Aussetzer), bleibt das Audio gepuffert: die Mikro-Taste
+ * sendet es erneut, erst das ✕ daneben verwirft es — sonst waere ein langes Diktat verloren. Laeuft die
  * Textverbesserung, fuegt ein Tipp (Mikro-Taste oder Statuszeile) den erkannten Text sofort
  * ohne KI ein ([RefineSkip]).
  */
@@ -111,6 +111,9 @@ class WhisperLoomInputMethodService : InputMethodService() {
      * Festgehalten beim Aufnahmestart und beim Senden (nach einer Pause kann es ein anderes Feld sein).
      */
     private var privateField = false
+
+    /** Seit dem Senden hat eine Eingabe neu begonnen: vielleicht ein anderes Feld ([retryBlocked]). */
+    private var inputRestarted = false
 
     /**
      * Der letzte Text kam in kein Feld mehr: wo er geblieben ist ([FieldGone]) — die Ruhe-Statuszeile
@@ -300,17 +303,29 @@ class WhisperLoomInputMethodService : InputMethodService() {
         }
     }
 
+    /** Kommt vor [onStartInputView] und auch bei geschlossener Tastatur: das neue Feld ist dann schon verbunden. */
+    override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(info, restarting)
+        inputRestarted = true
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         // Ein alter Fehlerzustand gilt fuer das NEUE Feld nicht mehr. Dasselbe Feld behaelt den
         // Puffer: bei [restarting] baut das Framework nur neu auf (Drehen, Dunkelmodus), und nach
         // einem Umweg kommt es zurueck — etwa ueber die App, um Zugang oder Offline-Modell
         // einzurichten. Felder der eigenen App unterwegs zaehlen nicht als Wechsel.
-        val keep = restarting || info?.packageName == packageName ||
-            fieldKey(info)?.let { it == errorField } == true
-        if (state == BubbleState.ERROR && !keep) {
+        // Aus einem privaten Feld bleibt nichts liegen: Webseiten und Compose melden auch den Wechsel
+        // zwischen zwei Feldern als [restarting], und das Gesagte koennte ein Passwort sein.
+        inputRestarted = true
+        val sameField = restarting || fieldKey(info)?.let { it == errorField } == true
+        val keep = info?.packageName == packageName || (sameField && !privateField)
+        val dropped = state == BubbleState.ERROR && !keep
+        if (dropped) {
             pendingSamples = null
             applyState(BubbleState.IDLE)
+        } else if (state == BubbleState.ERROR) {
+            gestureTargets?.showKept() // onFinishInputView hat die Ziele ausgeblendet
         }
         // Der Eingabe-View wird ueber Feld- und App-Wechsel hinweg wiederverwendet. Eine
         // offen stehende Leiste zeigte sonst die Stufe und den KI-Zugang von vorhin —
@@ -318,6 +333,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
         refreshRefineBar()
         restoreStatus()
         refreshFieldKeys(info)
+        if (dropped) showDiscarded()
     }
 
     /** Eingabe-Taste zeigt die Aktion des Feldes; die Verlauf-Taste fehlt in privaten Feldern. */
@@ -327,8 +343,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
             it.setImageResource(EnterKey.drawableRes(plan.icon))
             it.contentDescription = plan.label ?: getString(EnterKey.descriptionRes(plan.icon))
         }
-        // Wie der Zauberstab nur in Ruhe: waehrend des Diktierens liegen dort die Wisch-Ziele.
-        val busy = state == BubbleState.RECORDING || state == BubbleState.SENDING
+        // Nur in Ruhe: waehrend des Diktierens liegen dort die Wisch-Ziele, nach einem Fehler das ✕.
+        val busy = state != BubbleState.IDLE
         historyKey?.visibility = if (busy || HistoryPolicy.isPrivateField(info)) View.GONE else View.VISIBLE
     }
 
@@ -385,6 +401,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
                     // Schon das Aufsetzen setzt fort: wer aus Gewohnheit haelt und spricht,
                     // verliert sonst die ersten Woerter. Danach laeuft es festgestellt weiter.
                     session.isPaused -> resumedByTouch = resumeDictation()
+                    // Nicht gesendet: dieselbe Aufnahme noch einmal, nie eine neue darueber.
+                    state == BubbleState.ERROR -> retry()
                     // Festgestellt entscheidet erst das Loslassen (= Tipp zum Pausieren).
                     !session.isLocked -> startDictation()
                 }
@@ -452,7 +470,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
             return
         }
         if (state != BubbleState.RECORDING) {
-            gestureTargets?.hide()
+            // Nach einem Fehler steht dort das ✕ zum Verwerfen.
+            if (state != BubbleState.ERROR) gestureTargets?.hide()
             return
         }
         when (DictationGesture.release(gesturePhase, mode)) {
@@ -585,20 +604,24 @@ class WhisperLoomInputMethodService : InputMethodService() {
         }
     }
 
-    /** Aufnahme wegwerfen — auch aus der Pause: nichts wird transkribiert, nichts eingefuegt. */
+    /** Aufnahme wegwerfen — auch aus der Pause und nach einem Fehler: nichts wird (erneut) gesendet, nichts eingefuegt. */
     private fun discardDictation() {
-        if (!recorder.hasSession) return
+        if (!recorder.hasSession && state != BubbleState.ERROR) return
         endSession()
         pendingSamples = null
         applyState(BubbleState.IDLE)
-        showStatus(Status.DISCARDED)
+        showDiscarded()
         haptic(BubbleMotion.Haptic.REJECT)
         // Bewusst zuletzt und bewusst synchron: cancel() wartet auf den Aufnahme-Thread
         // (join bis 1 s), und die Haptik soll nicht darauf warten. Auf den io-Thread gehoert
         // es trotzdem nicht — cancel() setzt `recording` als erstes zurueck, ein
         // zwischenzeitliches start() wuerde dann auf einen noch laufenden Thread treffen.
         recorder.cancel()
-        // Die Meldung ist eine Quittung, kein Zustand — danach wieder der Ruhe-Hinweis.
+    }
+
+    /** Die Meldung ist eine Quittung, kein Zustand — danach wieder der Ruhe-Hinweis. */
+    private fun showDiscarded() {
+        showStatus(Status.DISCARDED)
         main.postDelayed({ if (state == BubbleState.IDLE && !session.isOpen) showIdleStatus() }, DISCARD_HINT_MS)
     }
 
@@ -751,11 +774,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
             startActivity(AppNav.setup(this, SETUP_STEP_MIC))
             return
         }
-        if (!TranscriptionEngine.isConfigured(this)) {
-            showStatus(Status.NOT_CONFIGURED)
-            startActivity(AppNav.setup(this))
-            return
-        }
+        if (setupMissing()) return
         // Auch nicht ueber einem pausierten Diktat: start() leert den Puffer.
         if (recorder.hasSession) return
         if (recorder.start()) {
@@ -774,12 +793,22 @@ class WhisperLoomInputMethodService : InputMethodService() {
         }
     }
 
+    /** Ohne Zugang bzw. Offline-Modell in den Assistenten. @return true = es fehlt etwas */
+    private fun setupMissing(): Boolean {
+        if (TranscriptionEngine.isConfigured(this)) return false
+        showStatus(Status.NOT_CONFIGURED)
+        startActivity(AppNav.setup(this))
+        return true
+    }
+
     /** Senden — auch aus der Pause. */
     private fun stopDictation() {
         if (!recorder.hasSession) return
         if (session.isPaused && sendBlocked()) return
         endSession()
         privateField = privateField || HistoryPolicy.isPrivateField(currentInputEditorInfo)
+        inputRestarted = false
+        errorField = fieldKey(currentInputEditorInfo) // nicht das Feld eines frueheren Fehlers
         // Sofortiges UI-Feedback auf dem Main-Thread ...
         applyState(BubbleState.SENDING)
         showStatus(Status.TRANSCRIBING)
@@ -836,13 +865,28 @@ class WhisperLoomInputMethodService : InputMethodService() {
         }
     }
 
+    /**
+     * Die nicht gesendete Aufnahme gehoert nicht in dieses Feld: In ein Passwort- oder Inkognito-Feld
+     * kommt nichts Altes, und was von einem solchen Feld aus gesendet wurde, nur dorthin zurueck.
+     * Gilt beim Tipp und noch einmal beim Einfuegen: das Feld kann waehrend der Uebertragung wechseln.
+     */
+    private fun retryBlocked(): Boolean =
+        if (privateField) inputRestarted else HistoryPolicy.isPrivateField(currentInputEditorInfo)
+
     private fun retry() {
         val samples = pendingSamples ?: return
         if (state == BubbleState.SENDING) return
+        if (retryBlocked()) {
+            haptic(BubbleMotion.Haptic.REJECT)
+            showStatus(Status.ERROR, getString(R.string.kb_retry_private))
+            return
+        }
+        if (setupMissing()) return
+        closeRefineBar() // wie beim Aufnahmestart: ihr Ausloeser verschwindet
         applyState(BubbleState.SENDING)
         showStatus(Status.TRANSCRIBING)
         haptic(BubbleMotion.Haptic.CONTEXT_CLICK)
-        runIo { send(samples) }
+        runIo { send(samples, again = true) }
     }
 
     /** Tipp waehrend der Textverbesserung: den erkannten Text sofort ohne KI einfuegen. */
@@ -860,8 +904,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
         updateMicDescription()
     }
 
-    /** Laeuft auf dem io-Thread. */
-    private fun send(samples: FloatArray) {
+    /** Laeuft auf dem io-Thread. [again] = erneut gesendet: dann gilt [retryBlocked] auch beim Einfuegen. */
+    private fun send(samples: FloatArray, again: Boolean = false) {
         val skip = RefineSkip()
         refineSkip = skip
         try {
@@ -875,7 +919,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
             val inHistory = !privateField && History.record(applicationContext, HistorySource.KEYBOARD, dictation)
             pendingSamples = null
             main.post {
-                val gone = if (commitDictation(dictation.text)) null else FieldGone.keep(this, dictation.text, inHistory, privateField)
+                val misplaced = again && dictation.text.isNotEmpty() && retryBlocked() // Feld waehrend der Uebertragung gewechselt
+                val gone = if (!misplaced && commitDictation(dictation.text)) null else FieldGone.keep(this, dictation.text, inHistory, privateField)
                 fieldGone = gone
                 applyState(BubbleState.IDLE)
                 // Erfolg nur, wenn der Text sicher liegt: im Feld oder im Verlauf.
@@ -901,7 +946,8 @@ class WhisperLoomInputMethodService : InputMethodService() {
             pendingSamples = if (retryable) samples else null
             postUi {
                 applyState(if (retryable) BubbleState.ERROR else BubbleState.IDLE)
-                showStatus(Status.ERROR, errorText(e))
+                val blocked = retryable && retryBlocked() // inzwischen in einem privaten Feld
+                showStatus(Status.ERROR, if (blocked) getString(R.string.kb_retry_private) else errorText(e))
                 if (!reduceMotion()) micZone?.let { BubbleAnimators.shake(it).start() }
                 haptic(BubbleMotion.Haptic.REJECT)
             }
@@ -922,10 +968,14 @@ class WhisperLoomInputMethodService : InputMethodService() {
 
     // --- Anzeige ------------------------------------------------------------
 
-    /** Mikro-Taste (Fuellung, Icon, Ringe), Wiederholen-Taste und Pegelband auf [next] setzen. */
+    /** Mikro-Taste (Fuellung, Icon, Ringe), Verwerfen nach einem Fehler und Pegelband auf [next] setzen. */
     private fun applyState(next: BubbleState, animate: Boolean = true) {
+        if (next == BubbleState.ERROR) gestureTargets?.showKept() else if (state == BubbleState.ERROR) gestureTargets?.hide()
         state = next
-        if (next == BubbleState.ERROR) errorField = fieldKey(currentInputEditorInfo)
+        // Nicht auf dem Umweg ueber die eigene App: sonst verfiele die Aufnahme bei der Rueckkehr.
+        if (next == BubbleState.ERROR && currentInputEditorInfo?.packageName != packageName) {
+            errorField = fieldKey(currentInputEditorInfo)
+        }
         if (next != BubbleState.SENDING) refining = false
         val visual = ImeMetrics.micVisual(next, paused = session.isPaused, reduceMotion = reduceMotion())
         micButton?.let {
@@ -949,7 +999,7 @@ class WhisperLoomInputMethodService : InputMethodService() {
             View.VISIBLE
         }
         refreshFieldKeys()
-        sessionKeys?.show(open = session.isOpen, withoutFinger = session.withoutFinger)
+        sessionKeys?.show(session.isOpen, session.withoutFinger, kept = next == BubbleState.ERROR)
         updateMicDescription()
     }
 
@@ -1002,12 +1052,16 @@ class WhisperLoomInputMethodService : InputMethodService() {
         else -> showIdleStatus()
     }
 
-    /** Ruhe-Statuszeile: Hinweis oder Warnung (fehlende Berechtigung / kein Zugang). */
+    /** Ruhe-Statuszeile: Hinweis, Warnung (fehlende Berechtigung / kein Zugang) oder die nicht gesendete Aufnahme. */
     private fun showIdleStatus() {
         val gone = fieldGone
         when {
             !hasMicPermission() -> showStatus(Status.NEED_PERMISSION)
             !TranscriptionEngine.isConfigured(this) -> showStatus(Status.NOT_CONFIGURED)
+            state == BubbleState.ERROR -> showStatus(
+                Status.ERROR,
+                getString(if (retryBlocked()) R.string.kb_retry_private else R.string.kb_error_kept),
+            )
             gone != null -> showStatus(Status.HINT, getString(gone))
             else -> showStatus(Status.HINT)
         }

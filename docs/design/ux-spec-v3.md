@@ -661,7 +661,7 @@ LinearLayout vertical, background @color/loom_background, oben 1 dp @color/loom_
 └─ Tastenreihe   LinearLayout 52 dp, marginTop 8, Abstand 4 dp; Tasten: Höhe 48, minWidth 44, Radius 12, Füllung loom_surfaceContainerHigh, gedrückt loom_surfaceContainerHighest,
                  Ripple loom_onSurface @ 12 %; Icons 22 dp loom_onSurface, Text 18 sp loom_onSurface
                  [ic_language cd_kb_switch] [ "," cd_kb_comma ] [ Leertaste weight 1, Label kb_space "Leer" 15 sp onSurfaceVariant, cd_kb_space ] [ "." cd_kb_period ] [ic_backspace cd_kb_backspace] [ic_keyboard_return cd_kb_enter]
-                 [ic_replay cd_kb_retry, Farbe loom_error — nur ERROR sichtbar] [ic_settings cd_kb_settings → MainActivity route=settings]
+                 [ic_settings cd_kb_settings → MainActivity route=settings]
 ```
 
 Subtypes de/en (`method.xml`) bleiben. Tastenhöhe wächst ab `fontScale ≥ 1,3` auf 56 dp. Alle Drawables referenzieren ausschließlich `@color/loom_*`.
@@ -1249,7 +1249,9 @@ Einrast-Haptik prasselt. Die Ziele erscheinen erst, wenn der Finger den `scaledT
 überschritten hat (er ist auch die Untergrenze aller Schwellen); ein liegender Finger zittert. Haptik `CONFIRM` beim Einrasten und beim Feststellen, `REJECT`
 beim Verwerfen. Während des Ziehens sind die beiden 56-dp-Ziele in der Mikro-Zone reine
 Anzeigen (`state_activated` hebt das getroffene hervor, `importantForAccessibility=no`);
-festgestellt werden daraus Tasten, rechts mit `ic_send` statt `ic_lock`.
+festgestellt werden daraus Tasten, rechts mit `ic_send` statt `ic_lock`. Im Zustand ERROR steht
+nur links das ✕ (Aufnahme verwerfen); die Mikro-Taste sendet schon beim Aufsetzen dieselbe Aufnahme
+erneut, die Verlauf-Taste ist solange weg (sie läge unter dem ✕).
 
 **A11y (§5.6):** Die Mikro-Taste hat zusätzlich zum `OnTouchListener` einen `OnClickListener` —
 mit TalkBack kommt Gedrückthalten nicht an. Ein per Klick gestartetes Diktat geht sofort in den

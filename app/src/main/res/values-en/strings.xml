@@ -26,4 +26,6 @@
     <string name="key_server_use">Use the key for %1$s</string>
     <string name="key_server_own">The key of your other access with this provider only goes to %1$s. If this address needs a key, enter it here.</string>
     <string name="sec_foreign_server">Own server: %1$s – not the provider’s address. Key and dictations go there.</string>
+    <string name="kb_error_kept">Not sent — tap the microphone to retry, ✕ discards</string>
+    <string name="kb_retry_private">The old recording won’t go into this field — ✕ discards it</string>
 </resources>
