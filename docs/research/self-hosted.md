@@ -125,7 +125,7 @@ Empfehlung: **`qwen3:8b` mit `reasoning_effort: "none"`** als Default, `gemma3:4
 
 - **Tailscale:** Handy + Server im selben Tailnet, stabile `100.x.y.z`-IP, kein offener Port. `tailscale serve --bg --https=443 localhost:8000` gibt dem Dienst ein gültiges TLS-Zertifikat unter `https://<maschine>.<tailnet>.ts.net` (MagicDNS + HTTPS-Zertifikate im Admin aktivieren). Serve = nur Tailnet, Funnel = öffentlich. Quelle: [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve), [DNS](https://tailscale.com/docs/reference/dns-in-tailscale).
 - **WireGuard:** gleiches Prinzip mit eigenem Tunnel (`10.x`-Adressen) — kein Zusatzaufwand in der App.
-- **Caddy als TLS-Reverse-Proxy mit Bearer-Auth** (whisper-server hat keine Auth): Matcher `header Authorization "Bearer …"` + `not {…}` → `respond 401`. Alternative `basic_auth` (bcrypt via `caddy hash-password`; seit v2.8.0 heißt die Direktive `basic_auth`) — WhisperLoom sendet aber Bearer, daher Bearer-Matcher wählen. Quelle: [Caddy matchers](https://caddyserver.com/docs/caddyfile/matchers), [basic_auth](https://caddyserver.com/docs/caddyfile/directives/basic_auth), [Beispiel Bearer-Auth vor Ollama](https://medium.com/@dmitrywat/securing-your-ollama-instance-with-caddy-bearer-authentication-a2f131ae0101).
+- **Caddy als TLS-Reverse-Proxy mit Bearer-Auth** (whisper-server hat keine Auth): Matcher `header Authorization "Bearer …"` + `not {…}` → `respond 401`, zusammen mit den Weiterleitungen in einem `route`-Block: Sonst ordnet Caddy `handle` vor `respond` ein, und die Prüfung greift nicht (Beispiel in Kapitel 6). Alternative `basic_auth` (bcrypt via `caddy hash-password`; seit v2.8.0 heißt die Direktive `basic_auth`) — WhisperLoom sendet aber Bearer, daher Bearer-Matcher wählen. Quelle: [Caddy matchers](https://caddyserver.com/docs/caddyfile/matchers), [basic_auth](https://caddyserver.com/docs/caddyfile/directives/basic_auth), [Beispiel Bearer-Auth vor Ollama](https://medium.com/@dmitrywat/securing-your-ollama-instance-with-caddy-bearer-authentication-a2f131ae0101).
 
 ### 3.3 Timeouts
 
@@ -244,11 +244,11 @@ WhisperLoom spricht die OpenAI-API. Jeder Server, der `POST /v1/audio/transcript
 
 | So erreicht das Handy den Dienst | Adresse in den Befehlen |
 |---|---|
-| über Caddy (Variante B) oder `tailscale serve` | `127.0.0.1` (steht schon da) |
+| über Caddy (Variante B), bei speaches und whisper-server auch über `tailscale serve` | `127.0.0.1` (steht schon da) |
 | direkt über Tailscale | die Tailscale-IP des Servers, z. B. `100.x.y.z` |
 | direkt im Heimnetz, hinter dem Router | `0.0.0.0` |
 
-`0.0.0.0` heißt „auf allen Netzen“. Auf einem Server mit öffentlicher Adresse (VPS) steht der Dienst damit offen im Internet, auch an Caddy vorbei. Bei Docker hilft dagegen oft auch die Firewall `ufw` nicht, weil Docker eigene Regeln davor setzt.
+`0.0.0.0` heißt „auf allen Netzen“. Auf einem Server mit öffentlicher Adresse (VPS) steht der Dienst damit offen im Internet, auch an Caddy vorbei. Bei Docker hilft dagegen oft auch die Firewall `ufw` nicht, weil Docker eigene Regeln davor setzt. Ollama nimmt an `127.0.0.1` keine Anfragen von `tailscale serve` an, weil sie an den Tailscale-Namen gerichtet sind; nimm dort die Tailscale-IP.
 
 #### Schritt 1 — Spracherkennung starten (speaches)
 
@@ -263,6 +263,7 @@ docker run -d --name speaches --restart unless-stopped \
   ghcr.io/speaches-ai/speaches:latest-cpu
 
 # Modell einmalig herunterladen (medium ≈ 1,5 GB; Alternative: Systran/faster-whisper-large-v3)
+# Läuft der Dienst an der Tailscale-IP, nimm hier diese statt localhost.
 curl -X POST -H "Authorization: Bearer mein-geheimer-schluessel" \
   http://localhost:8000/v1/models/Systran/faster-whisper-medium
 ```
@@ -315,6 +316,8 @@ whisper.example.de {
 	# route nicht weglassen: Nur darin prüft Caddy zuerst das Token.
 	route {
 		respond @unauth "Unauthorized" 401
+		@leer vars {env.WHISPERLOOM_TOKEN} ""
+		respond @leer "Kein Token gesetzt" 401      # Variable vergessen: niemanden durchlassen
 
 		handle /v1/audio/* {
 			reverse_proxy 127.0.0.1:8000        # speaches (oder 8080 für whisper-server mit --inference-path)
@@ -331,9 +334,9 @@ whisper.example.de {
 
 **Hast du dieses Beispiel früher ohne `route` übernommen?** Dann ändere deine Caddy-Datei. In der alten Fassung leitete Caddy Anfragen an `/v1/audio/*` und `/v1/chat/*` weiter, bevor es das Token prüfte. Ollama und whisper-server haben keine eigene Passwortabfrage und waren so für jeden erreichbar, der die Adresse kannte. Danach Caddy neu laden, die Dienste auf `127.0.0.1` umstellen (Schritt 1 und 2) und wie unten nachprüfen.
 
-`WHISPERLOOM_TOKEN` als Umgebungsvariable des Caddy-Dienstes setzen (nicht in die Datei schreiben). In WhisperLoom: Base-URL `https://whisper.example.de/v1`, Key = Token. Vorteil: STT und LLM laufen hinter **einer** URL, so dass in der App keine zweite Base-URL nötig ist. (Für whisper-server statt speaches den `handle`-Block auf Port 8080 zeigen lassen; das Ollama-Backend braucht keinen eigenen Key, der Caddy-Token schützt beide. `header_up` ist nötig, weil Ollama an `127.0.0.1` nur Anfragen an `localhost` annimmt, siehe [Ollama-FAQ](https://github.com/ollama/ollama/blob/main/docs/faq.mdx).)
+`WHISPERLOOM_TOKEN` als Umgebungsvariable des Caddy-Dienstes setzen (nicht in die Datei schreiben) und Caddy neu starten, ein `reload` übernimmt sie nicht. In WhisperLoom: Base-URL `https://whisper.example.de/v1`, Key = Token. Vorteil: STT und LLM laufen hinter **einer** URL, so dass in der App keine zweite Base-URL nötig ist. (Für whisper-server statt speaches den `handle`-Block auf Port 8080 zeigen lassen; das Ollama-Backend braucht keinen eigenen Key, der Caddy-Token schützt beide. `header_up` ist nötig, weil Ollama an `127.0.0.1` nur Anfragen an `localhost` annimmt, siehe [Ollama-FAQ](https://github.com/ollama/ollama/blob/main/docs/faq.mdx).)
 
-Nachprüfen: siehe [Anleitung, Kapitel 10, Schritt 3](../ANLEITUNG.md#schritt-3--von-außen-erreichbar-machen).
+Token setzen und nachprüfen: siehe [Anleitung, Kapitel 10, Schritt 3](../ANLEITUNG.md#schritt-3--von-außen-erreichbar-machen).
 
 #### Schritt 4 — Testen (vom Rechner aus)
 

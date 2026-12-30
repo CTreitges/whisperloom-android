@@ -581,7 +581,7 @@ Dann erscheinen eigene Felder: **Anbieter** (OpenAI · Groq · Mistral · OpenRo
 
 **Ollama** gibt es in zwei Varianten, beide nur für die Textverbesserung (Ollama kann keine Spracherkennung — die Erkennung läuft weiter über einen anderen Anbieter oder offline):
 
-- **Ollama (lokal / Homeserver)** — dein eigenes Ollama, z. B. auf einem Rechner zu Hause. Feld **Server-Adresse**: die Adresse mit Port, meist `:11434`, z. B. `http://homeserver:11434` oder `http://192.168.1.10:11434`. Ein angehängtes `/v1` oder `/api` entfernt WhisperLoom selbst. **Kein Key nötig** (das Key-Feld ist optional), Zeitüberschreitung 600 s. `http://` nur im eigenen Netz (LAN/VPN) — sonst warnt das Feld. Hinweis in der App: auf dem Server `OLLAMA_HOST=0.0.0.0` setzen, sonst hört Ollama nur auf sich selbst; das Handy muss den Server erreichen (gleiches WLAN oder VPN wie Tailscale). Der Text verlässt dein Netz nicht. Einrichtung des Servers: [Kapitel 10, Schritt 2](#schritt-2--textverbesserung-starten-optional-ollama).
+- **Ollama (lokal / Homeserver)** — dein eigenes Ollama, z. B. auf einem Rechner zu Hause. Feld **Server-Adresse**: die Adresse mit Port, meist `:11434`, z. B. `http://homeserver:11434` oder `http://192.168.1.10:11434`. Ein angehängtes `/v1` oder `/api` entfernt WhisperLoom selbst. **Kein Key nötig** (das Key-Feld ist optional), Zeitüberschreitung 600 s. `http://` nur im eigenen Netz (LAN/VPN) — sonst warnt das Feld. Auf dem Server `OLLAMA_HOST` setzen, sonst hört Ollama nur auf sich selbst: im Heimnetz `0.0.0.0`, wie es der Hinweis in der App nennt, auf einem Server mit öffentlicher Adresse die Tailscale-IP. Das Handy muss den Server erreichen (gleiches WLAN oder VPN wie Tailscale). Der Text verlässt dein Netz nicht. Einrichtung des Servers: [Kapitel 10, Schritt 2](#schritt-2--textverbesserung-starten-optional-ollama).
   **Welches Modell?** Eine Empfehlung je Stufe gibt es hier nicht, weil die Liste von deinem Server kommt. Gemma 4 denkt nicht nach, wenn man es nicht ausdrücklich verlangt, und eignet sich deshalb für Diktate: `gemma4:12b` zum Glätten (schwache Hardware, nur Prozessor mit bis zu 8 GB RAM: `gemma4:e4b`), `gemma4:26b` zum Umformulieren (ein MoE-Modell, das auch auf einem Heimserver ohne Grafikkarte mit 32 GB RAM zügig rechnen soll, nicht gemessen; mit 24-GB-Grafikkarte `gemma4:31b`). Das Modell im Feld **Modell** ist Pflicht und gilt für alle Stufen; schnellere oder stärkere legst du je Stufe fest ([8.4](#84-modell-je-stufe)).
 - **Ollama Cloud** — Modelle laufen auf ollama.com (fest `https://ollama.com`), **API-Key nötig** ([7.4](#74-key-besorgen--schritt-für-schritt)). Empfehlung je Stufe: **Gemma 4 31B (empfohlen)** zum Glätten — schnell und ohne „Nachdenken" — und **Mistral Large 3** zum Umformulieren (ebenfalls ohne Nachdenken, gutes Deutsch, Tempo nicht gemessen); zur Auswahl stehen außerdem GLM 5.3 Flash, GPT-OSS 20B und GPT-OSS 120B.
 
@@ -820,11 +820,11 @@ Auf CPU-Servern ist die Erkennung deutlich langsamer als bei den Cloud-Anbietern
 
 | So erreicht das Handy den Dienst | Adresse in den Befehlen |
 |---|---|
-| über Caddy (Variante B) oder `tailscale serve` | `127.0.0.1` (steht schon da) |
+| über Caddy (Variante B), bei speaches und whisper-server auch über `tailscale serve` | `127.0.0.1` (steht schon da) |
 | direkt über Tailscale | die Tailscale-IP des Servers, z. B. `100.x.y.z` |
 | direkt im Heimnetz, hinter dem Router | `0.0.0.0` |
 
-`0.0.0.0` heißt „auf allen Netzen“. Auf einem Server mit öffentlicher Adresse (VPS) steht der Dienst damit offen im Internet, auch an Caddy vorbei. Bei Docker hilft dagegen oft auch die Firewall `ufw` nicht, weil Docker eigene Regeln davor setzt.
+`0.0.0.0` heißt „auf allen Netzen“. Auf einem Server mit öffentlicher Adresse (VPS) steht der Dienst damit offen im Internet, auch an Caddy vorbei. Bei Docker hilft dagegen oft auch die Firewall `ufw` nicht, weil Docker eigene Regeln davor setzt. Ollama nimmt an `127.0.0.1` keine Anfragen von `tailscale serve` an, weil sie an den Tailscale-Namen gerichtet sind; nimm dort die Tailscale-IP.
 
 ### Schritt 1 — Spracherkennung starten (speaches)
 
@@ -839,6 +839,7 @@ docker run -d --name speaches --restart unless-stopped \
   ghcr.io/speaches-ai/speaches:latest-cpu
 
 # Modell einmalig herunterladen (medium ≈ 1,5 GB; Alternative: Systran/faster-whisper-large-v3)
+# Läuft der Dienst an der Tailscale-IP, nimm hier diese statt localhost.
 curl -X POST -H "Authorization: Bearer mein-geheimer-schluessel" \
   http://localhost:8000/v1/models/Systran/faster-whisper-medium
 ```
@@ -893,6 +894,8 @@ whisper.example.de {
 	# route nicht weglassen: Nur darin prüft Caddy zuerst das Token.
 	route {
 		respond @unauth "Unauthorized" 401
+		@leer vars {env.WHISPERLOOM_TOKEN} ""
+		respond @leer "Kein Token gesetzt" 401      # Variable vergessen: niemanden durchlassen
 
 		handle /v1/audio/* {
 			reverse_proxy 127.0.0.1:8000        # speaches (oder 8080 für whisper-server mit --inference-path)
@@ -909,7 +912,17 @@ whisper.example.de {
 
 **Hast du dieses Beispiel früher ohne `route` übernommen?** Dann ändere deine Caddy-Datei. In der alten Fassung leitete Caddy Anfragen an `/v1/audio/*` und `/v1/chat/*` weiter, bevor es das Token prüfte. Ollama und whisper-server haben keine eigene Passwortabfrage und waren so für jeden erreichbar, der die Adresse kannte. Danach Caddy neu laden, die Dienste auf `127.0.0.1` umstellen (Schritt 1 und 2) und wie unten nachprüfen.
 
-`WHISPERLOOM_TOKEN` als Umgebungsvariable des Caddy-Dienstes setzen (nicht in die Datei schreiben), ein langes zufälliges liefert `openssl rand -hex 32`. Die Zeile `header_up` braucht Ollama, weil es an `127.0.0.1` nur Anfragen annimmt, die an `localhost` gerichtet sind. In WhisperLoom: Base-URL `https://whisper.example.de/v1`, API-Key = Token. Vorteil: Erkennung und Textverbesserung laufen hinter **einer** URL — in WhisperLoom bleibt „Eigenen Zugang verwenden" dann einfach aus, und die Textverbesserung nutzt automatisch denselben Zugang. Diese Variante nutzt für die Textverbesserung den OpenAI-kompatiblen Weg über `/v1/chat/*`. Willst du hinter Caddy stattdessen den Anbieter **Ollama (lokal / Homeserver)** verwenden, braucht es zusätzlich einen `handle /api/*`-Block zum Ollama-Port, aufgebaut wie der für `/v1/chat/*` und ebenfalls innerhalb von `route` nach der 401-Zeile (die App ruft dort `/api/chat` und `/api/tags` auf); dann „Eigenen Zugang verwenden" einschalten und als Server-Adresse `https://whisper.example.de` mit dem Token als Key eintragen.
+**Token setzen.** Es steht nicht in der Caddy-Datei, sondern als Umgebungsvariable im Caddy-Dienst:
+
+```bash
+openssl rand -hex 32                  # erzeugt ein langes zufälliges Token
+sudo systemctl edit caddy             # Drop-in anlegen:
+#   [Service]
+#   Environment="WHISPERLOOM_TOKEN=hier-das-token"
+sudo systemctl restart caddy          # neu starten; „reload“ übernimmt die Variable nicht
+```
+
+Die Zeile `header_up` braucht Ollama, weil es an `127.0.0.1` nur Anfragen annimmt, die an `localhost` gerichtet sind. In WhisperLoom: Base-URL `https://whisper.example.de/v1`, API-Key = Token. Vorteil: Erkennung und Textverbesserung laufen hinter **einer** URL — in WhisperLoom bleibt „Eigenen Zugang verwenden" dann einfach aus, und die Textverbesserung nutzt automatisch denselben Zugang. Diese Variante nutzt für die Textverbesserung den OpenAI-kompatiblen Weg über `/v1/chat/*`. Willst du hinter Caddy stattdessen den Anbieter **Ollama (lokal / Homeserver)** verwenden, braucht es zusätzlich einen `handle /api/*`-Block zum Ollama-Port, aufgebaut wie der für `/v1/chat/*` und ebenfalls innerhalb von `route` nach den beiden 401-Zeilen (die App ruft dort `/api/chat` und `/api/tags` auf); dann „Eigenen Zugang verwenden" einschalten und als Server-Adresse `https://whisper.example.de` mit dem Token als Key eintragen.
 
 **So prüfst du es nach.** Auf dem Server:
 
@@ -923,15 +936,27 @@ Von einem anderen Rechner, am besten aus einem fremden Netz:
 
 ```bash
 URL=https://whisper.example.de/v1
-curl -i -X POST $URL/audio/transcriptions                       # ohne Token: 401
-curl -i -X POST $URL/chat/completions                           # ohne Token: 401
 TOKEN=falsch
-curl -i -X POST --oauth2-bearer "$TOKEN" $URL/chat/completions  # falsches Token: 401
-read -rs TOKEN                                                  # richtiges Token einfügen, Enter (bleibt unsichtbar)
-curl -i -X POST --oauth2-bearer "$TOKEN" $URL/chat/completions  # richtiges Token: nicht 401
+curl -i -X POST $URL/audio/transcriptions                           # ohne Token
+curl -i -X POST $URL/chat/completions                               # ohne Token
+curl -i -X POST --oauth2-bearer "$TOKEN" $URL/audio/transcriptions  # falsches Token
+curl -i -X POST --oauth2-bearer "$TOKEN" $URL/chat/completions      # falsches Token
 ```
 
-Mit dem richtigen Token antwortet der Dienst selbst, bei dieser leeren Anfrage mit einer Fehlermeldung wie 400. Kommt bei einer der ersten drei Anfragen etwas anderes als 401, ist der Server offen: Caddy stoppen und die Datei prüfen.
+Alle vier müssen in der ersten Zeile 401 zeigen. Antwortet der Server mit einer anderen Zahl, lässt er Fremde durch: Caddy stoppen und die Datei prüfen. Kommt gar keine Antwort, sondern eine Meldung von curl zu Name, Verbindung oder Zertifikat, erst das beheben und dann noch einmal prüfen.
+
+Danach das richtige Token. Gib zuerst nur diese Zeile ein, füge das Token ein und drücke Enter (es bleibt unsichtbar):
+
+```bash
+read -rs TOKEN
+```
+
+```bash
+curl -i -X POST --oauth2-bearer "$TOKEN" $URL/audio/transcriptions
+curl -i -X POST --oauth2-bearer "$TOKEN" $URL/chat/completions
+```
+
+Jetzt antwortet der Dienst selbst, bei diesen leeren Anfragen mit einer Fehlermeldung wie 400 oder 422. Bei 401 stimmt das Token nicht, bei speaches auch dann, wenn sein `API_KEY` ein anderer ist. Bei 502 läuft der Dienst dahinter nicht.
 
 ### Schritt 4 — Testen (vom Rechner aus)
 

@@ -2,6 +2,7 @@
 
 Caddy sortiert Direktiven um: `handle` laeuft vor `respond`, egal wie sie in der Datei stehen. Nur in
 `route { ... }` bleibt die Reihenfolge. Ohne den Block stand das Sprachmodell offen im Netz.
+Ist die Variable leer, lautet der Vergleich "Bearer ", und ueber HTTP/2 kommt genau das an: darum @leer.
 Aufruf: python3 -m unittest discover -s tools -p "test_*.py"  (oder: python3 -m pytest -q tools/)"""
 import pathlib
 import re
@@ -21,16 +22,19 @@ def problem(block: str) -> str | None:
     lines = [line for line in lines if line]
     if not any(re.match(r'@unauth not header Authorization "Bearer \{env\.\w+\}"$', line) for line in lines):
         return "Token-Pruefung @unauth fehlt"
+    if not any(re.match(r'@leer vars \{env\.\w+\} ""$', line) for line in lines):
+        return "Pruefung auf ein leeres Token @leer fehlt"
     stack: list[str] = []
-    guarded = False
+    rules: set[str] = set()
     for line in lines:
         if line == "}":
             if stack.pop() == "route {":
-                guarded = False
+                rules.clear()
             continue
-        if re.match(r'respond @unauth .*\b401$', line):
-            guarded = stack[1:] == ["route {"]
-        elif re.match(r"(handle|handle_path|reverse_proxy|respond)\b", line) and not guarded:
+        rule = re.match(r'respond (@unauth|@leer) .*\b401$', line)
+        if rule and stack[1:] == ["route {"]:
+            rules.add(rule.group(1))
+        elif re.match(r"(handle|handle_path|reverse_proxy|respond)\b", line) and len(rules) < 2:
             return f"nicht hinter der 401-Regel in route: {line}"
         if line.endswith("{"):
             stack.append(line)
@@ -56,12 +60,15 @@ class SelfhostedCaddyTest(unittest.TestCase):
 
     def test_the_check_finds_the_old_example_and_a_late_rule(self):
         rule = '@unauth not header Authorization "Bearer {env.T}"\n'
-        deny = 'respond @unauth "Unauthorized" 401\n'
+        unauth = 'respond @unauth "Unauthorized" 401\n'
+        empty = '@leer vars {env.T} ""\nrespond @leer "Kein Token" 401\n'
+        deny = unauth + empty
         proxy = "handle /v1/chat/* {\nreverse_proxy 127.0.0.1:11434\n}\n"
         self.assertIsNone(problem("a.de {\n" + rule + "route {\n" + deny + proxy + "respond 404\n}\n}\n"))
         for bad in (rule + deny + proxy, rule + "route {\n" + proxy + deny + "}\n",
                     rule + "route {\n" + deny + "}\n" + proxy, rule + "route {\n" + proxy + "}\n",
-                    "route {\n" + deny + proxy + "}\n"):
+                    "route {\n" + deny + proxy + "}\n", rule + "route {\n" + unauth + proxy + "}\n",
+                    rule + "route {\n" + unauth + proxy + empty + "}\n"):
             self.assertIsNotNone(problem("a.de {\n" + bad + "}\n"), bad)
 
 
